@@ -233,7 +233,7 @@ fun SettingsScreen(
             Surface(
                 shape = RoundedCornerShape(28.dp),
                 color = LedgerTheme.colors.successContainer,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
+                border = BorderStroke(1.dp, LedgerTheme.colors.success.copy(alpha = 0.32f)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onOpenAbout)
@@ -247,8 +247,8 @@ fun SettingsScreen(
                     PremiumIconBadge(
                         icon = Icons.Rounded.Info,
                         tint = LedgerTheme.colors.success,
-                        containerStart = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f),
-                        containerEnd = MaterialTheme.colorScheme.surface.copy(alpha = 0.35f),
+                        containerStart = MaterialTheme.colorScheme.surface,
+                        containerEnd = MaterialTheme.colorScheme.surface,
                         size = 44.dp,
                         cornerRadius = 14.dp,
                         iconSize = 22.dp

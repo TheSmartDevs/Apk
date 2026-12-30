@@ -4,21 +4,22 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- Soft rounded background frame -->
+    <!-- Subtle card tint -->
     <path
         android:fillColor="#FFFFFF"
-        android:fillAlpha="0.22"
-        android:pathData="M5,4 H19 C20.1,4 21,4.9 21,6 V18 C21,19.1 20.1,20 19,20 H5 C3.9,20 3,19.1 3,18 V6 C3,4.9 3.9,4 5,4 Z" />
-    <!-- Ascending analytics pill bars -->
+        android:fillAlpha="0.12"
+        android:pathData="M5.5,4 H18.5 C19.88,4 21,5.12 21,6.5 V17.5 C21,18.88 19.88,20 18.5,20 H5.5 C4.12,20 3,18.88 3,17.5 V6.5 C3,5.12 4.12,4 5.5,4 Z" />
+    <!-- Crisp rounded chart frame -->
     <path
-        android:fillColor="#FFFFFF"
-        android:fillAlpha="0.6"
-        android:pathData="M6.2,13.2 C6.2,12.54 6.74,12 7.4,12 H8.6 C9.26,12 9.8,12.54 9.8,13.2 V17.5 C9.8,18.16 9.26,18.7 8.6,18.7 H7.4 C6.74,18.7 6.2,18.16 6.2,17.5 Z" />
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M5.5,4 H18.5 C19.88,4 21,5.12 21,6.5 V17.5 C21,18.88 19.88,20 18.5,20 H5.5 C4.12,20 3,18.88 3,17.5 V6.5 C3,5.12 4.12,4 5.5,4 Z" />
+    <!-- Three solid ascending bars -->
     <path
-        android:fillColor="#FFFFFF"
-        android:fillAlpha="0.8"
-        android:pathData="M10.7,9.8 C10.7,9.14 11.24,8.6 11.9,8.6 H13.1 C13.76,8.6 14.3,9.14 14.3,9.8 V17.5 C14.3,18.16 13.76,18.7 13.1,18.7 H11.9 C11.24,18.7 10.7,18.16 10.7,17.5 Z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M15.2,6.8 C15.2,6.14 15.74,5.6 16.4,5.6 H17.6 C18.26,5.6 18.8,6.14 18.8,6.8 V17.5 C18.8,18.16 18.26,18.7 17.6,18.7 H16.4 C15.74,18.7 15.2,18.16 15.2,17.5 Z" />
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.3"
+        android:strokeLineCap="round"
+        android:pathData="M8,16 V13 M12,16 V10 M16,16 V7.6" />
 </vector>

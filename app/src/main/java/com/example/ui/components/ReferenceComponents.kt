@@ -74,13 +74,17 @@ fun PremiumIconBadge(
     icon: ImageVector,
     tint: Color,
     containerStart: Color,
-    containerEnd: Color = containerStart.copy(alpha = 0.72f),
+    containerEnd: Color = containerStart,
     size: Dp = 42.dp,
     cornerRadius: Dp = 14.dp,
     iconSize: Dp = 21.dp,
     modifier: Modifier = Modifier
 ) {
-    val rimColor = if (LedgerTheme.colors.isDark) Color.White.copy(alpha = 0.12f) else tint.copy(alpha = 0.18f)
+    val rimColor = if (LedgerTheme.colors.isDark) {
+        Color.White.copy(alpha = 0.16f)
+    } else {
+        tint.copy(alpha = 0.30f)
+    }
     Box(
         modifier = modifier
             .size(size)
@@ -113,7 +117,7 @@ fun SegmentedArcGauge(
     val coralStart = LedgerTheme.colors.coral
     val coralEnd = LedgerTheme.colors.coralEnd
     val inactiveColor = LedgerTheme.colors.sandTrack
-    val rimHighlight = if (LedgerTheme.colors.isDark) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.025f)
+    val rimHighlight = if (LedgerTheme.colors.isDark) Color.White else Color(0xFF334155)
     val animatedProgress by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
         animationSpec = tween(durationMillis = 750, easing = FastOutSlowInEasing),
@@ -193,13 +197,14 @@ fun SegmentedArcGauge(
                 modifier = Modifier
                     .size(30.dp)
                     .clip(CircleShape)
-                    .background(LedgerTheme.colors.coralContainer),
+                    .background(LedgerTheme.colors.coralContainer)
+                    .border(1.dp, LedgerTheme.colors.coralText.copy(alpha = 0.28f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Bolt,
                     contentDescription = null,
-                    tint = LedgerTheme.colors.coral,
+                    tint = LedgerTheme.colors.coralText,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -410,18 +415,23 @@ fun ReferenceBottomDock(
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isDark = LedgerTheme.colors.isDark
     val dockBg = LedgerTheme.colors.dockBg
     val coral = LedgerTheme.colors.coral
+    val coralText = LedgerTheme.colors.coralText
     val coralBrush = LedgerTheme.colors.coralBrush
-    val iconInactive = LedgerTheme.colors.dockIcon.copy(alpha = 0.78f)
-    val onCoral = Color(0xFF14100E)
+    val iconInactive = LedgerTheme.colors.dockIcon
+    val onCoral = LedgerTheme.colors.onCoral
+    val selectedPillBg = if (isDark) coral.copy(alpha = 0.16f) else LedgerTheme.colors.coralContainer
+    val selectedPillBorder = if (isDark) coral.copy(alpha = 0.30f) else coralText.copy(alpha = 0.24f)
+    val rippleTint = if (isDark) Color.White.copy(alpha = 0.18f) else Color.Black.copy(alpha = 0.08f)
 
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = dockBg,
         shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
         border = BorderStroke(1.dp, LedgerTheme.colors.dockRim),
-        shadowElevation = 16.dp
+        shadowElevation = if (isDark) 16.dp else 10.dp
     ) {
         Row(
             modifier = Modifier
@@ -458,10 +468,14 @@ fun ReferenceBottomDock(
                             )
                             .clip(RoundedCornerShape(18.dp))
                             .background(coralBrush)
-                            .border(1.dp, Color.White.copy(alpha = 0.30f), RoundedCornerShape(18.dp))
+                            .border(
+                                width = 1.dp,
+                                color = if (isDark) Color.White.copy(alpha = 0.30f) else Color.Black.copy(alpha = 0.10f),
+                                shape = RoundedCornerShape(18.dp)
+                            )
                             .clickable(
                                 interactionSource = interaction,
-                                indication = ripple(color = onCoral.copy(alpha = 0.2f)),
+                                indication = ripple(color = onCoral.copy(alpha = 0.22f)),
                                 onClick = { onSelect(item.route) }
                             )
                             .semantics { contentDescription = item.label }
@@ -477,7 +491,7 @@ fun ReferenceBottomDock(
                     }
                 } else {
                     val tint by animateColorAsState(
-                        targetValue = if (selected) coral else iconInactive,
+                        targetValue = if (selected) coralText else iconInactive,
                         animationSpec = tween(220),
                         label = "dock_tint_${item.route}"
                     )
@@ -489,10 +503,14 @@ fun ReferenceBottomDock(
                                 scaleY = scale
                             }
                             .clip(RoundedCornerShape(16.dp))
-                            .background(if (selected) coral.copy(alpha = 0.14f) else Color.Transparent)
+                            .background(if (selected) selectedPillBg else Color.Transparent)
+                            .then(
+                                if (selected) Modifier.border(1.dp, selectedPillBorder, RoundedCornerShape(16.dp))
+                                else Modifier
+                            )
                             .clickable(
                                 interactionSource = interaction,
-                                indication = ripple(color = Color.White.copy(alpha = 0.16f)),
+                                indication = ripple(color = rippleTint),
                                 onClick = { onSelect(item.route) }
                             )
                             .semantics { contentDescription = item.label }

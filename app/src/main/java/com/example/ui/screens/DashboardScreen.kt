@@ -123,7 +123,7 @@ fun DashboardScreen(
                         Icons.Rounded.DarkMode
                     },
                     contentDescription = "Switch theme",
-                    tint = if (LedgerTheme.colors.isDark) LedgerTheme.colors.coral else MaterialTheme.colorScheme.onSurface,
+                    tint = if (LedgerTheme.colors.isDark) LedgerTheme.colors.coral else LedgerTheme.colors.coralText,
                     onClick = onToggleTheme,
                     testTag = "quick_theme_toggle"
                 )
@@ -212,7 +212,7 @@ fun DashboardScreen(
                         Icon(
                             imageVector = Icons.Rounded.Add,
                             contentDescription = "Add new tutor",
-                            tint = Color(0xFF14100E),
+                            tint = LedgerTheme.colors.onCoral,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -238,9 +238,9 @@ fun DashboardScreen(
                         value = dashboard.activeTeachersCount.toString(),
                         subtitle = "Dynamic roster",
                         icon = Icons.Rounded.Group,
-                        tint = LedgerTheme.colors.coral,
+                        tint = LedgerTheme.colors.coralText,
                         badgeStart = LedgerTheme.colors.coralContainer,
-                        badgeEnd = LedgerTheme.colors.coralContainer.copy(alpha = 0.55f),
+                        badgeEnd = LedgerTheme.colors.coralContainer,
                         shadowElevation = cardShadow,
                         border = cardBorder,
                         modifier = Modifier.weight(1f),
@@ -253,7 +253,7 @@ fun DashboardScreen(
                         icon = Icons.Rounded.CalendarMonth,
                         tint = LedgerTheme.colors.info,
                         badgeStart = LedgerTheme.colors.infoContainer,
-                        badgeEnd = LedgerTheme.colors.infoContainer.copy(alpha = 0.55f),
+                        badgeEnd = LedgerTheme.colors.infoContainer,
                         shadowElevation = cardShadow,
                         border = cardBorder,
                         modifier = Modifier.weight(1f)
@@ -270,7 +270,7 @@ fun DashboardScreen(
                         icon = Icons.Rounded.Verified,
                         tint = LedgerTheme.colors.success,
                         badgeStart = LedgerTheme.colors.successContainer,
-                        badgeEnd = LedgerTheme.colors.successContainer.copy(alpha = 0.55f),
+                        badgeEnd = LedgerTheme.colors.successContainer,
                         shadowElevation = cardShadow,
                         border = cardBorder,
                         modifier = Modifier.weight(1f)
@@ -282,7 +282,7 @@ fun DashboardScreen(
                         icon = Icons.Rounded.Payments,
                         tint = LedgerTheme.colors.coralText,
                         badgeStart = LedgerTheme.colors.coralContainer,
-                        badgeEnd = LedgerTheme.colors.coralContainer.copy(alpha = 0.55f),
+                        badgeEnd = LedgerTheme.colors.coralContainer,
                         shadowElevation = cardShadow,
                         border = cardBorder,
                         modifier = Modifier.weight(1f)
@@ -387,7 +387,7 @@ fun DashboardScreen(
                                         Icon(
                                             imageVector = if (item.isMarkedAlready) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
                                             contentDescription = if (item.isMarkedAlready) "Marked present" else "Mark present today",
-                                            tint = if (item.isMarkedAlready) LedgerTheme.colors.coral else LedgerTheme.colors.mutedText,
+                                            tint = if (item.isMarkedAlready) LedgerTheme.colors.coralText else LedgerTheme.colors.mutedText,
                                             modifier = Modifier.size(25.dp)
                                         )
                                     }
@@ -419,7 +419,7 @@ fun DashboardScreen(
                         Surface(
                             shape = RoundedCornerShape(24.dp),
                             color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, LedgerTheme.colors.coral.copy(alpha = 0.42f)),
+                            border = BorderStroke(1.dp, LedgerTheme.colors.coralText.copy(alpha = 0.45f)),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(24.dp))
@@ -454,7 +454,7 @@ fun DashboardScreen(
                                     shape = RoundedCornerShape(999.dp),
                                     colors = ButtonDefaults.filledTonalButtonColors(
                                         containerColor = LedgerTheme.colors.coral,
-                                        contentColor = Color(0xFF14100E)
+                                        contentColor = LedgerTheme.colors.onCoral
                                     ),
                                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
                                 ) {

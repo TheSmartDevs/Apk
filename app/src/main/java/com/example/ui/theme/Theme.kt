@@ -33,6 +33,7 @@ data class LedgerExtendedColors(
     val hairline: Color,
     val coral: Color,
     val coralEnd: Color,
+    val onCoral: Color,
     val coralText: Color,
     val coralContainer: Color,
     val sandSurface: Color,
@@ -59,19 +60,20 @@ private val LightExtendedColors = LedgerExtendedColors(
     onInfoContainer = OnSlateInfoContainer,
     heroStart = HeroEmeraldStart,
     heroEnd = HeroEmeraldEnd,
-    goldAccent = CoralAccent,
+    goldAccent = CoralDeep,
     mutedText = WarmStoneText,
     hairline = WarmBorder,
-    coral = CoralAccent,
-    coralEnd = CoralGradientEnd,
+    coral = LightCoralStart,
+    coralEnd = LightCoralEnd,
+    onCoral = PureWhiteSurface,
     coralText = CoralDeep,
     coralContainer = CoralContainer,
     sandSurface = WarmSandSurface,
     sandTrack = WarmSandTrack,
-    dockBg = CharcoalDock,
-    dockIcon = Color(0xFFE7ECF3),
+    dockBg = PureWhiteSurface,
+    dockIcon = WarmStoneText,
     cardBorder = WarmBorder,
-    dockRim = Color(0x22FFFFFF),
+    dockRim = WarmBorder,
     isDark = false
 )
 
@@ -92,6 +94,7 @@ private val DarkExtendedColors = LedgerExtendedColors(
     hairline = DarkHairline,
     coral = CoralAccent,
     coralEnd = CoralGradientEnd,
+    onCoral = Color(0xFF14100E),
     coralText = CoralAccent,
     coralContainer = DarkCoralContainer,
     sandSurface = DarkSurfaceMid,
@@ -99,7 +102,7 @@ private val DarkExtendedColors = LedgerExtendedColors(
     dockBg = DarkDock,
     dockIcon = Color(0xFF9FB0C7),
     cardBorder = DarkHairline,
-    dockRim = Color(0x1FFFFFFF),
+    dockRim = Color(0x26FFFFFF),
     isDark = true
 )
 

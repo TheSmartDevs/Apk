@@ -2,52 +2,54 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Flagship Studio Palette — Inspired by modern fintech systems (Wise, Revolut, Linear) + Warm Coral & Obsidian
+// Flagship Studio Palette — Crisp Light Porcelain & Multi-Surface Obsidian Slate
 
-// Signature Coral-Tangerine Accent Pair (high-energy, warm, crisp contrast)
-val CoralAccent = Color(0xFFFF8C61)
-val CoralGradientEnd = Color(0xFFFF5F40)
-val CoralDeep = Color(0xFFE05A33)
-val CoralContainer = Color(0xFFFFEFE8)
+// Signature Coral-Tangerine Accent Pair (high-energy, warm, sharp contrast in both themes)
+val CoralAccent = Color(0xFFFF8C61)          // Luminous coral (Dark mode primary accent)
+val CoralGradientEnd = Color(0xFFFF5F40)     // Deep tangerine gradient end (Dark)
+val LightCoralStart = Color(0xFFF2643A)      // Rich coral-orange (Light mode fills/buttons)
+val LightCoralEnd = Color(0xFFD94420)        // Deep vermilion end (Light mode gradients, AA white text!)
+val CoralDeep = Color(0xFFC93D1A)            // High-contrast coral ink for Light Mode text/icons
+val CoralContainer = Color(0xFFFFEAE2)
 val OnCoralContainer = Color(0xFF561D09)
 
-// Light Mode — Airy Pearl Canvas + Crisp Pure White Cards + Midnight Ink
-val CharcoalInk = Color(0xFF11151E)
-val CharcoalDock = Color(0xFF0E1219)
-val WarmStoneText = Color(0xFF667085)
+// Light Mode — Distinct Porcelain Hierarchy (Canvas < Surface < Recessed < Strong Border)
+val CharcoalInk = Color(0xFF0F172A)          // Crisp Midnight Slate ink
+val CharcoalDock = Color(0xFF0E1219)         // Deep Obsidian (used by Dark mode dock & hero)
+val WarmStoneText = Color(0xFF475467)        // Readable Slate secondary (AA+ contrast!)
 
-val WarmCreamBg = Color(0xFFF4F5F8)
-val PureWhiteSurface = Color(0xFFFFFFFF)
-val SoftCreamSurface = Color(0xFFF9FAFC)
-val WarmSandSurface = Color(0xFFEBEEF3)
-val WarmSandTrack = Color(0xFFE3E7EE)
-val WarmBorder = Color(0xFFE4E8EF)
-val WarmOutlineStrong = Color(0xFFCFD6E2)
+val WarmCreamBg = Color(0xFFEEF1F6)          // Level 0 Pearl Canvas (cards pop cleanly!)
+val PureWhiteSurface = Color(0xFFFFFFFF)     // Level 1 Cards & Light Mode Bottom Dock
+val SoftCreamSurface = Color(0xFFF4F6FA)     // Subtle Recessed Nested Surface
+val WarmSandSurface = Color(0xFFE4E9F2)      // Level 2 Pills / Chips / Action Buttons
+val WarmSandTrack = Color(0xFFD5DCE8)        // Level 3 Inactive Tracks & Gauge Segments
+val WarmBorder = Color(0xFFCBD5E1)           // Crisp, visible 1dp outline separating shapes & fills!
+val WarmOutlineStrong = Color(0xFF94A3B8)    // Strong active border
 
-val SoftSageSuccess = Color(0xFF0D9468)
-val SoftSageContainer = Color(0xFFE6F7F0)
-val OnSoftSageContainer = Color(0xFF074732)
+val SoftSageSuccess = Color(0xFF047857)      // Deep emerald for crisp readability on light fills
+val SoftSageContainer = Color(0xFFDDF5EB)
+val OnSoftSageContainer = Color(0xFF064E3B)
 
-val SlateInfo = Color(0xFF2563EB)
-val SlateInfoContainer = Color(0xFFEBF2FF)
-val OnSlateInfoContainer = Color(0xFF12337D)
+val SlateInfo = Color(0xFF1D4ED8)            // Crisp royal blue on light fills
+val SlateInfoContainer = Color(0xFFE0ECFF)
+val OnSlateInfoContainer = Color(0xFF1E3A8A)
 
-val SoftCrimsonError = Color(0xFFDC2626)
-val SoftCrimsonContainer = Color(0xFFFEECEC)
-val OnSoftCrimsonContainer = Color(0xFF681111)
+val SoftCrimsonError = Color(0xFFB91C1C)
+val SoftCrimsonContainer = Color(0xFFFEE2E2)
+val OnSoftCrimsonContainer = Color(0xFF7F1D1D)
 
 // Dark Mode — True Multi-Surface Obsidian Slate (ZERO flat grey, ZERO harsh #000000!)
-val DarkBg = Color(0xFF0B0E14)            // Level 0 Base Canvas
-val DarkOnBg = Color(0xFFF3F5F9)          // Crisp Alabaster Ink
-val DarkSurface = Color(0xFF141923)       // Level 1 Cards
-val DarkSurfaceLow = Color(0xFF10141D)    // Subtle Recess
-val DarkSurfaceMid = Color(0xFF1C2330)    // Level 2 Pills / Inputs / Subcards
-val DarkSurfaceHigh = Color(0xFF252E3E)   // Level 3 Elevated Controls / Inactive Gauge
-val DarkMuted = Color(0xFF8F9BB0)         // Readable Slate Secondary
-val DarkOutline = Color(0xFF333E52)       // Active Stroke
-val DarkHairline = Color(0x14FFFFFF)      // Crisp 8% white specular hairline!
+val DarkBg = Color(0xFF0B0E14)               // Level 0 Base Canvas
+val DarkOnBg = Color(0xFFF3F5F9)             // Crisp Alabaster Ink
+val DarkSurface = Color(0xFF141923)          // Level 1 Cards
+val DarkSurfaceLow = Color(0xFF10141D)       // Subtle Recess
+val DarkSurfaceMid = Color(0xFF1C2330)       // Level 2 Pills / Inputs / Subcards
+val DarkSurfaceHigh = Color(0xFF283244)      // Level 3 Elevated Controls / Inactive Gauge
+val DarkMuted = Color(0xFF98A6BD)            // Readable Slate Secondary
+val DarkOutline = Color(0xFF3E4B63)          // Active Stroke
+val DarkHairline = Color(0x1FFFFFFF)         // Crisp 12% white specular hairline!
 
-val DarkCoralContainer = Color(0xFF3B1E14)
+val DarkCoralContainer = Color(0xFF3D1E13)
 val DarkOnCoralContainer = Color(0xFFFFCFC0)
 val DarkDock = Color(0xFF0E1219)
 

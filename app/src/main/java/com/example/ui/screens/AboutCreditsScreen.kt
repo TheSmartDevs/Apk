@@ -791,7 +791,7 @@ private fun PrincipleRow(icon: ImageVector, title: String, subtitle: String) {
     ) {
         PremiumIconBadge(
             icon = icon,
-            tint = LedgerTheme.colors.coral,
+            tint = LedgerTheme.colors.coralText,
             containerStart = LedgerTheme.colors.coralContainer,
             size = 38.dp,
             cornerRadius = 13.dp,

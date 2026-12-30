@@ -4,17 +4,22 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- Archive box lid -->
+    <!-- Subtle box body fill -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M3.5,5.5 C3.5,4.67 4.17,4 5,4 H19 C19.83,4 20.5,4.67 20.5,5.5 V7.2 C20.5,8.03 19.83,8.7 19,8.7 H5 C4.17,8.7 3.5,8.03 3.5,7.2 Z" />
-    <!-- Soft box body -->
+        android:fillAlpha="0.14"
+        android:pathData="M5.2,9 H18.8 V17.5 C18.8,18.88 17.68,20 16.3,20 H7.7 C6.32,20 5.2,18.88 5.2,17.5 Z" />
+    <!-- Crisp archive lid & box outline -->
     <path
-        android:fillColor="#FFFFFF"
-        android:fillAlpha="0.34"
-        android:pathData="M5,10 H19 V17.5 C19,18.88 17.88,20 16.5,20 H7.5 C6.12,20 5,18.88 5,17.5 Z" />
-    <!-- Inner slot pill -->
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M4.8,4 H19.2 C19.92,4 20.5,4.58 20.5,5.3 V7.7 C20.5,8.42 19.92,9 19.2,9 H4.8 C4.08,9 3.5,8.42 3.5,7.7 V5.3 C3.5,4.58 4.08,4 4.8,4 Z M5.2,9 V17.5 C5.2,18.88 6.32,20 7.7,20 H16.3 C17.68,20 18.8,18.88 18.8,17.5 V9" />
+    <!-- Crisp center slot -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M9.6,13.2 H14.4 C14.95,13.2 15.4,13.65 15.4,14.2 C15.4,14.75 14.95,15.2 14.4,15.2 H9.6 C9.05,15.2 8.6,14.75 8.6,14.2 C8.6,13.65 9.05,13.2 9.6,13.2 Z" />
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.0"
+        android:strokeLineCap="round"
+        android:pathData="M9.6,13.6 H14.4" />
 </vector>

@@ -141,7 +141,7 @@ fun TeachersScreen(
                 icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
                 text = { Text("Add Tutor", fontWeight = FontWeight.Bold) },
                 containerColor = LedgerTheme.colors.coral,
-                contentColor = Color(0xFF14100E),
+                contentColor = LedgerTheme.colors.onCoral,
                 shape = RoundedCornerShape(999.dp),
                 modifier = Modifier.testTag("add_teacher_fab")
             )
@@ -284,7 +284,7 @@ fun TeachersScreen(
                                 fontFamily = OutfitFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.sp,
-                                color = Color(0xFF14100E)
+                                color = LedgerTheme.colors.onCoral
                             )
                         }
                     }
@@ -349,9 +349,9 @@ private fun filterIconRes(filter: TeacherFilterOption): Int = when (filter) {
 
 @Composable
 private fun filterAccentColor(filter: TeacherFilterOption): Color = when (filter) {
-    TeacherFilterOption.ALL -> LedgerTheme.colors.coral
+    TeacherFilterOption.ALL -> LedgerTheme.colors.coralText
     TeacherFilterOption.DUE -> LedgerTheme.colors.coralText
-    TeacherFilterOption.APPROACHING -> LedgerTheme.colors.coral
+    TeacherFilterOption.APPROACHING -> LedgerTheme.colors.coralText
     TeacherFilterOption.INCOMPLETE -> LedgerTheme.colors.info
     TeacherFilterOption.SETTLED -> LedgerTheme.colors.success
     TeacherFilterOption.ARCHIVED -> LedgerTheme.colors.mutedText
@@ -385,7 +385,11 @@ private fun DuotoneCategoryTile(
                     if (selected) {
                         Modifier
                             .background(LedgerTheme.colors.coralBrush)
-                            .border(1.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(20.dp))
+                            .border(
+                                width = 1.dp,
+                                color = if (LedgerTheme.colors.isDark) Color.White.copy(alpha = 0.28f) else Color.Black.copy(alpha = 0.12f),
+                                shape = RoundedCornerShape(20.dp)
+                            )
                     } else {
                         Modifier
                             .background(MaterialTheme.colorScheme.surface)
@@ -397,7 +401,7 @@ private fun DuotoneCategoryTile(
             Icon(
                 painter = painterResource(iconRes),
                 contentDescription = label,
-                tint = if (selected) Color(0xFF14100E) else accentColor,
+                tint = if (selected) LedgerTheme.colors.onCoral else accentColor,
                 modifier = Modifier.size(26.dp)
             )
         }
@@ -465,7 +469,7 @@ private fun ReferenceFeaturedTutorCard(
                         Icon(
                             imageVector = if (summary.currentCycleIsCrossMonth) Icons.Rounded.Loop else Icons.Rounded.Schedule,
                             contentDescription = null,
-                            tint = LedgerTheme.colors.coral,
+                            tint = LedgerTheme.colors.coralText,
                             modifier = Modifier.size(15.dp)
                         )
                         Text(
@@ -480,7 +484,7 @@ private fun ReferenceFeaturedTutorCard(
                 Icon(
                     imageVector = if (summary.hasPayableDue || summary.isApproachingCompletion) Icons.Rounded.Star else Icons.Rounded.Verified,
                     contentDescription = summary.statusLabel,
-                    tint = if (summary.hasPayableDue) LedgerTheme.colors.coral else LedgerTheme.colors.success,
+                    tint = if (summary.hasPayableDue) LedgerTheme.colors.coralText else LedgerTheme.colors.success,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -592,7 +596,7 @@ private fun ReferenceFeaturedTutorCard(
                         shape = RoundedCornerShape(999.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = LedgerTheme.colors.coral,
-                            contentColor = Color(0xFF14100E)
+                            contentColor = LedgerTheme.colors.onCoral
                         ),
                         elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp),
                         modifier = Modifier.weight(1f)

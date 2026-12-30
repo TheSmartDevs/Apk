@@ -4,20 +4,23 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- Duotone rounded house body -->
+    <!-- Subtle duotone house interior -->
     <path
         android:fillColor="#FFFFFF"
-        android:fillAlpha="0.28"
-        android:pathData="M4,11.2 C4,10.2 4.5,9.3 5.3,8.7 L10.7,4.5 C11.5,3.9 12.5,3.9 13.3,4.5 L18.7,8.7 C19.5,9.3 20,10.2 20,11.2 V17.5 C20,19.4 18.4,21 16.5,21 H7.5 C5.6,21 4,19.4 4,17.5 Z" />
-    <!-- Crisp outline roof & shell -->
+        android:fillAlpha="0.14"
+        android:pathData="M6,10.5 L12,5.3 L18,10.5 V17.3 C18,18.8 16.8,20 15.3,20 H8.7 C7.2,20 6,18.8 6,17.3 Z" />
+    <!-- Crisp outline roof & walls -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.0"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M3.8,11.0 L10.7,5.0 C11.45,4.35 12.55,4.35 13.3,5.0 L20.2,11.0 M6,10.4 V17.3 C6,18.8 7.2,20 8.7,20 H15.3 C16.8,20 18,18.8 18,17.3 V10.4" />
+    <!-- Clean doorway pill -->
     <path
         android:strokeColor="#FFFFFF"
         android:strokeWidth="1.9"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M4.2,10.8 L10.8,5.1 C11.5,4.5 12.5,4.5 13.2,5.1 L19.8,10.8 M6,10.5 V17.3 C6,18.8 7.2,20 8.7,20 H15.3 C16.8,20 18,18.8 18,17.3 V10.5" />
-    <!-- Solid doorway pill -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M10.8,14.5 C10.8,13.84 11.34,13.3 12,13.3 C12.66,13.3 13.2,13.84 13.2,14.5 V20 H10.8 Z" />
+        android:pathData="M10.2,20 V15.2 C10.2,14.2 11.0,13.4 12,13.4 C13.0,13.4 13.8,14.2 13.8,15.2 V20" />
 </vector>

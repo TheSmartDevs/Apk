@@ -162,7 +162,7 @@ class MainActivity : ComponentActivity() {
                 val controller = WindowCompat.getInsetsController(window, view)
                 val useLightBars = !isDark && hasShownSplash
                 controller.isAppearanceLightStatusBars = useLightBars
-                controller.isAppearanceLightNavigationBars = false
+                controller.isAppearanceLightNavigationBars = useLightBars
             }
 
             TutorLedgerTheme(themeMode = uiState.preferences.themeMode) {
