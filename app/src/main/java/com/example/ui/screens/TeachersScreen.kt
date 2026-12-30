@@ -1,7 +1,9 @@
 package com.example.ui.screens
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,19 +27,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Loop
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Verified
-import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -62,12 +60,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.domain.LedgerDate
 import com.example.domain.SalaryCalculator
 import com.example.domain.Teacher
@@ -101,7 +101,8 @@ fun TeachersScreen(
 
     val currency = uiState.preferences.currencySymbol
     val today = LedgerDate.today()
-    val cardShadow = if (LedgerTheme.colors.isDark) 0.dp else 2.dp
+    val cardShadow = if (LedgerTheme.colors.isDark) 0.dp else 3.dp
+    val cardBorder = BorderStroke(1.dp, LedgerTheme.colors.cardBorder)
 
     val filteredSummaries by remember(uiState.teachers, uiState.summariesByTeacherId, searchQuery, activeFilter, sortOption) {
         derivedStateOf {
@@ -139,8 +140,8 @@ fun TeachersScreen(
                 onClick = onAddTeacher,
                 icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
                 text = { Text("Add Tutor", fontWeight = FontWeight.Bold) },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
+                containerColor = LedgerTheme.colors.coral,
+                contentColor = Color(0xFF14100E),
                 shape = RoundedCornerShape(999.dp),
                 modifier = Modifier.testTag("add_teacher_fab")
             )
@@ -151,7 +152,7 @@ fun TeachersScreen(
             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 104.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // === 1. PILL SEARCH BAR + SQUIRCLE SORT BUTTON (matches Right Reference Phone!) ===
+            // === 1. HAIRLINE PILL SEARCH BAR + SQUIRCLE SORT BUTTON ===
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -161,6 +162,7 @@ fun TeachersScreen(
                     Surface(
                         shape = RoundedCornerShape(999.dp),
                         color = MaterialTheme.colorScheme.surface,
+                        border = cardBorder,
                         shadowElevation = cardShadow,
                         modifier = Modifier
                             .weight(1f)
@@ -176,7 +178,7 @@ fun TeachersScreen(
                             Icon(
                                 Icons.Rounded.Search,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
+                                tint = LedgerTheme.colors.mutedText,
                                 modifier = Modifier.size(20.dp)
                             )
                             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
@@ -237,15 +239,15 @@ fun TeachersScreen(
                 }
             }
 
-            // === 2. SQUARE WHITE CATEGORY ICON TILES (matches "All | Vegan | Protein | Snacks"!) ===
+            // === 2. CUSTOM DUOTONE CATEGORY ICON TILES ===
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(TeacherFilterOption.entries) { filter ->
-                        val selected = activeFilter == filter
-                        CategorySquareTile(
+                        DuotoneCategoryTile(
                             label = shortFilterLabel(filter),
-                            icon = filterIcon(filter),
-                            selected = selected,
+                            iconRes = filterIconRes(filter),
+                            selected = activeFilter == filter,
+                            accentColor = filterAccentColor(filter),
                             shadowElevation = cardShadow,
                             onClick = { activeFilter = filter }
                         )
@@ -253,7 +255,7 @@ fun TeachersScreen(
                 }
             }
 
-            // === 3. SECTION HEADER WITH CORAL COUNT BADGE (matches "Trending Recipes [8]  See All"!) ===
+            // === 3. SECTION HEADER WITH GRADIENT CORAL COUNT PILL ===
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -271,17 +273,18 @@ fun TeachersScreen(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onBackground
                         )
-                        Surface(
-                            shape = CircleShape,
-                            color = LedgerTheme.colors.coral
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(LedgerTheme.colors.coralBrush)
+                                .padding(horizontal = 9.dp, vertical = 3.dp)
                         ) {
                             Text(
                                 text = filteredSummaries.size.toString(),
                                 fontFamily = OutfitFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.sp,
-                                color = Color(0xFF1E1F21),
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                color = Color(0xFF14100E)
                             )
                         }
                     }
@@ -289,7 +292,7 @@ fun TeachersScreen(
                         Text(
                             text = "Add New",
                             style = MaterialTheme.typography.labelLarge,
-                            color = LedgerTheme.colors.mutedText
+                            color = LedgerTheme.colors.coralText
                         )
                     }
                 }
@@ -314,6 +317,7 @@ fun TeachersScreen(
                         summary = summary,
                         currency = currency,
                         shadowElevation = cardShadow,
+                        border = cardBorder,
                         onClick = { onTeacherClick(summary.teacher.id) },
                         onMarkDay = { onMarkDay(summary.teacher, today) },
                         onPay = { onRecordPayment(summary.teacher) }
@@ -333,21 +337,33 @@ private fun shortFilterLabel(filter: TeacherFilterOption): String = when (filter
     TeacherFilterOption.ARCHIVED -> "Saved"
 }
 
-private fun filterIcon(filter: TeacherFilterOption): ImageVector = when (filter) {
-    TeacherFilterOption.ALL -> Icons.Rounded.GridView
-    TeacherFilterOption.DUE -> Icons.Rounded.Payments
-    TeacherFilterOption.APPROACHING -> Icons.Rounded.TrendingUp
-    TeacherFilterOption.INCOMPLETE -> Icons.Rounded.WarningAmber
-    TeacherFilterOption.SETTLED -> Icons.Rounded.Verified
-    TeacherFilterOption.ARCHIVED -> Icons.Rounded.Archive
+@DrawableRes
+private fun filterIconRes(filter: TeacherFilterOption): Int = when (filter) {
+    TeacherFilterOption.ALL -> R.drawable.ic_cat_all
+    TeacherFilterOption.DUE -> R.drawable.ic_cat_due
+    TeacherFilterOption.APPROACHING -> R.drawable.ic_cat_soon
+    TeacherFilterOption.INCOMPLETE -> R.drawable.ic_cat_partial
+    TeacherFilterOption.SETTLED -> R.drawable.ic_cat_paid
+    TeacherFilterOption.ARCHIVED -> R.drawable.ic_cat_saved
 }
 
 @Composable
-private fun CategorySquareTile(
+private fun filterAccentColor(filter: TeacherFilterOption): Color = when (filter) {
+    TeacherFilterOption.ALL -> LedgerTheme.colors.coral
+    TeacherFilterOption.DUE -> LedgerTheme.colors.coralText
+    TeacherFilterOption.APPROACHING -> LedgerTheme.colors.coral
+    TeacherFilterOption.INCOMPLETE -> LedgerTheme.colors.info
+    TeacherFilterOption.SETTLED -> LedgerTheme.colors.success
+    TeacherFilterOption.ARCHIVED -> LedgerTheme.colors.mutedText
+}
+
+@Composable
+private fun DuotoneCategoryTile(
     label: String,
-    icon: ImageVector,
+    @DrawableRes iconRes: Int,
     selected: Boolean,
-    shadowElevation: androidx.compose.ui.unit.Dp,
+    accentColor: Color,
+    shadowElevation: Dp,
     onClick: () -> Unit
 ) {
     Column(
@@ -355,21 +371,35 @@ private fun CategorySquareTile(
         verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier.clickable(onClick = onClick)
     ) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = if (selected) LedgerTheme.colors.coralContainer else MaterialTheme.colorScheme.surface,
-            border = if (selected) BorderStroke(2.dp, LedgerTheme.colors.coral) else null,
-            shadowElevation = if (selected) 0.dp else shadowElevation,
-            modifier = Modifier.size(60.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = label,
-                    tint = if (selected) LedgerTheme.colors.coralText else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f),
-                    modifier = Modifier.size(25.dp)
+        Box(
+            modifier = Modifier
+                .size(62.dp)
+                .shadow(
+                    elevation = if (selected) 8.dp else shadowElevation,
+                    shape = RoundedCornerShape(20.dp),
+                    ambientColor = if (selected) LedgerTheme.colors.coral else Color.Black.copy(0.08f),
+                    spotColor = if (selected) LedgerTheme.colors.coral else Color.Black.copy(0.08f)
                 )
-            }
+                .clip(RoundedCornerShape(20.dp))
+                .then(
+                    if (selected) {
+                        Modifier
+                            .background(LedgerTheme.colors.coralBrush)
+                            .border(1.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(20.dp))
+                    } else {
+                        Modifier
+                            .background(MaterialTheme.colorScheme.surface)
+                            .border(1.dp, LedgerTheme.colors.cardBorder, RoundedCornerShape(20.dp))
+                    }
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = label,
+                tint = if (selected) Color(0xFF14100E) else accentColor,
+                modifier = Modifier.size(26.dp)
+            )
         }
         Text(
             text = label,
@@ -380,17 +410,13 @@ private fun CategorySquareTile(
     }
 }
 
-/**
- * Signature featured card matching "Quinoa Veggie Bowl" from the right reference phone:
- * clean title + star/loop badge, coral schedule meta, centered avatar + cycle ring,
- * and bottom row with status label + 5-pill coral progress meter + vertical divider + bold cycle value!
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ReferenceFeaturedTutorCard(
     summary: TeacherFinancialSummary,
     currency: String,
-    shadowElevation: androidx.compose.ui.unit.Dp,
+    shadowElevation: Dp,
+    border: BorderStroke,
     onClick: () -> Unit,
     onMarkDay: () -> Unit,
     onPay: () -> Unit
@@ -412,13 +438,13 @@ private fun ReferenceFeaturedTutorCard(
             .clickable(onClick = onClick)
             .testTag("teacher_card_${teacher.id}"),
         shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surface
+        color = MaterialTheme.colorScheme.surface,
+        border = border
     ) {
         Column(
             modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Top title + favorite/cross-month indicator + coral clock schedule
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -454,12 +480,11 @@ private fun ReferenceFeaturedTutorCard(
                 Icon(
                     imageVector = if (summary.hasPayableDue || summary.isApproachingCompletion) Icons.Rounded.Star else Icons.Rounded.Verified,
                     contentDescription = summary.statusLabel,
-                    tint = if (summary.hasPayableDue) LedgerTheme.colors.coral else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f),
+                    tint = if (summary.hasPayableDue) LedgerTheme.colors.coral else LedgerTheme.colors.success,
                     modifier = Modifier.size(22.dp)
                 )
             }
 
-            // Centerpiece avatar + cycle progress ring + subject pills
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -504,7 +529,6 @@ private fun ReferenceFeaturedTutorCard(
                 )
             }
 
-            // Signature bottom row matching "Easy ||||| 750 kcal"
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -531,7 +555,7 @@ private fun ReferenceFeaturedTutorCard(
                     modifier = Modifier
                         .width(1.dp)
                         .height(22.dp)
-                        .background(LedgerTheme.colors.hairline)
+                        .background(LedgerTheme.colors.cardBorder)
                 )
                 MonoNumber(
                     text = SalaryCalculator.formatMoney(
@@ -555,6 +579,7 @@ private fun ReferenceFeaturedTutorCard(
                             containerColor = LedgerTheme.colors.sandSurface,
                             contentColor = MaterialTheme.colorScheme.onSurface
                         ),
+                        border = BorderStroke(1.dp, LedgerTheme.colors.cardBorder),
                         elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp),
                         modifier = Modifier.weight(1f)
                     ) {
@@ -566,15 +591,15 @@ private fun ReferenceFeaturedTutorCard(
                         onClick = onPay,
                         shape = RoundedCornerShape(999.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
+                            containerColor = LedgerTheme.colors.coral,
+                            contentColor = Color(0xFF14100E)
                         ),
                         elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp),
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(Icons.Rounded.Payments, contentDescription = null, modifier = Modifier.size(17.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Record Pay", fontWeight = FontWeight.SemiBold)
+                        Text("Record Pay", fontWeight = FontWeight.Bold)
                     }
                 }
             }

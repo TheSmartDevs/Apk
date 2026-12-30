@@ -125,15 +125,13 @@ private val TopDestinations = listOf(
     BottomNavDest(ROUTE_SETTINGS, "Settings", Icons.Rounded.Settings, Icons.Outlined.Settings)
 )
 
-private val DockDestinations = TopDestinations.map {
-    DockNavItem(
-        route = it.route,
-        label = it.label,
-        selectedIcon = it.selectedIcon,
-        unselectedIcon = it.unselectedIcon,
-        isCenterPrimary = it.route == ROUTE_ATTENDANCE
-    )
-}
+private val DockDestinations = listOf(
+    DockNavItem(ROUTE_DASHBOARD, "Home", R.drawable.ic_nav_home),
+    DockNavItem(ROUTE_TEACHERS, "Tutors", R.drawable.ic_nav_tutors),
+    DockNavItem(ROUTE_ATTENDANCE, "Track", R.drawable.ic_nav_track, isCenterPrimary = true),
+    DockNavItem(ROUTE_REPORTS, "Reports", R.drawable.ic_nav_reports),
+    DockNavItem(ROUTE_SETTINGS, "Settings", R.drawable.ic_nav_settings)
+)
 
 private data class ActiveAttendanceSheet(
     val teacher: Teacher,

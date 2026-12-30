@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Duotone rounded house body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.28"
+        android:pathData="M4,11.2 C4,10.2 4.5,9.3 5.3,8.7 L10.7,4.5 C11.5,3.9 12.5,3.9 13.3,4.5 L18.7,8.7 C19.5,9.3 20,10.2 20,11.2 V17.5 C20,19.4 18.4,21 16.5,21 H7.5 C5.6,21 4,19.4 4,17.5 Z" />
+    <!-- Crisp outline roof & shell -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M4.2,10.8 L10.8,5.1 C11.5,4.5 12.5,4.5 13.2,5.1 L19.8,10.8 M6,10.5 V17.3 C6,18.8 7.2,20 8.7,20 H15.3 C16.8,20 18,18.8 18,17.3 V10.5" />
+    <!-- Solid doorway pill -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M10.8,14.5 C10.8,13.84 11.34,13.3 12,13.3 C12.66,13.3 13.2,13.84 13.2,14.5 V20 H10.8 Z" />
+</vector>

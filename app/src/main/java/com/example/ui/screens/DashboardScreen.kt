@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,10 +15,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -25,13 +24,15 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,12 +44,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -61,6 +64,7 @@ import com.example.domain.ThemeMode
 import com.example.ui.components.EmptyStateView
 import com.example.ui.components.MonoNumber
 import com.example.ui.components.MonthlyActivityBarChart
+import com.example.ui.components.PremiumIconBadge
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.SegmentedArcGauge
 import com.example.ui.components.SquircleTopButton
@@ -87,7 +91,6 @@ fun DashboardScreen(
     val currency = uiState.preferences.currencySymbol
     val today = LedgerDate.today()
 
-    // Gauge reflects average cycle progress across active tutors (0f on fresh empty install -> all sand segments)
     val gaugeProgress = if (dashboard.allActiveSummaries.isEmpty()) {
         0f
     } else {
@@ -96,7 +99,8 @@ fun DashboardScreen(
         }.average().toFloat().coerceIn(0f, 1f)
     }
 
-    val cardShadow = if (LedgerTheme.colors.isDark) 0.dp else 2.dp
+    val cardBorder = BorderStroke(1.dp, LedgerTheme.colors.cardBorder)
+    val cardShadow = if (LedgerTheme.colors.isDark) 0.dp else 3.dp
 
     LazyColumn(
         modifier = modifier
@@ -105,7 +109,7 @@ fun DashboardScreen(
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // === 1. MINIMAL CENTERED HEADER (matches Left Reference Phone) ===
+        // === 1. MINIMAL CENTERED HEADER WITH HAIRLINE SQUIRCLE BUTTONS ===
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -119,6 +123,7 @@ fun DashboardScreen(
                         Icons.Rounded.DarkMode
                     },
                     contentDescription = "Switch theme",
+                    tint = if (LedgerTheme.colors.isDark) LedgerTheme.colors.coral else MaterialTheme.colorScheme.onSurface,
                     onClick = onToggleTheme,
                     testTag = "quick_theme_toggle"
                 )
@@ -133,8 +138,9 @@ fun DashboardScreen(
                     Surface(
                         shape = RoundedCornerShape(10.dp),
                         color = Color(0xFF010105),
+                        border = BorderStroke(1.dp, LedgerTheme.colors.cardBorder),
                         modifier = Modifier
-                            .size(28.dp)
+                            .size(30.dp)
                             .testTag("official_logo_badge")
                     ) {
                         AsyncImage(
@@ -165,7 +171,7 @@ fun DashboardScreen(
             }
         }
 
-        // === 2. SIGNATURE 10-SEGMENT CORAL/SAND ARCH GAUGE ===
+        // === 2. GRADIENT 10-SEGMENT ARCH GAUGE WITH PRECISION DOT ARC ===
         item {
             SegmentedArcGauge(
                 progress = gaugeProgress,
@@ -179,53 +185,117 @@ fun DashboardScreen(
             )
         }
 
-        // === 3. FULL-WIDTH WARM SAND "+" QUICK ADD BAR (exact reference signature!) ===
+        // === 3. TACTILE QUICK ADD BAR (gradient coral-trimmed accent on dark/light!) ===
         item {
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = LedgerTheme.colors.sandSurface,
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
+                    .height(54.dp)
                     .clip(RoundedCornerShape(20.dp))
+                    .background(LedgerTheme.colors.sandSurface)
+                    .border(1.dp, LedgerTheme.colors.cardBorder, RoundedCornerShape(20.dp))
                     .clickable(onClick = onAddTeacher)
-                    .testTag("dashboard_add_teacher")
+                    .testTag("dashboard_add_teacher"),
+                contentAlignment = Alignment.Center
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = "Add new tutor",
-                        tint = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.size(24.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(LedgerTheme.colors.coralBrush),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = "Add new tutor",
+                            tint = Color(0xFF14100E),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Text(
+                        text = "Add Tutor",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                 }
             }
         }
 
-        // === 4. COMPACT 4-STAT SUMMARY ROW (shows crisp all zeros on fresh install!) ===
+        // === 4. MODERN 2x2 BENTO KPI GRID WITH GRADIENT DUOTONE ICON BADGES ===
         item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .shadow(cardShadow, RoundedCornerShape(24.dp), ambientColor = Color.Black.copy(0.06f), spotColor = Color.Black.copy(0.06f))
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                CompactStatCell("Tutors", dashboard.activeTeachersCount.toString())
-                CompactStatCell("Days", SalaryCalculator.formatDays(dashboard.totalTeachingDays))
-                CompactStatCell("Cycles", dashboard.totalCompletedCycles.toString())
-                CompactStatCell("Paid", SalaryCalculator.formatMoney(dashboard.totalPaidAmount, currency), highlight = true)
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    BentoMetricTile(
+                        title = "Active Tutors",
+                        value = dashboard.activeTeachersCount.toString(),
+                        subtitle = "Dynamic roster",
+                        icon = Icons.Rounded.Group,
+                        tint = LedgerTheme.colors.coral,
+                        badgeStart = LedgerTheme.colors.coralContainer,
+                        badgeEnd = LedgerTheme.colors.coralContainer.copy(alpha = 0.55f),
+                        shadowElevation = cardShadow,
+                        border = cardBorder,
+                        modifier = Modifier.weight(1f),
+                        onClick = onSeeAllTeachers
+                    )
+                    BentoMetricTile(
+                        title = "Teaching Days",
+                        value = SalaryCalculator.formatDays(dashboard.totalTeachingDays),
+                        subtitle = "Cross-month",
+                        icon = Icons.Rounded.CalendarMonth,
+                        tint = LedgerTheme.colors.info,
+                        badgeStart = LedgerTheme.colors.infoContainer,
+                        badgeEnd = LedgerTheme.colors.infoContainer.copy(alpha = 0.55f),
+                        shadowElevation = cardShadow,
+                        border = cardBorder,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    BentoMetricTile(
+                        title = "Cycles Done",
+                        value = dashboard.totalCompletedCycles.toString(),
+                        subtitle = "Unlocked pay",
+                        icon = Icons.Rounded.Verified,
+                        tint = LedgerTheme.colors.success,
+                        badgeStart = LedgerTheme.colors.successContainer,
+                        badgeEnd = LedgerTheme.colors.successContainer.copy(alpha = 0.55f),
+                        shadowElevation = cardShadow,
+                        border = cardBorder,
+                        modifier = Modifier.weight(1f)
+                    )
+                    BentoMetricTile(
+                        title = "Total Paid",
+                        value = SalaryCalculator.formatMoney(dashboard.totalPaidAmount, currency),
+                        subtitle = "${dashboard.dueTeachers.size} due now",
+                        icon = Icons.Rounded.Payments,
+                        tint = LedgerTheme.colors.coralText,
+                        badgeStart = LedgerTheme.colors.coralContainer,
+                        badgeEnd = LedgerTheme.colors.coralContainer.copy(alpha = 0.55f),
+                        shadowElevation = cardShadow,
+                        border = cardBorder,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
         }
 
-        // Empty state card when fresh install or zero tutors
         if (uiState.teachers.isEmpty() && !uiState.isLoading) {
             item {
                 EmptyStateView(
                     title = "Fresh & Ready to Start",
-                    subtitle = "All totals start at 0. Tap the + button above to add your first tutor and begin cross-month tracking.",
+                    subtitle = "All totals start at 0. Tap Add Tutor above to begin continuous cross-month tracking.",
                     actionLabel = "Add First Tutor",
                     onAction = onAddTeacher
                 )
@@ -233,7 +303,7 @@ fun DashboardScreen(
             return@LazyColumn
         }
 
-        // === 5. SIGNATURE REFERENCE LEDGER CARDS (exact "Lunch / Breakfast" macro-row layout!) ===
+        // === 5. SIGNATURE STACKED LEDGER TUTOR CARDS ===
         if (dashboard.allActiveSummaries.isNotEmpty()) {
             item {
                 SectionHeader(
@@ -247,6 +317,7 @@ fun DashboardScreen(
                     summary = summary,
                     currency = currency,
                     shadowElevation = cardShadow,
+                    border = cardBorder,
                     onClick = { onTeacherClick(summary.teacher.id) },
                     onMarkDay = { onMarkAttendance(summary.teacher, today) }
                 )
@@ -265,6 +336,7 @@ fun DashboardScreen(
                 Surface(
                     shape = RoundedCornerShape(26.dp),
                     color = MaterialTheme.colorScheme.surface,
+                    border = cardBorder,
                     shadowElevation = cardShadow,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -347,7 +419,7 @@ fun DashboardScreen(
                         Surface(
                             shape = RoundedCornerShape(24.dp),
                             color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, LedgerTheme.colors.coral.copy(alpha = 0.4f)),
+                            border = BorderStroke(1.dp, LedgerTheme.colors.coral.copy(alpha = 0.42f)),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(24.dp))
@@ -358,18 +430,11 @@ fun DashboardScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Surface(
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = LedgerTheme.colors.coralContainer,
-                                    modifier = Modifier.size(42.dp)
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.Payments,
-                                        contentDescription = null,
-                                        tint = LedgerTheme.colors.coralText,
-                                        modifier = Modifier.padding(9.dp)
-                                    )
-                                }
+                                PremiumIconBadge(
+                                    icon = Icons.Rounded.Payments,
+                                    tint = LedgerTheme.colors.coralText,
+                                    containerStart = LedgerTheme.colors.coralContainer
+                                )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = s.teacher.displayTitle,
@@ -389,7 +454,7 @@ fun DashboardScreen(
                                     shape = RoundedCornerShape(999.dp),
                                     colors = ButtonDefaults.filledTonalButtonColors(
                                         containerColor = LedgerTheme.colors.coral,
-                                        contentColor = Color(0xFF1E1F21)
+                                        contentColor = Color(0xFF14100E)
                                     ),
                                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
                                 ) {
@@ -407,6 +472,7 @@ fun DashboardScreen(
             Surface(
                 shape = RoundedCornerShape(26.dp),
                 color = MaterialTheme.colorScheme.surface,
+                border = cardBorder,
                 shadowElevation = cardShadow,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -427,6 +493,7 @@ fun DashboardScreen(
                 Surface(
                     shape = RoundedCornerShape(26.dp),
                     color = MaterialTheme.colorScheme.surface,
+                    border = cardBorder,
                     shadowElevation = cardShadow,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -448,46 +515,90 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun CompactStatCell(label: String, value: String, highlight: Boolean = false) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = LedgerTheme.colors.mutedText
-        )
-        Spacer(Modifier.height(2.dp))
-        MonoNumber(
-            text = value,
-            fontSize = 15.sp,
-            color = if (highlight) LedgerTheme.colors.coralText else MaterialTheme.colorScheme.onSurface
-        )
+private fun BentoMetricTile(
+    title: String,
+    value: String,
+    subtitle: String,
+    icon: ImageVector,
+    tint: Color,
+    badgeStart: Color,
+    badgeEnd: Color,
+    shadowElevation: Dp,
+    border: BorderStroke,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null
+) {
+    Surface(
+        modifier = modifier
+            .shadow(shadowElevation, RoundedCornerShape(24.dp), ambientColor = Color.Black.copy(0.06f), spotColor = Color.Black.copy(0.06f))
+            .clip(RoundedCornerShape(24.dp))
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = border
+    ) {
+        Column(
+            modifier = Modifier.padding(15.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                PremiumIconBadge(
+                    icon = icon,
+                    tint = tint,
+                    containerStart = badgeStart,
+                    containerEnd = badgeEnd,
+                    size = 38.dp,
+                    cornerRadius = 13.dp,
+                    iconSize = 19.dp
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = LedgerTheme.colors.mutedText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                MonoNumber(
+                    text = value,
+                    fontSize = 21.sp,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = LedgerTheme.colors.mutedText,
+                    maxLines = 1
+                )
+            }
+        }
     }
 }
 
-/**
- * Exact visual layout of the "Lunch / Breakfast" white rounded cards in the left reference phone:
- * avatar + title/time + bold right value & coral percentage, then 3 mini-stat columns + edit pencil button.
- */
 @Composable
 private fun ReferenceLedgerTutorCard(
     summary: TeacherFinancialSummary,
     currency: String,
-    shadowElevation: androidx.compose.ui.unit.Dp,
+    shadowElevation: Dp,
+    border: BorderStroke,
     onClick: () -> Unit,
     onMarkDay: () -> Unit
 ) {
     val teacher = summary.teacher
     val pct = (summary.currentCycleProgress * 100).toInt().coerceIn(0, 100)
     val primaryVal = if (summary.hasPayableDue) summary.remainingPayableBalance else teacher.salaryPerCycle
-    val subtitleRight = if (summary.hasPayableDue) {
-        "Payable due"
-    } else {
-        "$pct% of cycle"
-    }
+    val subtitleRight = if (summary.hasPayableDue) "Payable due" else "$pct% of cycle"
 
     Surface(
         shape = RoundedCornerShape(26.dp),
         color = MaterialTheme.colorScheme.surface,
+        border = border,
         shadowElevation = shadowElevation,
         modifier = Modifier
             .fillMaxWidth()
@@ -559,15 +670,20 @@ private fun ReferenceLedgerTutorCard(
                     )
                 }
 
-                IconButton(
-                    onClick = onMarkDay,
-                    modifier = Modifier.size(48.dp)
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(LedgerTheme.colors.sandSurface)
+                        .border(1.dp, LedgerTheme.colors.cardBorder, RoundedCornerShape(14.dp))
+                        .clickable(onClick = onMarkDay),
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Edit,
                         contentDescription = "Mark attendance for ${teacher.displayTitle}",
                         tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }

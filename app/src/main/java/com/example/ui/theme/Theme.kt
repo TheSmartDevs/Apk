@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.domain.ThemeMode
@@ -30,16 +31,21 @@ data class LedgerExtendedColors(
     val goldAccent: Color,
     val mutedText: Color,
     val hairline: Color,
-    // Exact reference tokens
     val coral: Color,
+    val coralEnd: Color,
     val coralText: Color,
     val coralContainer: Color,
     val sandSurface: Color,
     val sandTrack: Color,
     val dockBg: Color,
     val dockIcon: Color,
+    val cardBorder: Color,
+    val dockRim: Color,
     val isDark: Boolean
-)
+) {
+    val coralBrush: Brush
+        get() = Brush.linearGradient(listOf(coral, coralEnd))
+}
 
 private val LightExtendedColors = LedgerExtendedColors(
     success = SoftSageSuccess,
@@ -57,12 +63,15 @@ private val LightExtendedColors = LedgerExtendedColors(
     mutedText = WarmStoneText,
     hairline = WarmBorder,
     coral = CoralAccent,
+    coralEnd = CoralGradientEnd,
     coralText = CoralDeep,
     coralContainer = CoralContainer,
     sandSurface = WarmSandSurface,
     sandTrack = WarmSandTrack,
     dockBg = CharcoalDock,
-    dockIcon = WarmCreamBg,
+    dockIcon = Color(0xFFE7ECF3),
+    cardBorder = WarmBorder,
+    dockRim = Color(0x22FFFFFF),
     isDark = false
 )
 
@@ -82,12 +91,15 @@ private val DarkExtendedColors = LedgerExtendedColors(
     mutedText = DarkMuted,
     hairline = DarkHairline,
     coral = CoralAccent,
+    coralEnd = CoralGradientEnd,
     coralText = CoralAccent,
     coralContainer = DarkCoralContainer,
     sandSurface = DarkSurfaceMid,
     sandTrack = DarkSurfaceHigh,
     dockBg = DarkDock,
-    dockIcon = DarkOnBg,
+    dockIcon = Color(0xFF9FB0C7),
+    cardBorder = DarkHairline,
+    dockRim = Color(0x1FFFFFFF),
     isDark = true
 )
 

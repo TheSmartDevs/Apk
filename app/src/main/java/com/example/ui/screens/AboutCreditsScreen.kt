@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.R
+import com.example.ui.components.PremiumIconBadge
 import com.example.ui.theme.DisplaySerifFamily
 import com.example.ui.theme.LedgerTheme
 import com.example.ui.theme.MonoFamily
@@ -188,8 +189,8 @@ fun AboutCreditsScreen(
                 Surface(
                     shape = RoundedCornerShape(32.dp),
                     color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
-                    shadowElevation = 4.dp,
+                    border = BorderStroke(1.dp, LedgerTheme.colors.cardBorder),
+                    shadowElevation = if (LedgerTheme.colors.isDark) 0.dp else 4.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -393,7 +394,8 @@ fun AboutCreditsScreen(
                 Surface(
                     shape = RoundedCornerShape(28.dp),
                     color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
+                    border = BorderStroke(1.dp, LedgerTheme.colors.cardBorder),
+                    shadowElevation = if (LedgerTheme.colors.isDark) 0.dp else 2.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -484,7 +486,8 @@ fun AboutCreditsScreen(
                 Surface(
                     shape = RoundedCornerShape(28.dp),
                     color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
+                    border = BorderStroke(1.dp, LedgerTheme.colors.cardBorder),
+                    shadowElevation = if (LedgerTheme.colors.isDark) 0.dp else 2.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -525,7 +528,8 @@ fun AboutCreditsScreen(
                 Surface(
                     shape = RoundedCornerShape(28.dp),
                     color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
+                    border = BorderStroke(1.dp, LedgerTheme.colors.cardBorder),
+                    shadowElevation = if (LedgerTheme.colors.isDark) 0.dp else 2.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -670,18 +674,14 @@ private fun ContactActionRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Surface(
-            shape = CircleShape,
-            color = tintBg,
-            modifier = Modifier.size(44.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = tintFg,
-                modifier = Modifier.padding(10.dp)
-            )
-        }
+        PremiumIconBadge(
+            icon = icon,
+            tint = tintFg,
+            containerStart = tintBg,
+            size = 44.dp,
+            cornerRadius = 15.dp,
+            iconSize = 21.dp
+        )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = label.uppercase(),
@@ -722,7 +722,7 @@ private fun SocialProfileTile(
     Surface(
         shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
+        border = BorderStroke(1.dp, LedgerTheme.colors.cardBorder),
         modifier = Modifier
             .fillMaxWidth()
             .graphicsLayer {
@@ -789,18 +789,14 @@ private fun PrincipleRow(icon: ImageVector, title: String, subtitle: String) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top
     ) {
-        Surface(
-            shape = CircleShape,
-            color = LedgerTheme.colors.successContainer,
-            modifier = Modifier.size(36.dp)
-        ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(8.dp)
-            )
-        }
+        PremiumIconBadge(
+            icon = icon,
+            tint = LedgerTheme.colors.coral,
+            containerStart = LedgerTheme.colors.coralContainer,
+            size = 38.dp,
+            cornerRadius = 13.dp,
+            iconSize = 19.dp
+        )
         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = LedgerTheme.colors.mutedText)

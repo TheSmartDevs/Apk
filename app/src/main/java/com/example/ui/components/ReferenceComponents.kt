@@ -1,13 +1,16 @@
 package com.example.ui.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -41,12 +44,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -62,7 +67,39 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * Exact signature 10-segment coral & warm-sand semi-circular arch gauge inspired by the reference dashboard.
+ * Tactile gradient squircle icon container with subtle specular rim — elevates KPIs, settings, and reminders.
+ */
+@Composable
+fun PremiumIconBadge(
+    icon: ImageVector,
+    tint: Color,
+    containerStart: Color,
+    containerEnd: Color = containerStart.copy(alpha = 0.72f),
+    size: Dp = 42.dp,
+    cornerRadius: Dp = 14.dp,
+    iconSize: Dp = 21.dp,
+    modifier: Modifier = Modifier
+) {
+    val rimColor = if (LedgerTheme.colors.isDark) Color.White.copy(alpha = 0.12f) else tint.copy(alpha = 0.18f)
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(RoundedCornerShape(cornerRadius))
+            .background(Brush.linearGradient(listOf(containerStart, containerEnd)))
+            .border(1.dp, rimColor, RoundedCornerShape(cornerRadius)),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(iconSize)
+        )
+    }
+}
+
+/**
+ * Signature 10-segment semi-circular arch gauge with coral-to-tangerine gradient active fill and subtle ambient ring.
  */
 @Composable
 fun SegmentedArcGauge(
@@ -73,8 +110,10 @@ fun SegmentedArcGauge(
     modifier: Modifier = Modifier,
     segmentCount: Int = 10
 ) {
-    val activeColor = LedgerTheme.colors.coral
+    val coralStart = LedgerTheme.colors.coral
+    val coralEnd = LedgerTheme.colors.coralEnd
     val inactiveColor = LedgerTheme.colors.sandTrack
+    val rimHighlight = if (LedgerTheme.colors.isDark) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.025f)
     val animatedProgress by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
         animationSpec = tween(durationMillis = 750, easing = FastOutSlowInEasing),
@@ -85,34 +124,48 @@ fun SegmentedArcGauge(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(216.dp),
+            .height(220.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(212.dp)
-                .padding(horizontal = 6.dp)
+                .height(216.dp)
+                .padding(horizontal = 4.dp)
         ) {
             val w = size.width
             val h = size.height
             val cx = w / 2f
-            // Anchor center slightly below mid-bottom so the arch feels monumental and spacious
             val cy = h * 0.88f
-            val outerR = minOf(w * 0.46f, h * 0.80f)
+            val outerR = minOf(w * 0.465f, h * 0.80f)
             val thickness = outerR * 0.255f
             val innerR = outerR - thickness
 
-            // Sweep ~196 degrees from left-bottom (172°) over top (270°) to right-bottom (368° / 8°)
+            // Subtle ambient dot arc inside the gauge for precision watchmaker polish
+            val dotR = innerR - 14.dp.toPx()
+            for (d in 0..18) {
+                val a = (176f + d * (188f / 18f)) * (PI / 180.0)
+                drawCircle(
+                    color = rimHighlight.copy(alpha = if (d % 3 == 0) 0.22f else 0.10f),
+                    radius = if (d % 3 == 0) 2.2.dp.toPx() else 1.3.dp.toPx(),
+                    center = Offset(cx + (dotR * cos(a)).toFloat(), cy + (dotR * sin(a)).toFloat())
+                )
+            }
+
             val startDeg = 172f
             val totalSweep = 196f
             val gapDeg = 3.2f
             val segSweep = (totalSweep - gapDeg * (segmentCount - 1)) / segmentCount
 
+            val activeBrush = Brush.linearGradient(
+                colors = listOf(coralStart, coralEnd),
+                start = Offset(cx - outerR, cy),
+                end = Offset(cx + outerR, cy - outerR * 0.7f)
+            )
+
             for (i in 0 until segmentCount) {
                 val segStart = startDeg + i * (segSweep + gapDeg)
                 val segEnd = segStart + segSweep
-                val segColor = if (i < filledSegments) activeColor else inactiveColor
 
                 val path = buildRoundedArcSegment(
                     cx = cx,
@@ -121,38 +174,49 @@ fun SegmentedArcGauge(
                     outerR = outerR,
                     startDeg = segStart,
                     endDeg = segEnd,
-                    cornerFrac = 0.22f
+                    cornerFrac = 0.24f
                 )
-                drawPath(path = path, color = segColor, style = Fill)
+                if (i < filledSegments) {
+                    drawPath(path = path, brush = activeBrush, style = Fill)
+                } else {
+                    drawPath(path = path, color = inactiveColor, style = Fill)
+                }
             }
         }
 
-        // Centered metric stack nestled comfortably inside the arch
         Column(
             modifier = Modifier.padding(bottom = 26.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Bolt,
-                contentDescription = null,
-                tint = activeColor,
-                modifier = Modifier.size(22.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(LedgerTheme.colors.coralContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Bolt,
+                    contentDescription = null,
+                    tint = LedgerTheme.colors.coral,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Spacer(Modifier.height(2.dp))
             Text(
                 text = dateLabel,
                 style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.78f),
+                fontWeight = FontWeight.SemiBold,
+                color = LedgerTheme.colors.mutedText,
                 textAlign = TextAlign.Center
             )
-            Spacer(Modifier.height(2.dp))
             Text(
                 text = primaryValue,
                 fontFamily = OutfitFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 31.sp,
-                letterSpacing = (-0.8).sp,
+                fontSize = 33.sp,
+                letterSpacing = (-1.0).sp,
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
                 style = MaterialTheme.typography.displayMedium.copy(fontFeatureSettings = "tnum")
@@ -189,12 +253,9 @@ private fun buildRoundedArcSegment(
 
     val steps = 8
     val path = Path()
-
-    // Start along inner edge after corner bevel
     val innerA = pt(innerR, radStart + c)
     path.moveTo(innerA.x, innerA.y)
 
-    // Inner arc toward end
     for (s in 1..steps) {
         val t = s.toFloat() / steps
         val a = (radStart + c) + ((radEnd - c) - (radStart + c)) * t
@@ -202,21 +263,17 @@ private fun buildRoundedArcSegment(
         path.lineTo(p.x, p.y)
     }
 
-    // Bottom-right corner curve up to radial side
     val endCornerInner = pt(innerR, radEnd)
     val endSideStart = pt(innerR + rPad, radEnd)
     path.quadraticTo(endCornerInner.x, endCornerInner.y, endSideStart.x, endSideStart.y)
 
-    // Outer-right radial side
     val endSideEnd = pt(outerR - rPad, radEnd)
     path.lineTo(endSideEnd.x, endSideEnd.y)
 
-    // Top-right corner curve onto outer arc
     val endCornerOuter = pt(outerR, radEnd)
     val outerStart = pt(outerR, radEnd - c)
     path.quadraticTo(endCornerOuter.x, endCornerOuter.y, outerStart.x, outerStart.y)
 
-    // Outer arc back toward start
     for (s in 1..steps) {
         val t = s.toFloat() / steps
         val a = (radEnd - c) + ((radStart + c) - (radEnd - c)) * t
@@ -224,16 +281,13 @@ private fun buildRoundedArcSegment(
         path.lineTo(p.x, p.y)
     }
 
-    // Top-left corner curve down to radial side
     val startCornerOuter = pt(outerR, radStart)
     val startSideEnd = pt(outerR - rPad, radStart)
     path.quadraticTo(startCornerOuter.x, startCornerOuter.y, startSideEnd.x, startSideEnd.y)
 
-    // Radial side back toward inner arc
     val startSideStart = pt(innerR + rPad, radStart)
     path.lineTo(startSideStart.x, startSideStart.y)
 
-    // Bottom-left corner closing cleanly
     val startCornerInner = pt(innerR, radStart)
     path.quadraticTo(startCornerInner.x, startCornerInner.y, innerA.x, innerA.y)
     path.close()
@@ -241,7 +295,7 @@ private fun buildRoundedArcSegment(
 }
 
 /**
- * Signature 5-pill vertical bar progress meter matching "Easy |||||" from the reference card.
+ * Gradient 5-pill vertical bar progress meter.
  */
 @Composable
 fun PillSegmentMeter(
@@ -250,7 +304,7 @@ fun PillSegmentMeter(
     totalBars: Int = 5,
     barWidth: Dp = 7.dp,
     barHeight: Dp = 22.dp,
-    activeColor: Color = LedgerTheme.colors.coral,
+    activeBrush: Brush = LedgerTheme.colors.coralBrush,
     inactiveColor: Color = LedgerTheme.colors.sandTrack
 ) {
     val filled = (progress.coerceIn(0f, 1f) * totalBars).roundToInt().coerceIn(0, totalBars)
@@ -260,24 +314,22 @@ fun PillSegmentMeter(
         verticalAlignment = Alignment.CenterVertically
     ) {
         repeat(totalBars) { idx ->
-            val color by animateColorAsState(
-                targetValue = if (idx < filled) activeColor else inactiveColor,
-                animationSpec = tween(320),
-                label = "pill_bar_$idx"
-            )
             Box(
                 modifier = Modifier
                     .width(barWidth)
                     .height(barHeight)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(color)
+                    .background(
+                        if (idx < filled) activeBrush
+                        else Brush.linearGradient(listOf(inactiveColor, inactiveColor))
+                    )
             )
         }
     }
 }
 
 /**
- * Crisp white rounded-squircle header button (48dp touch target) matching the left & right reference phones.
+ * Crisp hairline-bordered squircle header button (48dp touch target) looking razor-sharp in both themes.
  */
 @Composable
 fun SquircleTopButton(
@@ -286,12 +338,13 @@ fun SquircleTopButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     showBadgeDot: Boolean = false,
+    tint: Color = MaterialTheme.colorScheme.onSurface,
     testTag: String? = null
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.93f else 1f,
+        targetValue = if (pressed) 0.92f else 1f,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "squircle_btn_scale"
     )
@@ -303,13 +356,14 @@ fun SquircleTopButton(
                 scaleY = scale
             }
             .shadow(
-                elevation = if (LedgerTheme.colors.isDark) 0.dp else 2.dp,
+                elevation = if (LedgerTheme.colors.isDark) 0.dp else 3.dp,
                 shape = RoundedCornerShape(16.dp),
                 ambientColor = Color.Black.copy(alpha = 0.08f),
                 spotColor = Color.Black.copy(alpha = 0.08f)
             )
             .clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, LedgerTheme.colors.cardBorder, RoundedCornerShape(16.dp))
             .clickable(
                 interactionSource = interaction,
                 indication = ripple(),
@@ -321,17 +375,18 @@ fun SquircleTopButton(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = MaterialTheme.colorScheme.onSurface,
+            tint = tint,
             modifier = Modifier.size(21.dp)
         )
         if (showBadgeDot) {
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .offset(x = (-11).dp, y = 11.dp)
-                    .size(7.dp)
+                    .offset(x = (-10).dp, y = 10.dp)
+                    .size(8.dp)
                     .clip(CircleShape)
-                    .background(LedgerTheme.colors.coral)
+                    .background(LedgerTheme.colors.coralBrush)
+                    .border(1.5.dp, MaterialTheme.colorScheme.surface, CircleShape)
             )
         }
     }
@@ -340,13 +395,13 @@ fun SquircleTopButton(
 data class DockNavItem(
     val route: String,
     val label: String,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector,
+    @param:DrawableRes val iconRes: Int,
     val isCenterPrimary: Boolean = false
 )
 
 /**
- * Exact signature dark charcoal curved bottom navigation dock with elevated coral-peach center squircle action button.
+ * Flagship curved dark obsidian bottom dock with specular top rim highlight, custom duotone vector icons,
+ * and luminous coral-tangerine gradient center squircle action button.
  */
 @Composable
 fun ReferenceBottomDock(
@@ -357,14 +412,16 @@ fun ReferenceBottomDock(
 ) {
     val dockBg = LedgerTheme.colors.dockBg
     val coral = LedgerTheme.colors.coral
-    val iconInactive = LedgerTheme.colors.dockIcon.copy(alpha = 0.72f)
-    val onCoral = Color(0xFF1E1F21)
+    val coralBrush = LedgerTheme.colors.coralBrush
+    val iconInactive = LedgerTheme.colors.dockIcon.copy(alpha = 0.78f)
+    val onCoral = Color(0xFF14100E)
 
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = dockBg,
         shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
-        shadowElevation = 14.dp
+        border = BorderStroke(1.dp, LedgerTheme.colors.dockRim),
+        shadowElevation = 16.dp
     ) {
         Row(
             modifier = Modifier
@@ -380,7 +437,7 @@ fun ReferenceBottomDock(
                 val interaction = remember { MutableInteractionSource() }
                 val pressed by interaction.collectIsPressedAsState()
                 val scale by animateFloatAsState(
-                    targetValue = if (pressed) 0.90f else 1f,
+                    targetValue = if (pressed) 0.88f else 1f,
                     animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
                     label = "dock_${item.route}"
                 )
@@ -394,13 +451,14 @@ fun ReferenceBottomDock(
                                 scaleY = scale
                             }
                             .shadow(
-                                elevation = if (selected) 8.dp else 4.dp,
+                                elevation = if (selected) 12.dp else 6.dp,
                                 shape = RoundedCornerShape(18.dp),
                                 ambientColor = coral,
                                 spotColor = coral
                             )
                             .clip(RoundedCornerShape(18.dp))
-                            .background(coral)
+                            .background(coralBrush)
+                            .border(1.dp, Color.White.copy(alpha = 0.30f), RoundedCornerShape(18.dp))
                             .clickable(
                                 interactionSource = interaction,
                                 indication = ripple(color = onCoral.copy(alpha = 0.2f)),
@@ -411,7 +469,7 @@ fun ReferenceBottomDock(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                            painter = painterResource(item.iconRes),
                             contentDescription = item.label,
                             tint = onCoral,
                             modifier = Modifier.size(25.dp)
@@ -431,6 +489,7 @@ fun ReferenceBottomDock(
                                 scaleY = scale
                             }
                             .clip(RoundedCornerShape(16.dp))
+                            .background(if (selected) coral.copy(alpha = 0.14f) else Color.Transparent)
                             .clickable(
                                 interactionSource = interaction,
                                 indication = ripple(color = Color.White.copy(alpha = 0.16f)),
@@ -445,17 +504,20 @@ fun ReferenceBottomDock(
                             verticalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
                             Icon(
-                                imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                                painter = painterResource(item.iconRes),
                                 contentDescription = item.label,
                                 tint = tint,
                                 modifier = Modifier.size(23.dp)
                             )
-                            Box(
-                                modifier = Modifier
-                                    .size(if (selected) 4.dp else 0.dp)
-                                    .clip(CircleShape)
-                                    .background(coral)
-                            )
+                            if (selected) {
+                                Box(
+                                    modifier = Modifier
+                                        .width(12.dp)
+                                        .height(3.dp)
+                                        .clip(CircleShape)
+                                        .background(coralBrush)
+                                )
+                            }
                         }
                     }
                 }

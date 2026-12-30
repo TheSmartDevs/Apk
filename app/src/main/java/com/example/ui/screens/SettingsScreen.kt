@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import com.example.domain.CurrencyOptions
 import com.example.domain.ThemeMode
 import com.example.ui.components.ConfirmActionDialog
+import com.example.ui.components.PremiumIconBadge
 import com.example.ui.theme.DisplaySerifFamily
 import com.example.ui.theme.LedgerTheme
 import com.example.ui.viewmodel.TutorLedgerUiState
@@ -163,18 +164,14 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
-                        Surface(
-                            shape = CircleShape,
-                            color = LedgerTheme.colors.successContainer,
-                            modifier = Modifier.size(38.dp)
-                        ) {
-                            Icon(
-                                Icons.Rounded.NotificationsActive,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(9.dp)
-                            )
-                        }
+                        PremiumIconBadge(
+                            icon = Icons.Rounded.NotificationsActive,
+                            tint = LedgerTheme.colors.coralText,
+                            containerStart = LedgerTheme.colors.coralContainer,
+                            size = 40.dp,
+                            cornerRadius = 13.dp,
+                            iconSize = 20.dp
+                        )
                         Column {
                             Text("Due & Cycle Reminders", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                             Text("Show approaching completion badges", style = MaterialTheme.typography.bodySmall, color = LedgerTheme.colors.mutedText)
@@ -247,18 +244,15 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                        modifier = Modifier.size(44.dp)
-                    ) {
-                        Icon(
-                            Icons.Rounded.Info,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(10.dp)
-                        )
-                    }
+                    PremiumIconBadge(
+                        icon = Icons.Rounded.Info,
+                        tint = LedgerTheme.colors.success,
+                        containerStart = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f),
+                        containerEnd = MaterialTheme.colorScheme.surface.copy(alpha = 0.35f),
+                        size = 44.dp,
+                        cornerRadius = 14.dp,
+                        iconSize = 22.dp
+                    )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "About & Developer Credits",
@@ -371,18 +365,14 @@ private fun SettingsRowItem(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Surface(
-            shape = CircleShape,
-            color = if (isDestructive) MaterialTheme.colorScheme.errorContainer else LedgerTheme.colors.successContainer,
-            modifier = Modifier.size(40.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(9.dp)
-            )
-        }
+        PremiumIconBadge(
+            icon = icon,
+            tint = if (isDestructive) MaterialTheme.colorScheme.error else LedgerTheme.colors.coralText,
+            containerStart = if (isDestructive) MaterialTheme.colorScheme.errorContainer else LedgerTheme.colors.coralContainer,
+            size = 42.dp,
+            cornerRadius = 14.dp,
+            iconSize = 20.dp
+        )
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
