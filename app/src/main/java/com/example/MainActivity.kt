@@ -249,7 +249,7 @@ private fun TutorLedgerApp(viewModel: TutorLedgerViewModel) {
                         val shareIntent = Intent(Intent.ACTION_SEND).apply {
                             type = "application/pdf"
                             putExtra(Intent.EXTRA_STREAM, uri)
-                            putExtra(Intent.EXTRA_SUBJECT, "TutorLedger Salary Report")
+                            putExtra(Intent.EXTRA_SUBJECT, "Tutor Pay Salary Report")
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
                         context.startActivity(Intent.createChooser(shareIntent, "Share PDF Report"))
@@ -430,13 +430,13 @@ private fun TutorLedgerApp(viewModel: TutorLedgerViewModel) {
                                 onSetDefaultDays = viewModel::setDefaultRequiredDays,
                                 onSetReminders = viewModel::setRemindersEnabled,
                                 onExportJsonBackup = {
-                                    exportJsonLauncher.launch("tutorledger_backup_${LedgerDate.today().numericLabel()}.json")
+                                    exportJsonLauncher.launch("tutor_pay_backup_${LedgerDate.today().numericLabel()}.json")
                                 },
                                 onImportJsonBackup = {
                                     importJsonLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
                                 },
                                 onExportCsv = {
-                                    exportCsvLauncher.launch("tutorledger_attendance_${LedgerDate.today().numericLabel()}.csv")
+                                    exportCsvLauncher.launch("tutor_pay_attendance_${LedgerDate.today().numericLabel()}.csv")
                                 },
                                 onLoadSampleData = viewModel::reloadStarterDemoData,
                                 onClearAllData = viewModel::clearAllData,

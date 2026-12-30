@@ -21,7 +21,7 @@ import org.json.JSONObject
  */
 object BackupManager {
 
-    private const val APP_TAG = "TutorLedger"
+    private const val APP_TAG = "Tutor Pay"
     private const val SCHEMA_VERSION = 1
 
     fun serializeToJson(payload: FullBackupPayload): String {

@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "TutorLedger"
+rootProject.name = "Tutor Pay"
 
 include(":app")

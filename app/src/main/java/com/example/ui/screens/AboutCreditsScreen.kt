@@ -555,7 +555,7 @@ fun AboutCreditsScreen(
                             }
                             Column {
                                 Text(
-                                    text = "TutorLedger",
+                                    text = "Tutor Pay",
                                     fontFamily = DisplaySerifFamily,
                                     fontSize = 24.sp,
                                     color = MaterialTheme.colorScheme.onSurface

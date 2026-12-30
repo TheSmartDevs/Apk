@@ -139,7 +139,7 @@ fun DashboardScreen(
                             color = LedgerTheme.colors.mutedText
                         )
                         Text(
-                            text = "TutorLedger",
+                            text = "Tutor Pay",
                             fontFamily = DisplaySerifFamily,
                             fontSize = 30.sp,
                             color = MaterialTheme.colorScheme.onBackground

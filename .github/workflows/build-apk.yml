@@ -1,9 +1,12 @@
-name: Build Android APK
+name: Build & Release Android APK
 
 on:
   push:
     branches: [ main, master ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -34,9 +37,22 @@ jobs:
       - name: Build Debug APK
         run: ./gradlew :app:assembleDebug --no-daemon
 
+      - name: Rename APK for direct download
+        run: cp app/build/outputs/apk/debug/app-debug.apk TutorPay-v1.0.apk
+
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: TutorLedger-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: TutorPay-debug-apk
+          path: TutorPay-v1.0.apk
           retention-days: 30
+
+      - name: Publish Direct APK to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0-latest
+          name: Tutor Pay v1.0 (Latest APK)
+          body: Direct installable Tutor Pay Android APK built automatically from the repository.
+          files: TutorPay-v1.0.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
