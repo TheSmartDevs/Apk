@@ -115,12 +115,12 @@ fun DashboardScreen(
                         painterResource(R.drawable.img_official_logo)
                     } else null
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(18.dp),
                         color = Color(0xFF010105),
                         border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
-                        shadowElevation = 2.dp,
+                        shadowElevation = 3.dp,
                         modifier = Modifier
-                            .size(46.dp)
+                            .size(50.dp)
                             .testTag("official_logo_badge")
                     ) {
                         AsyncImage(
@@ -141,7 +141,9 @@ fun DashboardScreen(
                         Text(
                             text = "Tutor Pay",
                             fontFamily = DisplaySerifFamily,
-                            fontSize = 30.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 31.sp,
+                            letterSpacing = (-0.7).sp,
                             color = MaterialTheme.colorScheme.onBackground
                         )
                     }
@@ -183,7 +185,7 @@ fun DashboardScreen(
         item {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(26.dp),
+                shape = RoundedCornerShape(32.dp),
                 color = Color.Transparent,
                 shadowElevation = 6.dp
             ) {
@@ -262,9 +264,9 @@ fun DashboardScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(Color.White.copy(alpha = 0.12f))
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(Color.White.copy(alpha = 0.14f))
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             HeroSubStat(
@@ -285,25 +287,12 @@ fun DashboardScreen(
             }
         }
 
-        // Empty state if user cleared all tutors
-        if (uiState.teachers.isEmpty() && !uiState.isLoading) {
-            item {
-                EmptyStateView(
-                    title = "Your Tutor Ledger is Ready",
-                    subtitle = "Add your first tutor to start tracking continuous cross-month teaching days, flexible cycles, and payments.",
-                    actionLabel = "Add First Tutor",
-                    onAction = onAddTeacher
-                )
-            }
-            return@LazyColumn
-        }
-
-        // 2x2 Key Metrics Bento Grid
+        // 2x2 Key Metrics Bento Grid (always visible so fresh installs clearly show all zeros)
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     MetricBentoCard(
                         title = "Active Tutors",
@@ -311,6 +300,7 @@ fun DashboardScreen(
                         subtitle = "Dynamic roster",
                         icon = Icons.Rounded.Group,
                         accentColor = MaterialTheme.colorScheme.primary,
+                        containerColor = LedgerTheme.colors.successContainer,
                         modifier = Modifier.weight(1f),
                         onClick = onSeeAllTeachers
                     )
@@ -320,12 +310,13 @@ fun DashboardScreen(
                         subtitle = "Accumulated total",
                         icon = Icons.Rounded.CalendarMonth,
                         accentColor = MaterialTheme.colorScheme.tertiary,
+                        containerColor = LedgerTheme.colors.infoContainer,
                         modifier = Modifier.weight(1f)
                     )
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     MetricBentoCard(
                         title = "Completed Cycles",
@@ -333,6 +324,7 @@ fun DashboardScreen(
                         subtitle = "Unlocked salaries",
                         icon = Icons.Rounded.School,
                         accentColor = LedgerTheme.colors.success,
+                        containerColor = LedgerTheme.colors.successContainer,
                         modifier = Modifier.weight(1f)
                     )
                     MetricBentoCard(
@@ -341,10 +333,24 @@ fun DashboardScreen(
                         subtitle = "${dashboard.dueTeachers.size} awaiting payout",
                         icon = Icons.Rounded.Payments,
                         accentColor = if (dashboard.totalPendingPayable > 0) LedgerTheme.colors.warning else LedgerTheme.colors.success,
+                        containerColor = if (dashboard.totalPendingPayable > 0) LedgerTheme.colors.warningContainer else LedgerTheme.colors.successContainer,
                         modifier = Modifier.weight(1f)
                     )
                 }
             }
+        }
+
+        // Empty state if fresh install or user cleared all tutors
+        if (uiState.teachers.isEmpty() && !uiState.isLoading) {
+            item {
+                EmptyStateView(
+                    title = "Fresh & Ready to Start",
+                    subtitle = "All totals start at 0. Add your first tutor to track continuous cross-month teaching days, flexible cycles, and payments.",
+                    actionLabel = "Add First Tutor",
+                    onAction = onAddTeacher
+                )
+            }
+            return@LazyColumn
         }
 
         // Approaching Salary Completion Spotlight
@@ -381,17 +387,17 @@ fun DashboardScreen(
             }
             item {
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(28.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         dashboard.upcomingSchedules.take(5).forEach { item ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(20.dp))
                                     .clickable {
                                         if (item.isToday) onQuickToggleToday(item.teacher)
                                         else onTeacherClick(item.teacher.id)
@@ -460,11 +466,12 @@ fun DashboardScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     dashboard.dueTeachers.take(3).forEach { s ->
                         Surface(
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(24.dp),
                             color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, LedgerTheme.colors.warning.copy(alpha = 0.35f)),
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .clip(RoundedCornerShape(24.dp))
                                 .clickable { onTeacherClick(s.teacher.id) }
                         ) {
                             Row(
@@ -473,15 +480,15 @@ fun DashboardScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 Surface(
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = CircleShape,
                                     color = LedgerTheme.colors.warningContainer,
-                                    modifier = Modifier.size(42.dp)
+                                    modifier = Modifier.size(44.dp)
                                 ) {
                                     Icon(
                                         Icons.Rounded.NotificationsActive,
                                         contentDescription = null,
                                         tint = LedgerTheme.colors.warning,
-                                        modifier = Modifier.padding(9.dp)
+                                        modifier = Modifier.padding(10.dp)
                                     )
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
@@ -501,8 +508,8 @@ fun DashboardScreen(
                                 }
                                 FilledTonalButton(
                                     onClick = { onRecordPayment(s.teacher) },
-                                    shape = RoundedCornerShape(12.dp),
-                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                                    shape = RoundedCornerShape(999.dp),
+                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
                                 ) {
                                     Text("Pay", style = MaterialTheme.typography.labelLarge)
                                 }
@@ -516,7 +523,7 @@ fun DashboardScreen(
         // Monthly Teaching Activity Chart
         item {
             Surface(
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(28.dp),
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
                 modifier = Modifier.fillMaxWidth()
@@ -536,7 +543,7 @@ fun DashboardScreen(
         if (dashboard.allActiveSummaries.isNotEmpty()) {
             item {
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(28.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
                     modifier = Modifier.fillMaxWidth()
@@ -566,17 +573,17 @@ fun DashboardScreen(
             }
             item {
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(28.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(10.dp)) {
+                    Column(modifier = Modifier.padding(12.dp)) {
                         dashboard.recentActivities.take(6).forEachIndexed { idx, act ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(20.dp))
                                     .clickable { onTeacherClick(act.teacher.id) }
                                     .padding(horizontal = 10.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -659,20 +666,21 @@ private fun MetricBentoCard(
     subtitle: String,
     icon: ImageVector,
     accentColor: Color,
+    containerColor: Color,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null
 ) {
     Surface(
-        modifier = modifier.then(
-            if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
-        ),
-        shape = RoundedCornerShape(20.dp),
+        modifier = modifier
+            .clip(RoundedCornerShape(26.dp))
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        shape = RoundedCornerShape(26.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, LedgerTheme.colors.hairline)
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -682,21 +690,29 @@ private fun MetricBentoCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
                     color = LedgerTheme.colors.mutedText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = accentColor,
-                    modifier = Modifier.size(18.dp)
-                )
+                Spacer(Modifier.width(6.dp))
+                Surface(
+                    shape = CircleShape,
+                    color = containerColor,
+                    modifier = Modifier.size(34.dp)
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = accentColor,
+                        modifier = Modifier.padding(8.dp)
+                    )
+                }
             }
             MonoNumber(
                 text = value,
-                fontSize = 21.sp,
+                fontSize = 22.sp,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
@@ -719,14 +735,15 @@ private fun ApproachingTeacherCard(
 ) {
     Surface(
         modifier = Modifier
-            .width(236.dp)
+            .width(244.dp)
+            .clip(RoundedCornerShape(28.dp))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, LedgerTheme.colors.warning.copy(alpha = 0.45f))
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
@@ -737,7 +754,7 @@ private fun ApproachingTeacherCard(
                     progress = summary.currentCycleProgress,
                     centerTop = SalaryCalculator.formatDays(summary.carryForwardDays),
                     centerBottom = "/${summary.requiredDaysPerCycle}",
-                    size = 60.dp,
+                    size = 62.dp,
                     strokeWidth = 6.dp,
                     activeColor = LedgerTheme.colors.warning
                 )
@@ -751,7 +768,7 @@ private fun ApproachingTeacherCard(
                     Text(
                         text = "${SalaryCalculator.formatDays(summary.remainingDaysForNextCycle)} day(s) left",
                         style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         color = LedgerTheme.colors.warning
                     )
                     if (summary.currentCycleIsCrossMonth) {
@@ -782,12 +799,12 @@ private fun ApproachingTeacherCard(
                 }
                 Button(
                     onClick = onMarkDay,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(999.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = LedgerTheme.colors.warning,
                         contentColor = Color.White
                     ),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                 ) {
                     Text("Mark Day", style = MaterialTheme.typography.labelLarge)
                 }

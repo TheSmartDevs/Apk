@@ -186,7 +186,7 @@ fun AboutCreditsScreen(
             // === 1. HERO DEVELOPER PORTFOLIO CARD WITH OVERLAPPING CIRCULAR AVATAR ===
             item {
                 Surface(
-                    shape = RoundedCornerShape(28.dp),
+                    shape = RoundedCornerShape(32.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
                     shadowElevation = 4.dp,
@@ -206,7 +206,7 @@ fun AboutCreditsScreen(
                                     .fillMaxWidth()
                                     .padding(bottom = 56.dp)
                                     .aspectRatio(16f / 7.8f)
-                                    .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                                    .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
                             ) {
                                 AsyncImage(
                                     model = R.drawable.img_about_banner_1798627024722,
@@ -307,8 +307,10 @@ fun AboutCreditsScreen(
                             Text(
                                 text = "Abir Arafat Chawdhury 🇧🇩",
                                 fontFamily = DisplaySerifFamily,
+                                fontWeight = FontWeight.ExtraBold,
                                 fontSize = 27.sp,
                                 lineHeight = 32.sp,
+                                letterSpacing = (-0.6).sp,
                                 textAlign = TextAlign.Center,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.testTag("developer_name_text")
@@ -366,7 +368,7 @@ fun AboutCreditsScreen(
                             }
 
                             Surface(
-                                shape = RoundedCornerShape(18.dp),
+                                shape = RoundedCornerShape(24.dp),
                                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                                 border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
                                 modifier = Modifier.fillMaxWidth()
@@ -389,7 +391,7 @@ fun AboutCreditsScreen(
             // === 2. GET IN TOUCH SECTION (INTERACTIVE NATIVE ACTIONS) ===
             item {
                 Surface(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(28.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
                     modifier = Modifier.fillMaxWidth()
@@ -480,7 +482,7 @@ fun AboutCreditsScreen(
             // === 3. SOCIAL MEDIA PROFILES SECTION ===
             item {
                 Surface(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(28.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
                     modifier = Modifier.fillMaxWidth()
@@ -521,7 +523,7 @@ fun AboutCreditsScreen(
             // === 4. APP BRANDING & ENGINEERING PRINCIPLES ===
             item {
                 Surface(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(28.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
                     modifier = Modifier.fillMaxWidth()
@@ -537,11 +539,11 @@ fun AboutCreditsScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(16.dp),
+                                shape = RoundedCornerShape(20.dp),
                                 color = Color(0xFF010105),
                                 border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
                                 modifier = Modifier
-                                    .size(56.dp)
+                                    .size(58.dp)
                                     .testTag("about_official_logo")
                             ) {
                                 AsyncImage(
@@ -557,7 +559,9 @@ fun AboutCreditsScreen(
                                 Text(
                                     text = "Tutor Pay",
                                     fontFamily = DisplaySerifFamily,
-                                    fontSize = 24.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 25.sp,
+                                    letterSpacing = (-0.6).sp,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
@@ -667,9 +671,9 @@ private fun ContactActionRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Surface(
-            shape = RoundedCornerShape(12.dp),
+            shape = CircleShape,
             color = tintBg,
-            modifier = Modifier.size(42.dp)
+            modifier = Modifier.size(44.dp)
         ) {
             Icon(
                 imageVector = icon,
@@ -716,7 +720,7 @@ private fun SocialProfileTile(
     )
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
         modifier = Modifier
@@ -725,7 +729,7 @@ private fun SocialProfileTile(
                 scaleX = scale
                 scaleY = scale
             }
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(22.dp))
             .clickable(
                 interactionSource = interaction,
                 indication = androidx.compose.material3.ripple(),
@@ -742,8 +746,8 @@ private fun SocialProfileTile(
         ) {
             Box(
                 modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .size(44.dp)
+                    .clip(CircleShape)
                     .background(profile.brandBrush),
                 contentAlignment = Alignment.Center
             ) {
@@ -785,7 +789,18 @@ private fun PrincipleRow(icon: ImageVector, title: String, subtitle: String) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top
     ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp).offset(y = 2.dp))
+        Surface(
+            shape = CircleShape,
+            color = LedgerTheme.colors.successContainer,
+            modifier = Modifier.size(36.dp)
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(8.dp)
+            )
+        }
         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = LedgerTheme.colors.mutedText)

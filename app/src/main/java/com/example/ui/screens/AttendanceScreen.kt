@@ -132,7 +132,9 @@ fun AttendanceScreen(
                     Text(
                         text = "Attendance",
                         fontFamily = DisplaySerifFamily,
-                        fontSize = 32.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 33.sp,
+                        letterSpacing = (-0.7).sp,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                 }
@@ -198,7 +200,7 @@ fun AttendanceScreen(
             // === MODE 1: All Tutors Interactive Checkbox Day Sheet ===
             item {
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(24.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
                     modifier = Modifier.fillMaxWidth()
@@ -249,7 +251,7 @@ fun AttendanceScreen(
                 val isPresent = record != null && record.effectiveDays > 0.0
 
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(26.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(
                         1.dp,
@@ -334,7 +336,7 @@ fun AttendanceScreen(
             if (selectedSummary != null) {
                 item {
                     Surface(
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(26.dp),
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
                         modifier = Modifier.fillMaxWidth()
@@ -409,7 +411,7 @@ fun AttendanceScreen(
             if (bulkMode) {
                 item {
                     Surface(
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(26.dp),
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
                         modifier = Modifier.fillMaxWidth()
@@ -438,7 +440,7 @@ fun AttendanceScreen(
                                             .toSet()
                                         bulkSelectedDays = scheduled
                                     },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(999.dp),
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                                 ) {
                                     Text("Select Scheduled", style = MaterialTheme.typography.labelSmall)
@@ -483,7 +485,7 @@ fun AttendanceScreen(
                                     bulkMode = false
                                 },
                                 enabled = bulkSelectedDays.isNotEmpty(),
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(999.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Icon(Icons.Rounded.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -516,7 +518,7 @@ fun AttendanceScreen(
             } else {
                 items(monthRecords, key = { it.id }) { rec ->
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(22.dp),
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
                         modifier = Modifier

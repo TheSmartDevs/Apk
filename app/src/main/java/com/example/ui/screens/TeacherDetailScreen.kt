@@ -180,7 +180,7 @@ fun TeacherDetailScreen(
             // Hero Profile Card
             item {
                 Surface(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(30.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
                     modifier = Modifier.fillMaxWidth()
@@ -246,7 +246,7 @@ fun TeacherDetailScreen(
                         ) {
                             Button(
                                 onClick = { onOpenAttendance(teacher, today, recordsByDay[today.epochDay]) },
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(999.dp),
                                 modifier = Modifier
                                     .weight(1f)
                                     .testTag("detail_mark_day_button")
@@ -257,7 +257,7 @@ fun TeacherDetailScreen(
                             }
                             FilledTonalButton(
                                 onClick = { onOpenPayment(teacher, null) },
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(999.dp),
                                 modifier = Modifier
                                     .weight(1f)
                                     .testTag("detail_record_payment_button")
@@ -276,7 +276,7 @@ fun TeacherDetailScreen(
             if (incomplete != null && incomplete.completedDays > 0.0) {
                 item {
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(24.dp),
                         color = LedgerTheme.colors.warningContainer,
                         border = BorderStroke(1.dp, LedgerTheme.colors.warning.copy(alpha = 0.45f)),
                         modifier = Modifier.fillMaxWidth()
@@ -326,7 +326,7 @@ fun TeacherDetailScreen(
                 0 -> { // Overview
                     item {
                         Surface(
-                            shape = RoundedCornerShape(20.dp),
+                            shape = RoundedCornerShape(26.dp),
                             color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
                             modifier = Modifier.fillMaxWidth()
@@ -369,7 +369,7 @@ fun TeacherDetailScreen(
                     if (summary.monthBreakdown.isNotEmpty()) {
                         item {
                             Surface(
-                                shape = RoundedCornerShape(20.dp),
+                                shape = RoundedCornerShape(26.dp),
                                 color = MaterialTheme.colorScheme.surface,
                                 border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
                                 modifier = Modifier.fillMaxWidth()
@@ -395,7 +395,7 @@ fun TeacherDetailScreen(
                     // Notes & Actions
                     item {
                         Surface(
-                            shape = RoundedCornerShape(20.dp),
+                            shape = RoundedCornerShape(26.dp),
                             color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
                             modifier = Modifier.fillMaxWidth()
@@ -410,7 +410,7 @@ fun TeacherDetailScreen(
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     OutlinedButton(
                                         onClick = { onSaveSnapshot(teacher) },
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = RoundedCornerShape(999.dp),
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         Icon(Icons.Rounded.BookmarkAdd, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -419,7 +419,7 @@ fun TeacherDetailScreen(
                                     }
                                     OutlinedButton(
                                         onClick = { onToggleArchive(teacher) },
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = RoundedCornerShape(999.dp),
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         Icon(
@@ -485,7 +485,7 @@ fun TeacherDetailScreen(
                     }
                     items(records.take(15), key = { it.id }) { rec ->
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(22.dp),
                             color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
                             modifier = Modifier
@@ -519,7 +519,7 @@ fun TeacherDetailScreen(
                     item {
                         OutlinedButton(
                             onClick = { onOpenPayment(teacher, null) },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(999.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(Icons.Rounded.Payments, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -539,7 +539,7 @@ fun TeacherDetailScreen(
                     } else {
                         items(payments, key = { it.id }) { tx ->
                             Surface(
-                                shape = RoundedCornerShape(16.dp),
+                                shape = RoundedCornerShape(22.dp),
                                 color = MaterialTheme.colorScheme.surface,
                                 border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
                                 modifier = Modifier
@@ -623,7 +623,7 @@ private fun CycleDetailCard(cycle: SalaryCycleDetail, currency: String) {
         else -> MaterialTheme.colorScheme.onErrorContainer
     }
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(26.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
         modifier = Modifier.fillMaxWidth()

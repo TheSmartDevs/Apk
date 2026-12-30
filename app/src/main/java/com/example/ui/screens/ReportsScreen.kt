@@ -124,7 +124,9 @@ fun ReportsScreen(
                 Text(
                     text = "Reports & PDF",
                     fontFamily = DisplaySerifFamily,
-                    fontSize = 32.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 33.sp,
+                    letterSpacing = (-0.7).sp,
                     color = MaterialTheme.colorScheme.onBackground
                 )
             }
@@ -143,7 +145,7 @@ fun ReportsScreen(
         // Scope & Report Type Config Card
         item {
             Surface(
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(28.dp),
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
                 modifier = Modifier.fillMaxWidth()
@@ -250,10 +252,10 @@ fun ReportsScreen(
                 Button(
                     onClick = { onGeneratePdf(currentRequest, true) },
                     enabled = !uiState.isGeneratingPdf && targetSummaries.isNotEmpty(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(999.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(52.dp)
+                        .height(54.dp)
                         .testTag("share_pdf_button")
                 ) {
                     if (uiState.isGeneratingPdf) {
@@ -271,10 +273,10 @@ fun ReportsScreen(
                 OutlinedButton(
                     onClick = { onGeneratePdf(currentRequest, false) },
                     enabled = !uiState.isGeneratingPdf && targetSummaries.isNotEmpty(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(999.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(52.dp)
+                        .height(54.dp)
                         .testTag("save_pdf_button")
                 ) {
                     Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -291,7 +293,7 @@ fun ReportsScreen(
 
         items(targetSummaries, key = { it.teacher.id }) { summary ->
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(26.dp),
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
                 modifier = Modifier.fillMaxWidth()
@@ -327,7 +329,7 @@ fun ReportsScreen(
                     val inc = summary.activeIncompleteCycle
                     if (inc != null && inc.completedDays > 0.0) {
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(20.dp),
                             color = LedgerTheme.colors.warningContainer,
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -385,7 +387,7 @@ fun ReportsScreen(
             }
             items(uiState.snapshots, key = { it.id }) { snap ->
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(22.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
                     modifier = Modifier.fillMaxWidth()
@@ -431,7 +433,7 @@ private fun ReportStat(label: String, value: String) {
 @Composable
 private fun DateStepperCompact(label: String, date: LedgerDate, onChange: (LedgerDate) -> Unit) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth()
     ) {

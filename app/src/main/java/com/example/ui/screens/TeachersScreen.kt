@@ -127,6 +127,7 @@ fun TeachersScreen(
                 text = { Text("Add Tutor") },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
+                shape = RoundedCornerShape(999.dp),
                 modifier = Modifier
                     .padding(bottom = 84.dp)
                     .testTag("add_teacher_fab")
@@ -153,13 +154,15 @@ fun TeachersScreen(
                         Text(
                             text = "Tutors",
                             fontFamily = DisplaySerifFamily,
-                            fontSize = 32.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 33.sp,
+                            letterSpacing = (-0.7).sp,
                             color = MaterialTheme.colorScheme.onBackground
                         )
                     }
                     Box {
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(18.dp),
                             color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, LedgerTheme.colors.hairline)
                         ) {
@@ -203,7 +206,7 @@ fun TeachersScreen(
                         }
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(999.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("teacher_search_input")
@@ -287,12 +290,12 @@ private fun TeacherCard(
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .testTag("teacher_card_${teacher.id}"),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, LedgerTheme.colors.hairline)
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
@@ -341,26 +344,26 @@ private fun TeacherCard(
                 ) {
                     teacher.subjects.forEach { subj ->
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(999.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerLow
                         ) {
                             Text(
                                 text = subj,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                             )
                         }
                     }
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(999.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow
                     ) {
                         Text(
                             text = teacher.scheduleSummary,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                         )
                     }
                 }
@@ -416,7 +419,7 @@ private fun TeacherCard(
                 ) {
                     FilledTonalButton(
                         onClick = onMarkDay,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(999.dp),
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(Icons.Rounded.CheckCircleOutline, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -425,7 +428,7 @@ private fun TeacherCard(
                     }
                     OutlinedButton(
                         onClick = onPay,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(999.dp),
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(Icons.Rounded.Payments, contentDescription = null, modifier = Modifier.size(18.dp))

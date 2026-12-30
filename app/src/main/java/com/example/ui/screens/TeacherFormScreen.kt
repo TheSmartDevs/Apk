@@ -103,8 +103,14 @@ fun TeacherFormScreen(
         mutableStateOf((existingTeacher?.requiredDaysPerCycle ?: defaultRequiredDays).toString())
     }
     var salaryAmountText by remember(existingTeacher) {
-        val v = existingTeacher?.salaryPerCycle ?: 5000.0
-        mutableStateOf(if (v % 1.0 == 0.0) v.toInt().toString() else v.toString())
+        val v = existingTeacher?.salaryPerCycle
+        mutableStateOf(
+            when {
+                v == null || v == 0.0 -> ""
+                v % 1.0 == 0.0 -> v.toInt().toString()
+                else -> v.toString()
+            }
+        )
     }
     var scheduleType by remember(existingTeacher) {
         mutableStateOf(existingTeacher?.scheduleType ?: ScheduleType.SPECIFIC_WEEKDAYS)
@@ -113,7 +119,7 @@ fun TeacherFormScreen(
         mutableStateOf(existingTeacher?.scheduleWeekdays ?: setOf(1, 3, 5))
     }
     var preferredTime by remember(existingTeacher) {
-        mutableStateOf(existingTeacher?.preferredTime ?: "4:30 PM")
+        mutableStateOf(existingTeacher?.preferredTime ?: "")
     }
     var openingCarryText by remember(existingTeacher) {
         val v = existingTeacher?.openingCarryForwardDays ?: 0.0
@@ -142,7 +148,7 @@ fun TeacherFormScreen(
         avatarPath = avatarPath
     )
 
-    val canSave = name.trim().isNotEmpty() && (salaryAmountText.toDoubleOrNull() ?: 0.0) >= 0.0
+    val canSave = name.trim().isNotEmpty() && (salaryAmountText.isEmpty() || (salaryAmountText.toDoubleOrNull() ?: -1.0) >= 0.0)
 
     Scaffold(
         modifier = modifier
@@ -183,7 +189,7 @@ fun TeacherFormScreen(
                                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                                     )
                                 },
-                                shape = RoundedCornerShape(12.dp)
+                                shape = RoundedCornerShape(999.dp)
                             ) {
                                 Icon(Icons.Rounded.CameraAlt, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
@@ -230,7 +236,7 @@ fun TeacherFormScreen(
                         onValueChange = { name = it },
                         label = { Text("Tutor Name *") },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(20.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("teacher_name_input")
@@ -251,7 +257,7 @@ fun TeacherFormScreen(
                         onValueChange = { designation = it },
                         label = { Text("Custom Designation (Sir, Madam, Prof., etc.)") },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(20.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -270,7 +276,7 @@ fun TeacherFormScreen(
                             onValueChange = { subjectDraft = it },
                             label = { Text("Add subject (e.g., Physics)") },
                             singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(20.dp),
                             modifier = Modifier.weight(1f)
                         )
                         Button(
@@ -281,8 +287,8 @@ fun TeacherFormScreen(
                                     subjectDraft = ""
                                 }
                             },
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.height(52.dp)
+                            shape = RoundedCornerShape(20.dp),
+                            modifier = Modifier.height(54.dp)
                         ) {
                             Icon(Icons.Rounded.Add, contentDescription = "Add subject")
                         }
@@ -331,7 +337,7 @@ fun TeacherFormScreen(
                                 label = { Text("Days / Cycle") },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 singleLine = true,
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(20.dp),
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -342,6 +348,7 @@ fun TeacherFormScreen(
                                     salaryAmountText = raw
                                 }
                             },
+                            placeholder = { Text("0") },
                             label = {
                                 Text(
                                     if (salaryMethod == SalaryMethod.PER_CLASS) "Rate / Day ($currencySymbol)"
@@ -350,7 +357,7 @@ fun TeacherFormScreen(
                             },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(20.dp),
                             modifier = Modifier
                                 .weight(1.3f)
                                 .testTag("teacher_salary_input")
@@ -364,10 +371,11 @@ fun TeacherFormScreen(
                                     openingCarryText = raw
                                 }
                             },
+                            placeholder = { Text("0") },
                             label = { Text("Carry-Forward Days") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(20.dp),
                             modifier = Modifier.weight(1f)
                         )
                         OutlinedTextField(
@@ -377,10 +385,11 @@ fun TeacherFormScreen(
                                     openingDueText = raw
                                 }
                             },
+                            placeholder = { Text("0") },
                             label = { Text("Previous Due ($currencySymbol)") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(20.dp),
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -437,9 +446,10 @@ fun TeacherFormScreen(
                         OutlinedTextField(
                             value = preferredTime,
                             onValueChange = { preferredTime = it },
+                            placeholder = { Text("e.g., 4:30 PM") },
                             label = { Text("Preferred Time") },
                             singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(20.dp),
                             modifier = Modifier.weight(1f)
                         )
                         OutlinedTextField(
@@ -448,7 +458,7 @@ fun TeacherFormScreen(
                             label = { Text("Phone (Optional)") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                             singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(20.dp),
                             modifier = Modifier.weight(1.2f)
                         )
                     }
@@ -457,7 +467,7 @@ fun TeacherFormScreen(
                         onValueChange = { notes = it },
                         label = { Text("Notes (Syllabus, expectations, etc.)") },
                         maxLines = 3,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(20.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -498,13 +508,13 @@ fun TeacherFormScreen(
                         )
                     },
                     enabled = canSave,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(999.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(54.dp)
+                        .height(56.dp)
                         .testTag("save_teacher_button")
                 ) {
-                    Text(if (existingTeacher == null) "Save Tutor" else "Update Tutor")
+                    Text(if (existingTeacher == null) "Save Tutor" else "Update Tutor", style = MaterialTheme.typography.titleMedium)
                 }
                 Spacer(Modifier.height(28.dp))
             }
@@ -515,7 +525,7 @@ fun TeacherFormScreen(
 @Composable
 private fun FormCard(title: String, content: @Composable () -> Unit) {
     Surface(
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
         modifier = Modifier.fillMaxWidth()
@@ -524,7 +534,7 @@ private fun FormCard(title: String, content: @Composable () -> Unit) {
             modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
             content()
         }
     }

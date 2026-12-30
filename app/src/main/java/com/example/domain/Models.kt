@@ -135,10 +135,10 @@ data class Teacher(
     val notes: String = "",
     val salaryMethod: SalaryMethod = SalaryMethod.CUSTOM_DAYS,
     val requiredDaysPerCycle: Int = 12,
-    val salaryPerCycle: Double = 5000.0,
+    val salaryPerCycle: Double = 0.0,
     val scheduleType: ScheduleType = ScheduleType.SPECIFIC_WEEKDAYS,
     val scheduleWeekdays: Set<Int> = setOf(1, 3, 5), // ISO 1=Mon..7=Sun
-    val preferredTime: String = "4:30 PM",
+    val preferredTime: String = "",
     val isActive: Boolean = true,
     val openingCarryForwardDays: Double = 0.0,
     val openingBalanceDue: Double = 0.0,

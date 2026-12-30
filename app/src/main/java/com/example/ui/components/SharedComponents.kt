@@ -276,6 +276,7 @@ fun SectionHeader(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onBackground
             )
             if (!subtitle.isNullOrBlank()) {
@@ -317,11 +318,11 @@ fun EmptyStateView(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(30.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
             modifier = Modifier
-                .fillMaxWidth(0.75f)
+                .fillMaxWidth(0.76f)
                 .aspectRatio(4f / 3f)
         ) {
             AsyncImage(
@@ -351,7 +352,7 @@ fun EmptyStateView(
             Spacer(Modifier.height(18.dp))
             Button(
                 onClick = onAction,
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(999.dp)
             ) {
                 Text(actionLabel)
             }
@@ -415,7 +416,7 @@ fun MonthSelectorBar(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, LedgerTheme.colors.hairline)
     ) {
@@ -475,7 +476,7 @@ fun InteractiveCalendarGrid(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, hairline)
     ) {
@@ -543,13 +544,13 @@ fun InteractiveCalendarGrid(
                                     .weight(1f)
                                     .height(48.dp)
                                     .padding(2.dp)
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .clip(RoundedCornerShape(16.dp))
                                     .background(bgColor)
                                     .then(
                                         when {
-                                            isSelected && !bulkMode -> Modifier.border(2.dp, primaryColor, RoundedCornerShape(12.dp))
-                                            isToday -> Modifier.border(1.5.dp, primaryColor.copy(alpha = 0.65f), RoundedCornerShape(12.dp))
-                                            isScheduled && record == null -> Modifier.border(1.dp, hairline, RoundedCornerShape(12.dp))
+                                            isSelected && !bulkMode -> Modifier.border(2.dp, primaryColor, RoundedCornerShape(16.dp))
+                                            isToday -> Modifier.border(1.5.dp, primaryColor.copy(alpha = 0.65f), RoundedCornerShape(16.dp))
+                                            isScheduled && record == null -> Modifier.border(1.dp, hairline, RoundedCornerShape(16.dp))
                                             else -> Modifier
                                         }
                                     )

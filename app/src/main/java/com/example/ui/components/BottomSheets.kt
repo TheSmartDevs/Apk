@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -115,7 +116,7 @@ fun AttendanceEntrySheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        shape = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)
     ) {
         Column(
             modifier = Modifier
@@ -146,7 +147,7 @@ fun AttendanceEntrySheet(
 
             // Date Stepper
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(22.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 border = BorderStroke(1.dp, LedgerTheme.colors.hairline)
             ) {
@@ -200,7 +201,7 @@ fun AttendanceEntrySheet(
                     label = { Text("Custom Subject") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(20.dp)
                 )
             }
 
@@ -279,7 +280,7 @@ fun AttendanceEntrySheet(
 
             // Live cycle impact preview card
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(22.dp),
                 color = if (effectiveCredit > 0) LedgerTheme.colors.successContainer else MaterialTheme.colorScheme.surfaceContainer,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -315,7 +316,7 @@ fun AttendanceEntrySheet(
                 label = { Text("Optional Notes (topic covered, homework, etc.)") },
                 maxLines = 3,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(20.dp)
             )
 
             Row(
@@ -327,8 +328,8 @@ fun AttendanceEntrySheet(
                         onClick = { showDeleteConfirm = true },
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.height(50.dp)
+                        shape = RoundedCornerShape(999.dp),
+                        modifier = Modifier.height(52.dp)
                     ) {
                         Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete record", modifier = Modifier.size(20.dp))
                     }
@@ -351,10 +352,10 @@ fun AttendanceEntrySheet(
                         )
                         onDismiss()
                     },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(999.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(50.dp)
+                        .height(52.dp)
                         .testTag("save_attendance_button")
                 ) {
                     Text(if (existingRecord == null) "Save Teaching Day" else "Update Record")
@@ -404,8 +405,14 @@ fun PaymentEntrySheet(
     var amountText by remember(existingPayment, summary) {
         val defaultAmount = existingPayment?.amount
             ?: summary?.remainingPayableBalance?.takeIf { it > 0.0 }
-            ?: teacher.salaryPerCycle
-        mutableStateOf(if (defaultAmount % 1.0 == 0.0) defaultAmount.toInt().toString() else defaultAmount.toString())
+            ?: teacher.salaryPerCycle.takeIf { it > 0.0 }
+        mutableStateOf(
+            when {
+                defaultAmount == null || defaultAmount == 0.0 -> ""
+                defaultAmount % 1.0 == 0.0 -> defaultAmount.toInt().toString()
+                else -> defaultAmount.toString()
+            }
+        )
     }
     var selectedDate by remember(existingPayment) {
         mutableStateOf(existingPayment?.date ?: LedgerDate.today())
@@ -439,7 +446,7 @@ fun PaymentEntrySheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        shape = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)
     ) {
         Column(
             modifier = Modifier
@@ -455,9 +462,9 @@ fun PaymentEntrySheet(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = CircleShape,
                     color = LedgerTheme.colors.successContainer,
-                    modifier = Modifier.size(44.dp)
+                    modifier = Modifier.size(46.dp)
                 ) {
                     Icon(
                         Icons.Rounded.Payments,
@@ -500,18 +507,19 @@ fun PaymentEntrySheet(
                         amountText = raw
                     }
                 },
+                placeholder = { Text("0") },
                 label = { Text("Amount ($currencySymbol)") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("payment_amount_input"),
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(20.dp)
             )
 
             // Date Stepper
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(22.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 border = BorderStroke(1.dp, LedgerTheme.colors.hairline)
             ) {
@@ -557,7 +565,7 @@ fun PaymentEntrySheet(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(20.dp)
             )
 
             OutlinedTextField(
@@ -566,12 +574,12 @@ fun PaymentEntrySheet(
                 label = { Text("Reference / Note (e.g., bKash TxID, cash handoff)") },
                 maxLines = 2,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(20.dp)
             )
 
             // Live balance preview
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(22.dp),
                 color = if (projectedBalance < -0.005) LedgerTheme.colors.infoContainer else MaterialTheme.colorScheme.surfaceContainer,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -606,8 +614,8 @@ fun PaymentEntrySheet(
                         onClick = { showDeleteConfirm = true },
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.height(50.dp)
+                        shape = RoundedCornerShape(999.dp),
+                        modifier = Modifier.height(52.dp)
                     ) {
                         Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete payment", modifier = Modifier.size(20.dp))
                     }
@@ -629,10 +637,10 @@ fun PaymentEntrySheet(
                         onDismiss()
                     },
                     enabled = parsedAmount > 0.0,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(999.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(50.dp)
+                        .height(52.dp)
                         .testTag("save_payment_button")
                 ) {
                     Text(if (existingPayment == null) "Save Transaction" else "Update Transaction")

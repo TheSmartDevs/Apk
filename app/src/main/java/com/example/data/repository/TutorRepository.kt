@@ -56,14 +56,6 @@ class TutorRepository(
     suspend fun ensureStarterDataIfFirstLaunch() {
         val prefs = preferencesRepository.preferencesFlow.first()
         if (!prefs.demoDataSeeded) {
-            if (teacherDao.count() == 0) {
-                val (teachers, attendance, payments) = SeedDataProvider.createStarterTutors()
-                database.withTransaction {
-                    teacherDao.insertAll(teachers)
-                    attendanceDao.upsertAll(attendance)
-                    paymentDao.insertAll(payments)
-                }
-            }
             preferencesRepository.markDemoSeeded()
         }
     }
