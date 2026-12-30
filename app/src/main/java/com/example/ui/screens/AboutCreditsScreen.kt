@@ -255,9 +255,9 @@ fun AboutCreditsScreen(
                                     .background(
                                         Brush.linearGradient(
                                             listOf(
+                                                LedgerTheme.colors.coral,
                                                 LedgerTheme.colors.heroStart,
-                                                LedgerTheme.colors.goldAccent,
-                                                LedgerTheme.colors.heroEnd
+                                                LedgerTheme.colors.coral
                                             )
                                         )
                                     )

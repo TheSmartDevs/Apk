@@ -84,7 +84,9 @@ import com.example.domain.ReportType
 import com.example.domain.Teacher
 import com.example.domain.ThemeMode
 import com.example.ui.components.AttendanceEntrySheet
+import com.example.ui.components.DockNavItem
 import com.example.ui.components.PaymentEntrySheet
+import com.example.ui.components.ReferenceBottomDock
 import com.example.ui.screens.AboutCreditsScreen
 import com.example.ui.screens.AttendanceScreen
 import com.example.ui.screens.DashboardScreen
@@ -123,6 +125,16 @@ private val TopDestinations = listOf(
     BottomNavDest(ROUTE_SETTINGS, "Settings", Icons.Rounded.Settings, Icons.Outlined.Settings)
 )
 
+private val DockDestinations = TopDestinations.map {
+    DockNavItem(
+        route = it.route,
+        label = it.label,
+        selectedIcon = it.selectedIcon,
+        unselectedIcon = it.unselectedIcon,
+        isCenterPrimary = it.route == ROUTE_ATTENDANCE
+    )
+}
+
 private data class ActiveAttendanceSheet(
     val teacher: Teacher,
     val initialDate: LedgerDate,
@@ -152,7 +164,7 @@ class MainActivity : ComponentActivity() {
                 val controller = WindowCompat.getInsetsController(window, view)
                 val useLightBars = !isDark && hasShownSplash
                 controller.isAppearanceLightStatusBars = useLightBars
-                controller.isAppearanceLightNavigationBars = useLightBars
+                controller.isAppearanceLightNavigationBars = false
             }
 
             TutorLedgerTheme(themeMode = uiState.preferences.themeMode) {
@@ -294,26 +306,11 @@ private fun TutorLedgerApp(viewModel: TutorLedgerViewModel) {
             },
             bottomBar = {
                 if (showChrome && !useRail) {
-                    NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 2.dp
-                    ) {
-                        TopDestinations.forEach { dest ->
-                            val selected = currentRoute == dest.route
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { navigateTop(dest.route) },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                        contentDescription = dest.label
-                                    )
-                                },
-                                label = { Text(dest.label, maxLines = 1) },
-                                modifier = Modifier.testTag("nav_${dest.route}")
-                            )
-                        }
-                    }
+                    ReferenceBottomDock(
+                        items = DockDestinations,
+                        currentRoute = currentRoute,
+                        onSelect = { navigateTop(it) }
+                    )
                 }
             }
         ) { innerPadding ->

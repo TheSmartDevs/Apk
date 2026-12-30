@@ -217,7 +217,8 @@ fun TeacherDetailScreen(
                                 centerBottom = "/${summary.requiredDaysPerCycle}",
                                 size = 68.dp,
                                 strokeWidth = 6.dp,
-                                activeColor = if (summary.isApproachingCompletion) LedgerTheme.colors.warning else MaterialTheme.colorScheme.primary
+                                activeColor = LedgerTheme.colors.coral,
+                                trackColor = LedgerTheme.colors.sandTrack
                             )
                         }
 

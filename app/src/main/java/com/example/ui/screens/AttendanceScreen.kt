@@ -114,7 +114,7 @@ fun AttendanceScreen(
         modifier = modifier
             .fillMaxSize()
             .testTag("attendance_screen"),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
@@ -324,8 +324,9 @@ fun AttendanceScreen(
                             }
                             CycleLinearBar(
                                 progress = summary.currentCycleProgress,
-                                height = 6.dp,
-                                color = if (summary.isApproachingCompletion) LedgerTheme.colors.warning else MaterialTheme.colorScheme.primary
+                                height = 7.dp,
+                                color = LedgerTheme.colors.coral,
+                                trackColor = LedgerTheme.colors.sandTrack
                             )
                         }
                     }
@@ -360,7 +361,12 @@ fun AttendanceScreen(
                                     fontSize = 11.sp,
                                     color = LedgerTheme.colors.mutedText
                                 )
-                                CycleLinearBar(progress = selectedSummary.currentCycleProgress, height = 6.dp)
+                                CycleLinearBar(
+                                    progress = selectedSummary.currentCycleProgress,
+                                    height = 7.dp,
+                                    color = LedgerTheme.colors.coral,
+                                    trackColor = LedgerTheme.colors.sandTrack
+                                )
                             }
                         }
                     }

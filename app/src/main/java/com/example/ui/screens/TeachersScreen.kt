@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,28 +20,36 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Loop
 import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Sort
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.TrendingUp
+import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -49,29 +58,33 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.domain.CycleStatus
 import com.example.domain.LedgerDate
 import com.example.domain.SalaryCalculator
 import com.example.domain.Teacher
 import com.example.domain.TeacherFilterOption
 import com.example.domain.TeacherFinancialSummary
 import com.example.domain.TeacherSortOption
-import com.example.ui.components.CycleLinearBar
+import com.example.ui.components.CycleProgressRing
 import com.example.ui.components.EmptyStateView
 import com.example.ui.components.MonoNumber
+import com.example.ui.components.PillSegmentMeter
+import com.example.ui.components.SquircleTopButton
 import com.example.ui.components.StatusPill
 import com.example.ui.components.TeacherAvatar
-import com.example.ui.theme.DisplaySerifFamily
 import com.example.ui.theme.LedgerTheme
-import com.example.ui.theme.MonoFamily
+import com.example.ui.theme.OutfitFontFamily
 import com.example.ui.viewmodel.TutorLedgerUiState
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TeachersScreen(
     uiState: TutorLedgerUiState,
@@ -88,6 +101,7 @@ fun TeachersScreen(
 
     val currency = uiState.preferences.currencySymbol
     val today = LedgerDate.today()
+    val cardShadow = if (LedgerTheme.colors.isDark) 0.dp else 2.dp
 
     val filteredSummaries by remember(uiState.teachers, uiState.summariesByTeacherId, searchQuery, activeFilter, sortOption) {
         derivedStateOf {
@@ -124,55 +138,87 @@ fun TeachersScreen(
             ExtendedFloatingActionButton(
                 onClick = onAddTeacher,
                 icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-                text = { Text("Add Tutor") },
+                text = { Text("Add Tutor", fontWeight = FontWeight.Bold) },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 shape = RoundedCornerShape(999.dp),
-                modifier = Modifier
-                    .padding(bottom = 84.dp)
-                    .testTag("add_teacher_fab")
+                modifier = Modifier.testTag("add_teacher_fab")
             )
         }
     ) { _ ->
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 168.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 104.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // === 1. PILL SEARCH BAR + SQUIRCLE SORT BUTTON (matches Right Reference Phone!) ===
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
-                        Text(
-                            text = "${uiState.teachers.count { it.isActive }} active · unlimited capacity",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = LedgerTheme.colors.mutedText
-                        )
-                        Text(
-                            text = "Tutors",
-                            fontFamily = DisplaySerifFamily,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 33.sp,
-                            letterSpacing = (-0.7).sp,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                    }
-                    Box {
-                        Surface(
-                            shape = RoundedCornerShape(18.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, LedgerTheme.colors.hairline)
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        shadowElevation = cardShadow,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(50.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            IconButton(
-                                onClick = { sortExpanded = true },
-                                modifier = Modifier.testTag("sort_teachers_button")
-                            ) {
-                                Icon(Icons.Rounded.Sort, contentDescription = "Sort tutors", tint = MaterialTheme.colorScheme.primary)
+                            Icon(
+                                Icons.Rounded.Search,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                                if (searchQuery.isEmpty()) {
+                                    Text(
+                                        text = "Search tutors or subjects",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = LedgerTheme.colors.mutedText,
+                                        maxLines = 1
+                                    )
+                                }
+                                BasicTextField(
+                                    value = searchQuery,
+                                    onValueChange = { searchQuery = it },
+                                    singleLine = true,
+                                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    ),
+                                    cursorBrush = SolidColor(LedgerTheme.colors.coral),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("teacher_search_input")
+                                )
+                            }
+                            if (searchQuery.isNotEmpty()) {
+                                IconButton(
+                                    onClick = { searchQuery = "" },
+                                    modifier = Modifier.size(36.dp)
+                                ) {
+                                    Icon(Icons.Rounded.Close, contentDescription = "Clear search", modifier = Modifier.size(18.dp))
+                                }
                             }
                         }
+                    }
+
+                    Box {
+                        SquircleTopButton(
+                            icon = Icons.Rounded.Sort,
+                            contentDescription = "Sort tutors",
+                            onClick = { sortExpanded = true },
+                            testTag = "sort_teachers_button"
+                        )
                         DropdownMenu(
                             expanded = sortExpanded,
                             onDismissRequest = { sortExpanded = false }
@@ -191,36 +237,59 @@ fun TeachersScreen(
                 }
             }
 
-            // Search bar
+            // === 2. SQUARE WHITE CATEGORY ICON TILES (matches "All | Vegan | Protein | Snacks"!) ===
             item {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = { Text("Search name, designation, or subject…") },
-                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                    trailingIcon = {
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { searchQuery = "" }) {
-                                Icon(Icons.Rounded.Close, contentDescription = "Clear search")
-                            }
-                        }
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(999.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("teacher_search_input")
-                )
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(TeacherFilterOption.entries) { filter ->
+                        val selected = activeFilter == filter
+                        CategorySquareTile(
+                            label = shortFilterLabel(filter),
+                            icon = filterIcon(filter),
+                            selected = selected,
+                            shadowElevation = cardShadow,
+                            onClick = { activeFilter = filter }
+                        )
+                    }
+                }
             }
 
-            // Filter chips row
+            // === 3. SECTION HEADER WITH CORAL COUNT BADGE (matches "Trending Recipes [8]  See All"!) ===
             item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(TeacherFilterOption.entries) { filter ->
-                        FilterChip(
-                            selected = activeFilter == filter,
-                            onClick = { activeFilter = filter },
-                            label = { Text(filter.label) }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = if (activeFilter == TeacherFilterOption.ALL) "Active Tutors" else activeFilter.label,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontFamily = OutfitFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = LedgerTheme.colors.coral
+                        ) {
+                            Text(
+                                text = filteredSummaries.size.toString(),
+                                fontFamily = OutfitFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp,
+                                color = Color(0xFF1E1F21),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                    TextButton(onClick = onAddTeacher) {
+                        Text(
+                            text = "Add New",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = LedgerTheme.colors.mutedText
                         )
                     }
                 }
@@ -233,7 +302,7 @@ fun TeachersScreen(
                         subtitle = if (uiState.teachers.isEmpty()) {
                             "Add unlimited tutors with custom subjects, schedules, and cross-month salary cycles."
                         } else {
-                            "Try changing the search text or filter chip above."
+                            "Try changing the search text or category tile above."
                         },
                         actionLabel = if (uiState.teachers.isEmpty()) "Add Tutor" else null,
                         onAction = if (uiState.teachers.isEmpty()) onAddTeacher else null
@@ -241,9 +310,10 @@ fun TeachersScreen(
                 }
             } else {
                 items(filteredSummaries, key = { it.teacher.id }) { summary ->
-                    TeacherCard(
+                    ReferenceFeaturedTutorCard(
                         summary = summary,
                         currency = currency,
+                        shadowElevation = cardShadow,
                         onClick = { onTeacherClick(summary.teacher.id) },
                         onMarkDay = { onMarkDay(summary.teacher, today) },
                         onPay = { onRecordPayment(summary.teacher) }
@@ -254,161 +324,222 @@ fun TeachersScreen(
     }
 }
 
+private fun shortFilterLabel(filter: TeacherFilterOption): String = when (filter) {
+    TeacherFilterOption.ALL -> "All"
+    TeacherFilterOption.DUE -> "Due"
+    TeacherFilterOption.APPROACHING -> "Soon"
+    TeacherFilterOption.INCOMPLETE -> "Partial"
+    TeacherFilterOption.SETTLED -> "Paid"
+    TeacherFilterOption.ARCHIVED -> "Saved"
+}
+
+private fun filterIcon(filter: TeacherFilterOption): ImageVector = when (filter) {
+    TeacherFilterOption.ALL -> Icons.Rounded.GridView
+    TeacherFilterOption.DUE -> Icons.Rounded.Payments
+    TeacherFilterOption.APPROACHING -> Icons.Rounded.TrendingUp
+    TeacherFilterOption.INCOMPLETE -> Icons.Rounded.WarningAmber
+    TeacherFilterOption.SETTLED -> Icons.Rounded.Verified
+    TeacherFilterOption.ARCHIVED -> Icons.Rounded.Archive
+}
+
+@Composable
+private fun CategorySquareTile(
+    label: String,
+    icon: ImageVector,
+    selected: Boolean,
+    shadowElevation: androidx.compose.ui.unit.Dp,
+    onClick: () -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.clickable(onClick = onClick)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = if (selected) LedgerTheme.colors.coralContainer else MaterialTheme.colorScheme.surface,
+            border = if (selected) BorderStroke(2.dp, LedgerTheme.colors.coral) else null,
+            shadowElevation = if (selected) 0.dp else shadowElevation,
+            modifier = Modifier.size(60.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = if (selected) LedgerTheme.colors.coralText else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f),
+                    modifier = Modifier.size(25.dp)
+                )
+            }
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) MaterialTheme.colorScheme.onBackground else LedgerTheme.colors.mutedText
+        )
+    }
+}
+
+/**
+ * Signature featured card matching "Quinoa Veggie Bowl" from the right reference phone:
+ * clean title + star/loop badge, coral schedule meta, centered avatar + cycle ring,
+ * and bottom row with status label + 5-pill coral progress meter + vertical divider + bold cycle value!
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TeacherCard(
+private fun ReferenceFeaturedTutorCard(
     summary: TeacherFinancialSummary,
     currency: String,
+    shadowElevation: androidx.compose.ui.unit.Dp,
     onClick: () -> Unit,
     onMarkDay: () -> Unit,
     onPay: () -> Unit
 ) {
     val teacher = summary.teacher
-    val progressColor = when {
-        summary.isApproachingCompletion -> LedgerTheme.colors.warning
-        summary.primaryStatus == CycleStatus.COMPLETED_UNPAID || summary.primaryStatus == CycleStatus.COMPLETED_PARTIAL -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.primary
-    }
-
-    val badgeContainer = when {
-        !teacher.isActive -> MaterialTheme.colorScheme.surfaceContainerHigh
-        summary.advanceCredit > 0.005 -> LedgerTheme.colors.infoContainer
-        summary.hasPayableDue -> LedgerTheme.colors.warningContainer
-        summary.hasIncompleteCycle -> LedgerTheme.colors.warningContainer
-        else -> LedgerTheme.colors.successContainer
-    }
-    val badgeContent = when {
-        !teacher.isActive -> LedgerTheme.colors.mutedText
-        summary.advanceCredit > 0.005 -> LedgerTheme.colors.onInfoContainer
-        summary.hasPayableDue -> LedgerTheme.colors.onWarningContainer
-        summary.hasIncompleteCycle -> LedgerTheme.colors.onWarningContainer
-        else -> LedgerTheme.colors.onSuccessContainer
+    val shortStatus = when {
+        !teacher.isActive -> "Saved"
+        summary.hasPayableDue -> "Due"
+        summary.isApproachingCompletion -> "Soon"
+        summary.completedCycles > 0 -> "Paid"
+        else -> "Active"
     }
 
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .shadow(shadowElevation, RoundedCornerShape(28.dp), ambientColor = Color.Black.copy(0.06f), spotColor = Color.Black.copy(0.06f))
+            .clip(RoundedCornerShape(28.dp))
             .clickable(onClick = onClick)
             .testTag("teacher_card_${teacher.id}"),
         shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, LedgerTheme.colors.hairline)
+        color = MaterialTheme.colorScheme.surface
     ) {
         Column(
             modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                TeacherAvatar(teacher = teacher, size = 50.dp)
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = teacher.displayTitle,
-                            style = MaterialTheme.typography.titleLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        if (summary.currentCycleIsCrossMonth) {
-                            Icon(
-                                Icons.Rounded.Loop,
-                                contentDescription = "Cross-month cycle",
-                                tint = LedgerTheme.colors.info,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    }
-                    Text(
-                        text = "${teacher.salaryMethod.label} · ${SalaryCalculator.formatMoney(teacher.salaryPerCycle, currency)} / ${summary.requiredDaysPerCycle} days",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = LedgerTheme.colors.mutedText
-                    )
-                }
-                StatusPill(
-                    text = if (!teacher.isActive) "Archived" else summary.statusLabel,
-                    containerColor = badgeContainer,
-                    contentColor = badgeContent
-                )
-            }
-
-            if (teacher.subjects.isNotEmpty()) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    teacher.subjects.forEach { subj ->
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow
-                        ) {
-                            Text(
-                                text = subj,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            )
-                        }
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow
-                    ) {
-                        Text(
-                            text = teacher.scheduleSummary,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                        )
-                    }
-                }
-            }
-
-            // Cross-month cycle progress bar
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "Active Cycle: ${SalaryCalculator.formatDays(summary.carryForwardDays)} / ${summary.requiredDaysPerCycle} days",
-                        fontFamily = MonoFamily,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "${SalaryCalculator.formatDays(summary.remainingDaysForNextCycle)} left",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = LedgerTheme.colors.mutedText
-                    )
-                }
-                CycleLinearBar(
-                    progress = summary.currentCycleProgress,
-                    color = progressColor,
-                    height = 8.dp
-                )
-            }
-
-            // Financial strip
+            // Top title + favorite/cross-month indicator + coral clock schedule
             Row(
                 modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = teacher.displayTitle,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (summary.currentCycleIsCrossMonth) Icons.Rounded.Loop else Icons.Rounded.Schedule,
+                            contentDescription = null,
+                            tint = LedgerTheme.colors.coral,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Text(
+                            text = "${teacher.preferredTime.ifBlank { teacher.scheduleSummary }} · ${summary.requiredDaysPerCycle} days/cycle",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LedgerTheme.colors.mutedText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Icon(
+                    imageVector = if (summary.hasPayableDue || summary.isApproachingCompletion) Icons.Rounded.Star else Icons.Rounded.Verified,
+                    contentDescription = summary.statusLabel,
+                    tint = if (summary.hasPayableDue) LedgerTheme.colors.coral else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f),
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+
+            // Centerpiece avatar + cycle progress ring + subject pills
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                TeacherAvatar(teacher = teacher, size = 60.dp)
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (teacher.subjects.isNotEmpty()) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            teacher.subjects.take(3).forEach { subj ->
+                                StatusPill(
+                                    text = subj,
+                                    containerColor = LedgerTheme.colors.sandSurface,
+                                    contentColor = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    } else {
+                        Text(
+                            text = teacher.salaryMethod.label,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LedgerTheme.colors.mutedText
+                        )
+                    }
+                    Text(
+                        text = "${summary.completedCycles} completed · ${SalaryCalculator.formatMoney(summary.totalDirectPaid, currency)} paid",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = LedgerTheme.colors.mutedText
+                    )
+                }
+                CycleProgressRing(
+                    progress = summary.currentCycleProgress,
+                    centerTop = SalaryCalculator.formatDays(summary.carryForwardDays),
+                    centerBottom = "/${summary.requiredDaysPerCycle}",
+                    size = 62.dp,
+                    strokeWidth = 6.dp,
+                    activeColor = LedgerTheme.colors.coral,
+                    trackColor = LedgerTheme.colors.sandTrack
+                )
+            }
+
+            // Signature bottom row matching "Easy ||||| 750 kcal"
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                MiniStat("Cycles Done", "${summary.completedCycles}")
-                MiniStat("Paid", SalaryCalculator.formatMoney(summary.totalDirectPaid, currency))
-                MiniStat(
-                    label = if (summary.advanceCredit > 0.005) "Advance" else "Payable Due",
-                    value = SalaryCalculator.formatMoney(
-                        if (summary.advanceCredit > 0.005) summary.advanceCredit else summary.remainingPayableBalance.coerceAtLeast(0.0),
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = shortStatus,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = LedgerTheme.colors.mutedText
+                    )
+                    PillSegmentMeter(
+                        progress = summary.currentCycleProgress,
+                        totalBars = 5,
+                        barWidth = 7.dp,
+                        barHeight = 22.dp
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(22.dp)
+                        .background(LedgerTheme.colors.hairline)
+                )
+                MonoNumber(
+                    text = SalaryCalculator.formatMoney(
+                        if (summary.hasPayableDue) summary.remainingPayableBalance else teacher.salaryPerCycle,
                         currency
                     ),
-                    highlight = summary.hasPayableDue
+                    fontSize = 20.sp,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
 
@@ -417,42 +548,36 @@ private fun TeacherCard(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    FilledTonalButton(
+                    Button(
                         onClick = onMarkDay,
                         shape = RoundedCornerShape(999.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = LedgerTheme.colors.sandSurface,
+                            contentColor = MaterialTheme.colorScheme.onSurface
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Icon(Icons.Rounded.CheckCircleOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.CheckCircleOutline, contentDescription = null, modifier = Modifier.size(17.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Mark Day")
+                        Text("Mark Day", fontWeight = FontWeight.SemiBold)
                     }
-                    OutlinedButton(
+                    Button(
                         onClick = onPay,
                         shape = RoundedCornerShape(999.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Icon(Icons.Rounded.Payments, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Payments, contentDescription = null, modifier = Modifier.size(17.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Record Pay")
+                        Text("Record Pay", fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun MiniStat(label: String, value: String, highlight: Boolean = false) {
-    Column {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = LedgerTheme.colors.mutedText
-        )
-        MonoNumber(
-            text = value,
-            fontSize = 14.sp,
-            color = if (highlight) LedgerTheme.colors.warning else MaterialTheme.colorScheme.onSurface
-        )
     }
 }

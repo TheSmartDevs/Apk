@@ -253,8 +253,10 @@ fun MonoNumber(
         fontFamily = MonoFamily,
         fontSize = fontSize,
         fontWeight = fontWeight,
+        letterSpacing = (-0.3).sp,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
+        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
         modifier = modifier
     )
 }
@@ -640,9 +642,9 @@ fun MonthlyActivityBarChart(
     points: List<MonthlyActivityPoint>,
     modifier: Modifier = Modifier
 ) {
-    val barColor = MaterialTheme.colorScheme.primary
-    val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    val accentColor = LedgerTheme.colors.goldAccent
+    val barColor = LedgerTheme.colors.sandTrack
+    val trackColor = MaterialTheme.colorScheme.surfaceContainerLow
+    val accentColor = LedgerTheme.colors.coral
     val maxDays = (points.maxOfOrNull { it.completedDays } ?: 1.0).coerceAtLeast(4.0)
 
     Column(modifier = modifier.fillMaxWidth()) {
@@ -750,7 +752,7 @@ fun TeacherComparisonChart(
                         .fillMaxWidth()
                         .height(10.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .background(LedgerTheme.colors.sandTrack)
                 ) {
                     if (earnedRatio > 0.01f) {
                         Box(
@@ -758,7 +760,7 @@ fun TeacherComparisonChart(
                                 .fillMaxWidth(earnedRatio)
                                 .fillMaxHeight()
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f))
+                                .background(LedgerTheme.colors.coral.copy(alpha = 0.45f))
                         )
                     } else if (accruedRatio > 0.01f) {
                         Box(
@@ -766,7 +768,7 @@ fun TeacherComparisonChart(
                                 .fillMaxWidth(accruedRatio)
                                 .fillMaxHeight()
                                 .clip(CircleShape)
-                                .background(LedgerTheme.colors.warning.copy(alpha = 0.45f))
+                                .background(LedgerTheme.colors.coral.copy(alpha = 0.72f))
                         )
                     }
                     if (paidRatio > 0.01f) {
@@ -775,7 +777,7 @@ fun TeacherComparisonChart(
                                 .fillMaxWidth(paidRatio)
                                 .fillMaxHeight()
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary)
+                                .background(MaterialTheme.colorScheme.onSurface)
                         )
                     }
                 }
@@ -783,9 +785,9 @@ fun TeacherComparisonChart(
         }
         Spacer(Modifier.height(2.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            LegendDot("Paid", MaterialTheme.colorScheme.primary)
-            LegendDot("Earned (Completed)", MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
-            LegendDot("Incomplete Accrued", LedgerTheme.colors.warning.copy(alpha = 0.65f))
+            LegendDot("Paid", MaterialTheme.colorScheme.onSurface)
+            LegendDot("Earned", LedgerTheme.colors.coral.copy(alpha = 0.45f))
+            LegendDot("Accruing", LedgerTheme.colors.coral.copy(alpha = 0.85f))
         }
     }
 }
