@@ -215,16 +215,89 @@ data class AcademyProfile(
     val isConfigured: Boolean get() = academyName.isNotBlank()
 }
 
+enum class ReminderFrequency(val key: String, val labelEn: String, val labelBn: String, val daysInterval: Int) {
+    DAILY("daily", "Daily", "প্রতিদিন", 1),
+    EVERY_2_DAYS("every_2_days", "Every 2 Days", "২ দিন পরপর", 2),
+    EVERY_3_DAYS("every_3_days", "Every 3 Days", "৩ দিন পরপর", 3),
+    WEEKLY("weekly", "Weekly", "সাপ্তাহিক", 7);
+
+    fun label(bengali: Boolean): String = if (bengali) labelBn else labelEn
+
+    companion object {
+        fun fromKey(key: String): ReminderFrequency =
+            entries.firstOrNull { it.key.equals(key, ignoreCase = true) } ?: DAILY
+    }
+}
+
+enum class SummaryCadence(val key: String, val labelEn: String, val labelBn: String) {
+    DAILY("daily", "Daily", "দৈনিক"),
+    WEEKLY("weekly", "Weekly", "সাপ্তাহিক"),
+    MONTHLY("monthly", "Monthly", "মাসিক");
+
+    fun label(bengali: Boolean): String = if (bengali) labelBn else labelEn
+
+    companion object {
+        fun fromKey(key: String): SummaryCadence =
+            entries.firstOrNull { it.key.equals(key, ignoreCase = true) } ?: MONTHLY
+    }
+}
+
+enum class NotificationLanguageMode(val key: String, val labelEn: String, val labelBn: String) {
+    FOLLOW_APP("follow_app", "Follow App", "অ্যাপ অনুযায়ী"),
+    ENGLISH("en", "English", "ইংরেজি"),
+    BENGALI("bn", "বাংলা", "বাংলা");
+
+    fun label(bengali: Boolean): String = if (bengali) labelBn else labelEn
+    fun resolve(appLanguage: AppLanguage): AppLanguage = when (this) {
+        FOLLOW_APP -> appLanguage
+        ENGLISH -> AppLanguage.ENGLISH
+        BENGALI -> AppLanguage.BENGALI
+    }
+
+    companion object {
+        fun fromKey(key: String): NotificationLanguageMode =
+            entries.firstOrNull { it.key.equals(key, ignoreCase = true) } ?: FOLLOW_APP
+    }
+}
+
 data class NotificationPreferences(
     val enabled: Boolean = true,
+    val monthlyTuitionReminders: Boolean = true,
     val dueReminders: Boolean = true,
     val overdueAlerts: Boolean = true,
+    val partialPaymentAlerts: Boolean = true,
     val upcomingBatchAlerts: Boolean = true,
+    val classScheduleAlerts: Boolean = true,
+    val attendanceAlerts: Boolean = true,
     val paymentReceivedAlerts: Boolean = true,
     val monthlySummaryAlerts: Boolean = true,
+    val importantAppAlerts: Boolean = true,
     val reminderHour: Int = 9,
-    val reminderMinute: Int = 0
-)
+    val reminderMinute: Int = 0,
+    val frequency: ReminderFrequency = ReminderFrequency.DAILY,
+    val summaryCadence: SummaryCadence = SummaryCadence.MONTHLY,
+    val languageMode: NotificationLanguageMode = NotificationLanguageMode.FOLLOW_APP,
+    val soundEnabled: Boolean = true,
+    val vibrationEnabled: Boolean = true,
+    val quietHoursEnabled: Boolean = true,
+    val quietStartHour: Int = 22,
+    val quietStartMinute: Int = 0,
+    val quietEndHour: Int = 7,
+    val quietEndMinute: Int = 0
+) {
+    val activeCategoryCount: Int
+        get() = listOf(
+            monthlyTuitionReminders,
+            dueReminders,
+            overdueAlerts,
+            partialPaymentAlerts,
+            upcomingBatchAlerts,
+            classScheduleAlerts,
+            attendanceAlerts,
+            monthlySummaryAlerts,
+            importantAppAlerts
+        ).count { it }
+}
 
 data class AppPreferences(
     val onboardingComplete: Boolean = false,

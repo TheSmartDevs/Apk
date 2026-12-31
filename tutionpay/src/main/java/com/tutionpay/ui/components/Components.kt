@@ -556,6 +556,46 @@ fun EmptyStatePanel(
 }
 
 @Composable
+fun RichTintedCard(
+    accent: Color,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    cornerRadius: Dp = 22.dp,
+    tintAlpha: Float = if (TutionTheme.colors.isDark) 0.14f else 0.08f,
+    content: @Composable () -> Unit
+) {
+    val c = TutionTheme.colors
+    val shape = RoundedCornerShape(cornerRadius)
+    val base = MaterialTheme.colorScheme.surface
+    val bgBrush = Brush.verticalGradient(
+        listOf(
+            if (c.isDark) accent.copy(alpha = tintAlpha) else accent.copy(alpha = tintAlpha * 0.9f),
+            base
+        )
+    )
+    val border = accent.copy(alpha = if (c.isDark) 0.34f else 0.28f)
+    Box(
+        modifier = modifier
+            .shadow(
+                elevation = if (c.isDark) 0.dp else 3.dp,
+                shape = shape,
+                ambientColor = accent.copy(alpha = 0.14f),
+                spotColor = accent.copy(alpha = 0.14f)
+            )
+            .clip(shape)
+            .background(base)
+            .background(bgBrush)
+            .border(1.dp, border, shape)
+            .then(
+                if (onClick != null) Modifier.pressScaleClickable(pressedScale = 0.975f, onClick = onClick)
+                else Modifier
+            )
+    ) {
+        content()
+    }
+}
+
+@Composable
 fun QuickActionTile(
     icon: ImageVector,
     label: String,
@@ -564,20 +604,29 @@ fun QuickActionTile(
     modifier: Modifier = Modifier
 ) {
     val c = TutionTheme.colors
-    Surface(
+    val shape = RoundedCornerShape(20.dp)
+    val base = MaterialTheme.colorScheme.surface
+    Box(
         modifier = modifier
-            .height(92.dp)
+            .height(94.dp)
             .shadow(
-                elevation = if (c.isDark) 0.dp else 2.dp,
-                shape = RoundedCornerShape(20.dp),
-                ambientColor = Color.Black.copy(alpha = 0.05f),
-                spotColor = Color.Black.copy(alpha = 0.05f)
+                elevation = if (c.isDark) 0.dp else 3.dp,
+                shape = shape,
+                ambientColor = tint.copy(alpha = 0.12f),
+                spotColor = tint.copy(alpha = 0.12f)
             )
-            .clip(RoundedCornerShape(20.dp))
-            .pressScaleClickable(pressedScale = 0.94f, onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, c.cardBorder)
+            .clip(shape)
+            .background(base)
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        tint.copy(alpha = if (c.isDark) 0.16f else 0.10f),
+                        tint.copy(alpha = if (c.isDark) 0.05f else 0.02f)
+                    )
+                )
+            )
+            .border(1.dp, tint.copy(alpha = if (c.isDark) 0.30f else 0.24f), shape)
+            .pressScaleClickable(pressedScale = 0.94f, onClick = onClick)
     ) {
         Column(
             modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 10.dp),
@@ -587,10 +636,10 @@ fun QuickActionTile(
             PremiumIconBadge(
                 icon = icon,
                 tint = tint,
-                containerStart = tint.copy(alpha = if (c.isDark) 0.22f else 0.14f),
-                containerEnd = tint.copy(alpha = if (c.isDark) 0.10f else 0.06f),
-                size = 40.dp,
-                cornerRadius = 13.dp,
+                containerStart = tint.copy(alpha = if (c.isDark) 0.28f else 0.18f),
+                containerEnd = tint.copy(alpha = if (c.isDark) 0.12f else 0.08f),
+                size = 42.dp,
+                cornerRadius = 14.dp,
                 iconSize = 20.dp
             )
             Spacer(Modifier.height(7.dp))

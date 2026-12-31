@@ -64,7 +64,7 @@ class TutionPayRepository(
 
     suspend fun saveNotificationPreferences(nPrefs: NotificationPreferences) {
         prefs.saveNotificationPreferences(nPrefs)
-        TutionPayNotificationManager.scheduleDailyReminders(context, nPrefs.reminderHour, nPrefs.reminderMinute, nPrefs.enabled)
+        TutionPayNotificationManager.scheduleDailyReminders(context, nPrefs)
     }
 
     suspend fun markAllNotificationsRead() = db.notificationLogDao().markAllRead()

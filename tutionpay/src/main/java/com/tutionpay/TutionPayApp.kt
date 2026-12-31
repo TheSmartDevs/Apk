@@ -14,12 +14,7 @@ class TutionPayApp : Application() {
         TutionPayNotificationManager.createChannels(this)
         CoroutineScope(Dispatchers.IO).launch {
             val prefs = PreferencesRepository(this@TutionPayApp).preferencesFlow.first()
-            TutionPayNotificationManager.scheduleDailyReminders(
-                this@TutionPayApp,
-                prefs.notifications.reminderHour,
-                prefs.notifications.reminderMinute,
-                prefs.notifications.enabled
-            )
+            TutionPayNotificationManager.scheduleDailyReminders(this@TutionPayApp, prefs.notifications)
         }
     }
 }

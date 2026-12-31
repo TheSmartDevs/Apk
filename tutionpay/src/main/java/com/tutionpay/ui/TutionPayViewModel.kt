@@ -193,6 +193,10 @@ class TutionPayViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun clearToast() { _toastMessage.value = null }
     fun showToast(msg: String) { _toastMessage.value = msg }
+    private fun showLocalizedToast(en: String, bnText: String) {
+        val bn = uiState.value.preferences.language.isBengali
+        _toastMessage.value = if (bn) bnText else en
+    }
 
     fun requestPdf(request: PendingPdfRequest) {
         _pendingPdf.value = request
@@ -240,7 +244,7 @@ class TutionPayViewModel(application: Application) : AndroidViewModel(applicatio
     fun savePickedPhoto(context: Context, uri: Uri, prefix: String, onSaved: (String) -> Unit) {
         viewModelScope.launch {
             val saved = AvatarStorage.savePickedImage(context, uri, prefix)
-            if (saved != null) onSaved(saved) else showToast("Could not load selected image.")
+            if (saved != null) onSaved(saved) else showLocalizedToast("Could not load selected image.", "নির্বাচিত ছবিটি লোড করা যায়নি।")
         }
     }
 
@@ -248,7 +252,7 @@ class TutionPayViewModel(application: Application) : AndroidViewModel(applicatio
     fun saveTeacherProfile(profile: TeacherProfile, completeOnboarding: Boolean = true, onDone: () -> Unit = {}) {
         viewModelScope.launch {
             repository.saveTeacherProfile(profile, completeOnboarding)
-            showToast("Teacher profile saved")
+            showLocalizedToast("Teacher profile saved", "শিক্ষকের প্রোফাইল সংরক্ষিত হয়েছে")
             onDone()
         }
     }
@@ -256,7 +260,7 @@ class TutionPayViewModel(application: Application) : AndroidViewModel(applicatio
     fun saveAcademyProfile(academy: AcademyProfile, onDone: () -> Unit = {}) {
         viewModelScope.launch {
             repository.saveAcademyProfile(academy)
-            showToast("Academy profile saved")
+            showLocalizedToast("Academy profile saved", "একাডেমির প্রোফাইল সংরক্ষিত হয়েছে")
             onDone()
         }
     }
@@ -280,7 +284,7 @@ class TutionPayViewModel(application: Application) : AndroidViewModel(applicatio
     fun saveNotificationPreferences(prefs: NotificationPreferences) {
         viewModelScope.launch {
             repository.saveNotificationPreferences(prefs)
-            showToast("Reminder settings updated")
+            showLocalizedToast("Reminder settings updated", "অনুস্মারক সেটিংস আপডেট হয়েছে")
         }
     }
 
@@ -302,7 +306,7 @@ class TutionPayViewModel(application: Application) : AndroidViewModel(applicatio
     fun saveBatch(batch: BatchEntity, days: Set<Int>, onDone: () -> Unit = {}) {
         viewModelScope.launch {
             repository.saveBatchWithSlots(batch, days)
-            showToast("Batch saved")
+            showLocalizedToast("Batch saved", "ব্যাচ সংরক্ষিত হয়েছে")
             onDone()
         }
     }
@@ -313,7 +317,11 @@ class TutionPayViewModel(application: Application) : AndroidViewModel(applicatio
     fun saveStudent(student: StudentEntity, recordInitial: Boolean, onSaved: (Long) -> Unit = {}) {
         viewModelScope.launch {
             val id = repository.saveStudent(student, recordInitial)
-            showToast(if (student.id == 0L) "Student added" else "Student updated")
+            if (student.id == 0L) {
+                showLocalizedToast("Student added", "শিক্ষার্থী যুক্ত হয়েছে")
+            } else {
+                showLocalizedToast("Student updated", "শিক্ষার্থীর তথ্য আপডেট হয়েছে")
+            }
             onSaved(id)
         }
     }
@@ -321,7 +329,12 @@ class TutionPayViewModel(application: Application) : AndroidViewModel(applicatio
     fun setStudentLifecycle(id: Long, status: StudentLifecycleStatus) {
         viewModelScope.launch {
             repository.setStudentLifecycle(id, status)
-            showToast("Status updated to ${status.key}")
+            val labelBn = when (status) {
+                StudentLifecycleStatus.ACTIVE -> "সক্রিয়"
+                StudentLifecycleStatus.INACTIVE -> "নিষ্ক্রিয়"
+                StudentLifecycleStatus.ARCHIVED -> "সংরক্ষিত"
+            }
+            showLocalizedToast("Status updated to ${status.key}", "অবস্থা আপডেট হয়েছে: $labelBn")
         }
     }
 
@@ -339,10 +352,10 @@ class TutionPayViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch {
             val id = repository.recordPayment(studentId, yearMonthKey, amount, paymentDateIso, method, isAdvance, note)
             if (id != null) {
-                showToast("Payment recorded & receipt generated")
+                showLocalizedToast("Payment recorded & receipt generated", "পেমেন্ট সংরক্ষিত ও রসিদ তৈরি হয়েছে")
                 onDone()
             } else {
-                showToast("Enter a valid payment amount")
+                showLocalizedToast("Enter a valid payment amount", "সঠিক পেমেন্টের পরিমাণ লিখুন")
             }
         }
     }
@@ -350,14 +363,14 @@ class TutionPayViewModel(application: Application) : AndroidViewModel(applicatio
     fun reversePayment(txId: Long, reason: String) {
         viewModelScope.launch {
             repository.reversePayment(txId, reason)
-            showToast("Payment reversed with audit note")
+            showLocalizedToast("Payment reversed with audit note", "অডিট নোটসহ পেমেন্ট বাতিল করা হয়েছে")
         }
     }
 
     fun waiveMonth(student: StudentEntity, yearMonthKey: Int, reason: String) {
         viewModelScope.launch {
             repository.waiveMonthFee(student, yearMonthKey, reason)
-            showToast("Fee marked waived for month")
+            showLocalizedToast("Fee marked waived for month", "এই মাসের ফি মওকুফ করা হয়েছে")
         }
     }
 
@@ -380,8 +393,18 @@ class TutionPayViewModel(application: Application) : AndroidViewModel(applicatio
     fun restoreBackupJson(json: String) {
         viewModelScope.launch {
             repository.restoreBackupJson(json)
-                .onSuccess { count -> showToast("Backup restored ($count students)") }
-                .onFailure { err -> showToast("Restore failed: ${err.localizedMessage}") }
+                .onSuccess { count ->
+                    showLocalizedToast(
+                        "Backup restored ($count students)",
+                        "ব্যাকআপ পুনরুদ্ধার হয়েছে ($count জন শিক্ষার্থী)"
+                    )
+                }
+                .onFailure { err ->
+                    showLocalizedToast(
+                        "Restore failed: ${err.localizedMessage}",
+                        "পুনরুদ্ধার ব্যর্থ: ${err.localizedMessage}"
+                    )
+                }
         }
     }
 }

@@ -65,8 +65,12 @@ import com.tutionpay.ui.components.PdfLanguageDialog
 import com.tutionpay.ui.components.TutionDockItem
 import com.tutionpay.ui.components.TutionFloatingDock
 import com.tutionpay.ui.components.TutionIcons
+import com.tutionpay.data.notifications.TutionPayNotificationManager
+import com.tutionpay.ui.screens.AboutScreen
 import com.tutionpay.ui.screens.AcademyEditorScreen
 import com.tutionpay.ui.screens.AttendanceScreen
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.tutionpay.ui.screens.BatchDetailScreen
 import com.tutionpay.ui.screens.BatchesScreen
 import com.tutionpay.ui.screens.CategoriesScreen
@@ -105,6 +109,7 @@ sealed interface SubScreen {
     data object TeacherEditor : SubScreen
     data object AcademyEditor : SubScreen
     data object Notifications : SubScreen
+    data object About : SubScreen
 }
 
 class MainActivity : ComponentActivity() {
@@ -135,6 +140,13 @@ class MainActivity : ComponentActivity() {
                         toast?.let {
                             snackbarHostState.showSnackbar(it)
                             viewModel.clearToast()
+                        }
+                    }
+                    LaunchedEffect(state.isReady, state.preferences.onboardingComplete) {
+                        if (state.isReady && state.preferences.onboardingComplete) {
+                            withContext(Dispatchers.IO) {
+                                runCatching { TutionPayNotificationManager.runSmartEvaluation(context) }
+                            }
                         }
                     }
 
@@ -358,6 +370,9 @@ class MainActivity : ComponentActivity() {
                                             onMarkAllRead = viewModel::markAllNotificationsRead,
                                             onClearAll = viewModel::clearNotifications
                                         )
+                                        SubScreen.About -> AboutScreen(
+                                            onBack = { subScreen = null }
+                                        )
                                     }
                                 } else {
                                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -443,7 +458,8 @@ class MainActivity : ComponentActivity() {
                                                             onOpenAttendance = { subScreen = SubScreen.Attendance(null) },
                                                             onToggleTheme = {
                                                                 viewModel.setThemeMode(if (darkTheme) ThemeMode.LIGHT else ThemeMode.DARK)
-                                                            }
+                                                            },
+                                                            onOpenProfile = { currentTab = RootTab.PROFILE }
                                                         )
                                                         RootTab.STUDENTS -> StudentsDirectoryScreen(
                                                             state = state,
@@ -491,7 +507,8 @@ class MainActivity : ComponentActivity() {
                                                                     shareText(context, "Tution Pay Students CSV", csv)
                                                                 }
                                                             },
-                                                            onRestoreJson = viewModel::restoreBackupJson
+                                                            onRestoreJson = viewModel::restoreBackupJson,
+                                                            onOpenAbout = { subScreen = SubScreen.About }
                                                         )
                                                     }
                                                 }

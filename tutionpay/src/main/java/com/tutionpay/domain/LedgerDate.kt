@@ -122,6 +122,9 @@ data class LedgerDate(
             else -> ""
         }
 
+        fun monthNameOnly(month: Int, bengali: Boolean): String =
+            if (bengali) monthFullNameBn(month) else monthFullName(month)
+
         fun monthFullNameBn(month: Int): String = when (month) {
             1 -> "জানুয়ারি"; 2 -> "ফেব্রুয়ারি"; 3 -> "মার্চ"; 4 -> "এপ্রিল"
             5 -> "মে"; 6 -> "জুন"; 7 -> "জুলাই"; 8 -> "আগস্ট"

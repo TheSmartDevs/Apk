@@ -1,7 +1,5 @@
 package com.tutionpay.ui.screens
 
-import android.Manifest
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -31,7 +28,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -45,21 +41,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tutionpay.domain.AcademyProfile
 import com.tutionpay.domain.AppLanguage
-import com.tutionpay.domain.NotificationPreferences
 import com.tutionpay.domain.PaymentMethod
 import com.tutionpay.domain.PhoneUtils
 import com.tutionpay.domain.TeacherProfile
 import com.tutionpay.domain.ThemeMode
 import com.tutionpay.ui.TutionUiState
-import com.tutionpay.ui.components.BrandLogoImage
 import com.tutionpay.ui.components.GradientPrimaryButton
 import com.tutionpay.ui.components.PersonAvatar
 import com.tutionpay.ui.components.PremiumIconBadge
+import com.tutionpay.ui.components.RichTintedCard
 import com.tutionpay.ui.components.SoftCard
 import com.tutionpay.ui.components.TutionDialogShell
 import com.tutionpay.ui.components.TutionFilterChip
@@ -83,7 +79,8 @@ fun ProfileSettingsScreen(
     onMethodsChange: (Set<String>) -> Unit,
     onExportJson: () -> Unit,
     onExportCsv: () -> Unit,
-    onRestoreJson: (String) -> Unit
+    onRestoreJson: (String) -> Unit,
+    onOpenAbout: () -> Unit = {}
 ) {
     val s = LocalTutionStrings.current
     val c = TutionTheme.colors
@@ -93,7 +90,6 @@ fun ProfileSettingsScreen(
     val academy = prefs.academyProfile
     var showRestoreDialog by remember { mutableStateOf(false) }
     var restoreText by remember { mutableStateOf("") }
-    var showAbout by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding(),
@@ -177,19 +173,34 @@ fun ProfileSettingsScreen(
             )
         }
         item {
+            val n = prefs.notifications
+            val timeLabel = java.lang.String.format(
+                java.util.Locale.US,
+                "%02d:%02d",
+                n.reminderHour,
+                n.reminderMinute
+            )
             SettingsRow(
                 icon = TutionIcons.Bell,
                 tint = c.upcoming,
                 softBg = c.upcomingSoft,
                 title = s.notifications,
-                subtitle = if (prefs.notifications.enabled) (if (bn) "সক্রিয়" else "Enabled") else (if (bn) "বন্ধ" else "Paused"),
+                subtitle = if (n.enabled) {
+                    if (bn) "${n.activeCategoryCount}টি চালু • $timeLabel" else "${n.activeCategoryCount} active • $timeLabel"
+                } else {
+                    if (bn) "বন্ধ" else "Paused"
+                },
                 onClick = onOpenNotifications
             )
         }
 
         // App Language, Theme, Currency, Methods
         item {
-            SoftCard(modifier = Modifier.fillMaxWidth()) {
+            RichTintedCard(
+                accent = if (c.isDark) c.emeraldAccent else MaterialTheme.colorScheme.primary,
+                modifier = Modifier.fillMaxWidth(),
+                tintAlpha = if (c.isDark) 0.12f else 0.06f
+            ) {
                 Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         PremiumIconBadge(TutionIcons.Globe, c.upcoming, c.upcomingSoft, size = 36.dp, cornerRadius = 11.dp, iconSize = 18.dp)
@@ -239,7 +250,53 @@ fun ProfileSettingsScreen(
         item { SettingsRow(TutionIcons.Upload, c.paid, c.paidSoft, if (bn) "JSON ব্যাকআপ শেয়ার" else "Export JSON Backup", if (bn) "সব ডেটা নিরাপদে সংরক্ষণ করুন" else "Share full database snapshot", onExportJson) }
         item { SettingsRow(TutionIcons.Table, c.violet, c.violetSoft, if (bn) "CSV রপ্তানি" else "Export Students CSV", if (bn) "স্প্রেডশিটে খুলতে পারবেন" else "Spreadsheet-ready student list", onExportCsv) }
         item { SettingsRow(TutionIcons.Download, c.partial, c.partialSoft, if (bn) "ব্যাকআপ পুনরুদ্ধার" else "Restore from JSON Backup", if (bn) "JSON ডেটা পেস্ট করুন" else "Import previously exported JSON") { showRestoreDialog = true } }
-        item { SettingsRow(TutionIcons.Info, c.mutedText, c.sandSurface, s.aboutApp, "Tution Pay™ v1.0") { showAbout = true } }
+        item {
+            RichTintedCard(
+                accent = if (c.isDark) c.gold else MaterialTheme.colorScheme.primary,
+                cornerRadius = 24.dp,
+                tintAlpha = if (c.isDark) 0.18f else 0.11f,
+                onClick = onOpenAbout,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("open_about_credits")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    PremiumIconBadge(
+                        icon = TutionIcons.Info,
+                        tint = if (c.isDark) c.gold else MaterialTheme.colorScheme.primary,
+                        containerStart = if (c.isDark) c.gold.copy(alpha = 0.24f) else MaterialTheme.colorScheme.surface,
+                        containerEnd = if (c.isDark) c.gold.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surface,
+                        size = 44.dp,
+                        cornerRadius = 14.dp,
+                        iconSize = 22.dp
+                    )
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = s.aboutApp,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Abir Arafat Chawdhury 🇧🇩 • v1.0",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.mutedText
+                        )
+                    }
+                    Icon(
+                        TutionIcons.ChevronRight,
+                        contentDescription = null,
+                        tint = if (c.isDark) c.gold else MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+        }
     }
 
     if (showRestoreDialog) {
@@ -269,25 +326,6 @@ fun ProfileSettingsScreen(
         }
     }
 
-    if (showAbout) {
-        TutionDialogShell(onDismissRequest = { showAbout = false }) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                BrandLogoImage(size = 64.dp)
-                Text("Tution Pay™ v1.0", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
-                Text(
-                    if (bn) "শিক্ষক, প্রাইভেট টিউটর, কোচিং শিক্ষক ও একাডেমির জন্য সম্পূর্ণ অফলাইন শিক্ষার্থী ও টিউশন পেমেন্ট ব্যবস্থাপনা অ্যাপ। আপনার সকল তথ্য শুধুমাত্র আপনার ডিভাইসেই সংরক্ষিত থাকে।"
-                    else "Complete offline student, batch, attendance, and tuition payment management for teachers and coaching academies. All records stay private on your device.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = c.mutedText
-                )
-                GradientPrimaryButton(text = s.close, height = 46.dp, onClick = { showAbout = false }, modifier = Modifier.fillMaxWidth())
-            }
-        }
-    }
 }
 
 @Composable
@@ -299,7 +337,14 @@ private fun SettingsRow(
     subtitle: String,
     onClick: () -> Unit
 ) {
-    SoftCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
+    val c = TutionTheme.colors
+    RichTintedCard(
+        accent = tint,
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = 20.dp,
+        tintAlpha = if (c.isDark) 0.13f else 0.08f,
+        onClick = onClick
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -308,9 +353,9 @@ private fun SettingsRow(
             PremiumIconBadge(icon = icon, tint = tint, containerStart = softBg, size = 42.dp, cornerRadius = 13.dp)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                Text(subtitle, style = MaterialTheme.typography.labelSmall, color = TutionTheme.colors.mutedText)
+                Text(subtitle, style = MaterialTheme.typography.labelSmall, color = c.mutedText)
             }
-            Icon(TutionIcons.ChevronRight, contentDescription = null, tint = TutionTheme.colors.mutedText, modifier = Modifier.size(18.dp))
+            Icon(TutionIcons.ChevronRight, contentDescription = null, tint = c.mutedText, modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -494,114 +539,5 @@ fun AcademyEditorScreen(
                 )
             }
         }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun NotificationsScreen(
-    state: TutionUiState,
-    onBack: () -> Unit,
-    onSavePrefs: (NotificationPreferences) -> Unit,
-    onMarkAllRead: () -> Unit,
-    onClearAll: () -> Unit
-) {
-    val c = TutionTheme.colors
-    val bn = state.preferences.language.isBengali
-    var prefs by remember(state.preferences.notifications) { mutableStateOf(state.preferences.notifications) }
-    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = { Text(if (bn) "নোটিফিকেশন ও অনুস্মারক" else "Notifications & Reminders", style = MaterialTheme.typography.titleLarge) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(TutionIcons.ArrowLeft, contentDescription = "Back") } },
-                actions = {
-                    IconButton(onClick = onClearAll) { Icon(TutionIcons.Trash, contentDescription = "Clear", tint = c.due) }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
-            )
-        }
-    ) { p ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(p),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            item {
-                SoftCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ToggleRow(if (bn) "সব অনুস্মারক সক্রিয়" else "Enable Smart Reminders", prefs.enabled) { enabled ->
-                            if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                permLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            }
-                            prefs = prefs.copy(enabled = enabled)
-                            onSavePrefs(prefs)
-                        }
-                        ToggleRow(if (bn) "বকেয়া ফি অনুস্মারক" else "Tuition Due Reminders", prefs.dueReminders) {
-                            prefs = prefs.copy(dueReminders = it); onSavePrefs(prefs)
-                        }
-                        ToggleRow(if (bn) "বিলম্বিত ফি সতর্কতা" else "Overdue Fee Alerts", prefs.overdueAlerts) {
-                            prefs = prefs.copy(overdueAlerts = it); onSavePrefs(prefs)
-                        }
-                        ToggleRow(if (bn) "আসন্ন ব্যাচ ক্লাস" else "Upcoming Batch Alerts", prefs.upcomingBatchAlerts) {
-                            prefs = prefs.copy(upcomingBatchAlerts = it); onSavePrefs(prefs)
-                        }
-                        ToggleRow(if (bn) "পেমেন্ট প্রাপ্তি" else "Payment Received Alerts", prefs.paymentReceivedAlerts) {
-                            prefs = prefs.copy(paymentReceivedAlerts = it); onSavePrefs(prefs)
-                        }
-                        ToggleRow(if (bn) "মাসিক সারসংক্ষেপ" else "Monthly Summary Alert", prefs.monthlySummaryAlerts) {
-                            prefs = prefs.copy(monthlySummaryAlerts = it); onSavePrefs(prefs)
-                        }
-                        if (state.unreadCount > 0) {
-                            TutionOutlineButton(
-                                text = if (bn) "সব পঠিত হিসেবে চিহ্নিত করুন" else "Mark All Read",
-                                onClick = onMarkAllRead,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                    }
-                }
-            }
-            if (state.notifications.isEmpty()) {
-                item {
-                    Text(
-                        if (bn) "এখনও কোনো নোটিফিকেশন লগ নেই।" else "No notifications yet.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = c.mutedText,
-                        modifier = Modifier.padding(8.dp)
-                    )
-                }
-            } else {
-                items(state.notifications, key = { it.id }) { log ->
-                    SoftCard(modifier = Modifier.fillMaxWidth()) {
-                        Row(
-                            modifier = Modifier.padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            PremiumIconBadge(TutionIcons.Bell, c.upcoming, c.upcomingSoft, size = 38.dp, cornerRadius = 12.dp)
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(log.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                                Text(log.body, style = MaterialTheme.typography.bodySmall, color = c.mutedText)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onChange)
     }
 }

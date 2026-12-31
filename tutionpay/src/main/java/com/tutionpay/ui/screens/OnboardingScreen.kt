@@ -55,7 +55,8 @@ import com.tutionpay.ui.components.SoftCard
 import com.tutionpay.ui.components.TutionIcons
 import com.tutionpay.ui.components.TutionOutlineButton
 import com.tutionpay.ui.components.TutionTextField
-import com.tutionpay.ui.theme.LobsterBrandFamily
+import com.tutionpay.ui.theme.BengaliFontFamily
+import com.tutionpay.ui.theme.JakartaFontFamily
 import com.tutionpay.ui.theme.TutionMotion
 import com.tutionpay.ui.theme.TutionTheme
 import com.tutionpay.ui.theme.pressScaleClickable
@@ -134,12 +135,24 @@ fun OnboardingScreen(
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             BrandLogoImage(size = 102.dp)
                             Spacer(Modifier.height(16.dp))
-                            Text(
-                                text = "Tution Pay™",
-                                fontFamily = LobsterBrandFamily,
-                                fontSize = 40.sp,
-                                color = c.gold
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = "Tution ",
+                                    fontFamily = JakartaFontFamily,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 36.sp,
+                                    letterSpacing = (-0.8).sp,
+                                    color = Color.White
+                                )
+                                Text(
+                                    text = "Pay",
+                                    fontFamily = JakartaFontFamily,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 36.sp,
+                                    letterSpacing = (-0.8).sp,
+                                    color = c.gold
+                                )
+                            }
                             Spacer(Modifier.height(6.dp))
                             Text(
                                 text = if (bn) "শিক্ষার্থী পরিচালনা করুন। পেমেন্ট ট্র্যাক করুন। আপনার টিউশন বাড়ান।"

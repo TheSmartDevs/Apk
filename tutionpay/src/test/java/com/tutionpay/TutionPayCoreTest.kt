@@ -12,9 +12,12 @@ import com.tutionpay.data.db.PaymentTransactionEntity
 import com.tutionpay.data.db.StudentEntity
 import com.tutionpay.data.export.PdfExportRequest
 import com.tutionpay.data.export.TutionPayPdfEngine
+import com.tutionpay.data.notifications.SmartReminderEngine
 import com.tutionpay.domain.AcademyProfile
 import com.tutionpay.domain.AppLanguage
 import com.tutionpay.domain.LedgerDate
+import com.tutionpay.domain.NotificationLanguageMode
+import com.tutionpay.domain.NotificationPreferences
 import com.tutionpay.domain.PaymentStatus
 import com.tutionpay.domain.PhoneUtils
 import com.tutionpay.domain.ReportType
@@ -265,5 +268,88 @@ class TutionPayCoreTest {
             assertEquals(3, bc.overdueCount)
             assertEquals(73, bc.collectionPercent)
         }
+    }
+
+    @Test
+    fun smartReminderQuietHoursHandlesOvernightAndDaytimeRanges() {
+        val overnight = NotificationPreferences(
+            quietHoursEnabled = true,
+            quietStartHour = 22,
+            quietStartMinute = 0,
+            quietEndHour = 7,
+            quietEndMinute = 0
+        )
+        assertTrue(SmartReminderEngine.isInQuietHours(23, 15, overnight))
+        assertTrue(SmartReminderEngine.isInQuietHours(6, 59, overnight))
+        assertFalse(SmartReminderEngine.isInQuietHours(7, 0, overnight))
+        assertFalse(SmartReminderEngine.isInQuietHours(14, 30, overnight))
+
+        val disabled = overnight.copy(quietHoursEnabled = false)
+        assertFalse(SmartReminderEngine.isInQuietHours(23, 15, disabled))
+    }
+
+    @Test
+    fun smartReminderNeverNagsAboutAlreadyPaidAndCelebratesCompletion() {
+        val s1 = makeStudent(1, name = "Amina", monthlyFee = 2000L, dueDay = 16)
+        val payments = listOf(
+            PaymentTransactionEntity(1, 1, today.yearMonthKey, 2000L, "2026-12-05", "cash", "RCP-1")
+        )
+        val alerts = SmartReminderEngine.evaluate(
+            students = listOf(s1),
+            batches = emptyList(),
+            slots = emptyList(),
+            obligations = emptyList(),
+            payments = payments,
+            attendance = emptyList(),
+            prefs = NotificationPreferences(enabled = true, monthlyTuitionReminders = true, dueReminders = true, overdueAlerts = true),
+            appLanguage = AppLanguage.ENGLISH,
+            currencySymbol = "৳",
+            today = today
+        )
+        assertTrue(alerts.none { it.category == "due" || it.category == "overdue" || it.category == "monthly_tuition" })
+        val complete = alerts.firstOrNull { it.category == "monthly_complete" }
+        assertTrue(complete != null)
+        assertTrue(complete!!.body.contains("December"))
+    }
+
+    @Test
+    fun smartReminderDeduplicatesSentKeysAndRespectsBengaliLanguageOverride() {
+        val s1 = makeStudent(1, name = "Rafi", monthlyFee = 2000L, dueDay = 16)
+        val prefs = NotificationPreferences(
+            enabled = true,
+            monthlyTuitionReminders = true,
+            dueReminders = true,
+            languageMode = NotificationLanguageMode.BENGALI
+        )
+        val firstRun = SmartReminderEngine.evaluate(
+            students = listOf(s1),
+            batches = emptyList(),
+            slots = emptyList(),
+            obligations = emptyList(),
+            payments = emptyList(),
+            attendance = emptyList(),
+            prefs = prefs,
+            appLanguage = AppLanguage.ENGLISH, // App is EN, Notification override is BN
+            currencySymbol = "৳",
+            today = today
+        )
+        assertTrue(firstRun.any { it.category == "due" })
+        assertTrue(firstRun.first { it.category == "due" }.body.contains("আগামীকাল"))
+
+        val sentKeys = firstRun.map { it.dedupKey }.toSet()
+        val secondRun = SmartReminderEngine.evaluate(
+            students = listOf(s1),
+            batches = emptyList(),
+            slots = emptyList(),
+            obligations = emptyList(),
+            payments = emptyList(),
+            attendance = emptyList(),
+            prefs = prefs,
+            appLanguage = AppLanguage.ENGLISH,
+            currencySymbol = "৳",
+            today = today,
+            sentKeys = sentKeys
+        )
+        assertTrue(secondRun.isEmpty())
     }
 }

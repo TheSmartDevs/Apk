@@ -12,11 +12,15 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.tutionpay.domain.AcademyProfile
 import com.tutionpay.domain.AppLanguage
 import com.tutionpay.domain.AppPreferences
+import com.tutionpay.domain.NotificationLanguageMode
 import com.tutionpay.domain.NotificationPreferences
 import com.tutionpay.domain.PaymentMethod
+import com.tutionpay.domain.ReminderFrequency
+import com.tutionpay.domain.SummaryCadence
 import com.tutionpay.domain.TeacherProfile
 import com.tutionpay.domain.ThemeMode
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.tutionPayDataStore: DataStore<Preferences> by preferencesDataStore(name = "tution_pay_prefs")
@@ -59,15 +63,31 @@ class PreferencesRepository(private val context: Context) {
         val A_DESC = stringPreferencesKey("academy_description")
         val A_INFO = stringPreferencesKey("academy_additional_info")
 
-        // Notifications
+        // Notifications — all 9 categories + rich customization
         val N_ENABLED = booleanPreferencesKey("notif_enabled")
+        val N_MONTHLY_TUITION = booleanPreferencesKey("notif_monthly_tuition")
         val N_DUE = booleanPreferencesKey("notif_due")
         val N_OVERDUE = booleanPreferencesKey("notif_overdue")
+        val N_PARTIAL = booleanPreferencesKey("notif_partial")
         val N_BATCH = booleanPreferencesKey("notif_batch")
+        val N_CLASS_SCHEDULE = booleanPreferencesKey("notif_class_schedule")
+        val N_ATTENDANCE = booleanPreferencesKey("notif_attendance")
         val N_PAYMENT = booleanPreferencesKey("notif_payment")
         val N_SUMMARY = booleanPreferencesKey("notif_summary")
+        val N_IMPORTANT = booleanPreferencesKey("notif_important")
         val N_HOUR = intPreferencesKey("notif_hour")
         val N_MINUTE = intPreferencesKey("notif_minute")
+        val N_FREQ = stringPreferencesKey("notif_frequency")
+        val N_SUMMARY_CADENCE = stringPreferencesKey("notif_summary_cadence")
+        val N_LANG_MODE = stringPreferencesKey("notif_lang_mode")
+        val N_SOUND = booleanPreferencesKey("notif_sound")
+        val N_VIBRATE = booleanPreferencesKey("notif_vibrate")
+        val N_QUIET_ON = booleanPreferencesKey("notif_quiet_enabled")
+        val N_QUIET_SH = intPreferencesKey("notif_quiet_start_h")
+        val N_QUIET_SM = intPreferencesKey("notif_quiet_start_m")
+        val N_QUIET_EH = intPreferencesKey("notif_quiet_end_h")
+        val N_QUIET_EM = intPreferencesKey("notif_quiet_end_m")
+        val N_SENT_KEYS = stringSetPreferencesKey("notif_sent_dedup_keys")
     }
 
     val preferencesFlow: Flow<AppPreferences> = context.tutionPayDataStore.data.map { p ->
@@ -109,13 +129,28 @@ class PreferencesRepository(private val context: Context) {
             ),
             notifications = NotificationPreferences(
                 enabled = p[Keys.N_ENABLED] ?: true,
+                monthlyTuitionReminders = p[Keys.N_MONTHLY_TUITION] ?: true,
                 dueReminders = p[Keys.N_DUE] ?: true,
                 overdueAlerts = p[Keys.N_OVERDUE] ?: true,
+                partialPaymentAlerts = p[Keys.N_PARTIAL] ?: true,
                 upcomingBatchAlerts = p[Keys.N_BATCH] ?: true,
+                classScheduleAlerts = p[Keys.N_CLASS_SCHEDULE] ?: true,
+                attendanceAlerts = p[Keys.N_ATTENDANCE] ?: true,
                 paymentReceivedAlerts = p[Keys.N_PAYMENT] ?: true,
                 monthlySummaryAlerts = p[Keys.N_SUMMARY] ?: true,
+                importantAppAlerts = p[Keys.N_IMPORTANT] ?: true,
                 reminderHour = (p[Keys.N_HOUR] ?: 9).coerceIn(0, 23),
-                reminderMinute = (p[Keys.N_MINUTE] ?: 0).coerceIn(0, 59)
+                reminderMinute = (p[Keys.N_MINUTE] ?: 0).coerceIn(0, 59),
+                frequency = ReminderFrequency.fromKey(p[Keys.N_FREQ] ?: "daily"),
+                summaryCadence = SummaryCadence.fromKey(p[Keys.N_SUMMARY_CADENCE] ?: "monthly"),
+                languageMode = NotificationLanguageMode.fromKey(p[Keys.N_LANG_MODE] ?: "follow_app"),
+                soundEnabled = p[Keys.N_SOUND] ?: true,
+                vibrationEnabled = p[Keys.N_VIBRATE] ?: true,
+                quietHoursEnabled = p[Keys.N_QUIET_ON] ?: true,
+                quietStartHour = (p[Keys.N_QUIET_SH] ?: 22).coerceIn(0, 23),
+                quietStartMinute = (p[Keys.N_QUIET_SM] ?: 0).coerceIn(0, 59),
+                quietEndHour = (p[Keys.N_QUIET_EH] ?: 7).coerceIn(0, 23),
+                quietEndMinute = (p[Keys.N_QUIET_EM] ?: 0).coerceIn(0, 59)
             )
         )
     }
@@ -180,13 +215,40 @@ class PreferencesRepository(private val context: Context) {
     suspend fun saveNotificationPreferences(prefs: NotificationPreferences) {
         context.tutionPayDataStore.edit { p ->
             p[Keys.N_ENABLED] = prefs.enabled
+            p[Keys.N_MONTHLY_TUITION] = prefs.monthlyTuitionReminders
             p[Keys.N_DUE] = prefs.dueReminders
             p[Keys.N_OVERDUE] = prefs.overdueAlerts
+            p[Keys.N_PARTIAL] = prefs.partialPaymentAlerts
             p[Keys.N_BATCH] = prefs.upcomingBatchAlerts
+            p[Keys.N_CLASS_SCHEDULE] = prefs.classScheduleAlerts
+            p[Keys.N_ATTENDANCE] = prefs.attendanceAlerts
             p[Keys.N_PAYMENT] = prefs.paymentReceivedAlerts
             p[Keys.N_SUMMARY] = prefs.monthlySummaryAlerts
+            p[Keys.N_IMPORTANT] = prefs.importantAppAlerts
             p[Keys.N_HOUR] = prefs.reminderHour.coerceIn(0, 23)
             p[Keys.N_MINUTE] = prefs.reminderMinute.coerceIn(0, 59)
+            p[Keys.N_FREQ] = prefs.frequency.key
+            p[Keys.N_SUMMARY_CADENCE] = prefs.summaryCadence.key
+            p[Keys.N_LANG_MODE] = prefs.languageMode.key
+            p[Keys.N_SOUND] = prefs.soundEnabled
+            p[Keys.N_VIBRATE] = prefs.vibrationEnabled
+            p[Keys.N_QUIET_ON] = prefs.quietHoursEnabled
+            p[Keys.N_QUIET_SH] = prefs.quietStartHour.coerceIn(0, 23)
+            p[Keys.N_QUIET_SM] = prefs.quietStartMinute.coerceIn(0, 59)
+            p[Keys.N_QUIET_EH] = prefs.quietEndHour.coerceIn(0, 23)
+            p[Keys.N_QUIET_EM] = prefs.quietEndMinute.coerceIn(0, 59)
+        }
+    }
+
+    suspend fun getSentNotificationKeys(): Set<String> =
+        context.tutionPayDataStore.data.first()[Keys.N_SENT_KEYS] ?: emptySet()
+
+    suspend fun recordSentNotificationKey(key: String) {
+        context.tutionPayDataStore.edit { p ->
+            val current = p[Keys.N_SENT_KEYS].orEmpty().toMutableSet()
+            current.add(key)
+            // Keep bounded to the latest 120 keys so DataStore never grows unbounded
+            p[Keys.N_SENT_KEYS] = if (current.size > 120) current.toList().takeLast(120).toSet() else current
         }
     }
 }
