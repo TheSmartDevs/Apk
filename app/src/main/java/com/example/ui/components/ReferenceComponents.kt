@@ -400,7 +400,8 @@ fun SquircleTopButton(
 data class DockNavItem(
     val route: String,
     val label: String,
-    @param:DrawableRes val iconRes: Int,
+    val iconVector: ImageVector? = null,
+    @param:DrawableRes val iconRes: Int = 0,
     val isCenterPrimary: Boolean = false
 )
 
@@ -480,12 +481,21 @@ fun ReferenceBottomDock(
                             .testTag("nav_${item.route}"),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            painter = painterResource(item.iconRes),
-                            contentDescription = item.label,
-                            tint = Color.White,
-                            modifier = Modifier.size(26.dp)
-                        )
+                        if (item.iconVector != null) {
+                            Icon(
+                                imageVector = item.iconVector,
+                                contentDescription = item.label,
+                                tint = Color.White,
+                                modifier = Modifier.size(25.dp)
+                            )
+                        } else {
+                            Icon(
+                                painter = painterResource(item.iconRes),
+                                contentDescription = item.label,
+                                tint = Color.White,
+                                modifier = Modifier.size(25.dp)
+                            )
+                        }
                     }
                 } else {
                     val tint by animateColorAsState(
@@ -513,17 +523,27 @@ fun ReferenceBottomDock(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
-                        Icon(
-                            painter = painterResource(item.iconRes),
-                            contentDescription = null,
-                            tint = tint,
-                            modifier = Modifier.size(22.dp)
-                        )
+                        if (item.iconVector != null) {
+                            Icon(
+                                imageVector = item.iconVector,
+                                contentDescription = null,
+                                tint = tint,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        } else {
+                            Icon(
+                                painter = painterResource(item.iconRes),
+                                contentDescription = null,
+                                tint = tint,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
                         Text(
                             text = item.label,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontSize = 11.5.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 12.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold
+                            ),
                             color = tint,
                             maxLines = 1
                         )

@@ -10,6 +10,7 @@ import com.example.data.export.ReportRequest
 import com.example.data.local.AppDatabase
 import com.example.data.preferences.UserPreferencesRepository
 import com.example.data.repository.TutorRepository
+import com.example.domain.AppLanguage
 import com.example.domain.AppPreferences
 import com.example.domain.AttendanceRecord
 import com.example.domain.AttendanceStatus
@@ -23,6 +24,7 @@ import com.example.domain.Teacher
 import com.example.domain.TeacherFinancialSummary
 import com.example.domain.ThemeMode
 import com.example.domain.UserProfile
+import com.example.notifications.PaymentReminderManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -235,11 +237,19 @@ class TutorLedgerViewModel(application: Application) : AndroidViewModel(applicat
             repository.savePayment(transaction)
             val teacher = uiState.value.teachers.firstOrNull { it.id == transaction.teacherId }
             if (teacher != null) {
+                val prefs = uiState.value.preferences
+                val amtStr = SalaryCalculator.formatMoney(transaction.amount, prefs.currencySymbol)
                 repository.saveCalculationSnapshot(
                     teacher = teacher,
-                    note = "After ${transaction.paymentType.label}: ${
-                        SalaryCalculator.formatMoney(transaction.amount, uiState.value.preferences.currencySymbol)
-                    }"
+                    note = "After ${transaction.paymentType.label}: $amtStr"
+                )
+                PaymentReminderManager.sendPaymentRecordedNotification(
+                    context = getApplication(),
+                    teacherId = teacher.id,
+                    teacherTitle = teacher.displayTitle,
+                    amountFormatted = amtStr,
+                    language = prefs.appLanguage,
+                    remindersEnabled = prefs.remindersEnabled
                 )
             }
             emitMessage("Recorded ${transaction.paymentType.label}")
@@ -401,6 +411,13 @@ class TutorLedgerViewModel(application: Application) : AndroidViewModel(applicat
         viewModelScope.launch { repository.setThemeMode(mode) }
     }
 
+    fun setAppLanguage(language: AppLanguage) {
+        viewModelScope.launch {
+            repository.setAppLanguage(language)
+            PaymentReminderManager.ensureChannels(getApplication(), language)
+        }
+    }
+
     fun setCurrencySymbol(symbol: String) {
         viewModelScope.launch { repository.setCurrencySymbol(symbol) }
     }
@@ -410,7 +427,48 @@ class TutorLedgerViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun setRemindersEnabled(enabled: Boolean) {
-        viewModelScope.launch { repository.setRemindersEnabled(enabled) }
+        viewModelScope.launch {
+            repository.setRemindersEnabled(enabled)
+            val app = getApplication<Application>()
+            if (enabled) {
+                PaymentReminderManager.scheduleDailyReminderCheck(app)
+            } else {
+                PaymentReminderManager.cancelDailyReminderCheck(app)
+            }
+        }
+    }
+
+    fun setUpcomingRemindersEnabled(enabled: Boolean) {
+        viewModelScope.launch { repository.setUpcomingRemindersEnabled(enabled) }
+    }
+
+    fun setOverdueRemindersEnabled(enabled: Boolean) {
+        viewModelScope.launch { repository.setOverdueRemindersEnabled(enabled) }
+    }
+
+    fun markNotificationPromptShown() {
+        viewModelScope.launch { repository.markNotificationPromptShown() }
+    }
+
+    fun triggerImmediateReminderCheck() {
+        val state = uiState.value
+        val prefs = state.preferences
+        PaymentReminderManager.dispatchDueReminders(
+            context = getApplication(),
+            summaries = state.summariesByTeacherId.values.toList(),
+            currencySymbol = prefs.currencySymbol,
+            language = prefs.appLanguage,
+            remindersEnabled = prefs.remindersEnabled,
+            upcomingEnabled = prefs.upcomingRemindersEnabled,
+            overdueEnabled = prefs.overdueRemindersEnabled
+        )
+    }
+
+    fun sendTestReminder(): Boolean {
+        return PaymentReminderManager.sendTestNotification(
+            context = getApplication(),
+            language = uiState.value.preferences.appLanguage
+        )
     }
 
     fun completeOnboarding(profile: UserProfile, onDone: () -> Unit = {}) {

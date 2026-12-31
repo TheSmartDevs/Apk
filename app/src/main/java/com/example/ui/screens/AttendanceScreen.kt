@@ -62,6 +62,7 @@ import com.example.ui.components.InteractiveCalendarGrid
 import com.example.ui.components.MonthSelectorBar
 import com.example.ui.components.StatusPill
 import com.example.ui.components.TeacherAvatar
+import com.example.ui.i18n.LocalStrings
 import com.example.ui.theme.DisplaySerifFamily
 import com.example.ui.theme.LedgerTheme
 import com.example.ui.theme.MonoFamily
@@ -123,18 +124,16 @@ fun AttendanceScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                val strings = LocalStrings.current
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = "Cross-month continuous tracking",
-                        style = MaterialTheme.typography.labelMedium,
+                        text = strings.calendarSubtitle,
+                        style = MaterialTheme.typography.bodySmall,
                         color = LedgerTheme.colors.mutedText
                     )
                     Text(
-                        text = "Calendar",
-                        fontFamily = DisplaySerifFamily,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 30.sp,
-                        letterSpacing = (-0.7).sp,
+                        text = strings.calendarTitle,
+                        style = MaterialTheme.typography.displayMedium,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                 }

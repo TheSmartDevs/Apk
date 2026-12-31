@@ -88,11 +88,16 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.domain.AcademicClassOptions
+import com.example.domain.AppLanguage
 import com.example.domain.LedgerDate
 import com.example.domain.UserProfile
+import com.example.ui.i18n.LocalStrings
+import com.example.ui.i18n.localizedClassOption
+import com.example.ui.i18n.localizedDigits
 import com.example.ui.theme.JakartaFontFamily
 import com.example.ui.theme.LedgerTheme
 import com.example.ui.theme.ManropeFontFamily
+import com.example.ui.theme.NotoSansBengaliFontFamily
 import java.io.File
 import java.util.Calendar
 import java.util.TimeZone
@@ -158,10 +163,13 @@ fun UserProfileAvatar(
  */
 @Composable
 fun OnboardingScreen(
+    currentLanguage: AppLanguage = AppLanguage.ENGLISH,
+    onSelectLanguage: (AppLanguage) -> Unit = {},
     onPickPhoto: (Uri, (String?) -> Unit) -> Unit,
     onCompleteRegistration: (UserProfile) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalStrings.current
     val isDark = LedgerTheme.colors.isDark
     val logoPreview = if (LocalInspectionMode.current) {
         painterResource(R.drawable.img_official_logo)
@@ -206,47 +214,71 @@ fun OnboardingScreen(
                 .padding(horizontal = 22.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            // Brand header matching demo image
+            // Brand header matching demo image + quick EN/বাংলা switch
             Row(
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = Color(0xFF060B18),
-                    border = BorderStroke(1.dp, LedgerTheme.colors.goldAccent.copy(alpha = 0.4f)),
-                    shadowElevation = 6.dp,
-                    modifier = Modifier.size(48.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    AsyncImage(
-                        model = R.drawable.img_official_logo,
-                        contentDescription = "Tutor Pay official logo",
-                        placeholder = logoPreview,
-                        error = logoPreview,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxSize()
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color(0xFF060B18),
+                        border = BorderStroke(1.dp, LedgerTheme.colors.goldAccent.copy(alpha = 0.45f)),
+                        shadowElevation = 6.dp,
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        AsyncImage(
+                            model = R.drawable.img_official_logo,
+                            contentDescription = "Tutor Pay",
+                            placeholder = logoPreview,
+                            error = logoPreview,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    Column {
+                        Text(
+                            text = buildAnnotatedString {
+                                withStyle(SpanStyle(color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.ExtraBold)) {
+                                    append("Tutor ")
+                                }
+                                withStyle(SpanStyle(color = LedgerTheme.colors.goldText, fontWeight = FontWeight.ExtraBold)) {
+                                    append("Pay")
+                                }
+                            },
+                            style = MaterialTheme.typography.headlineSmall.copy(
+                                fontFamily = JakartaFontFamily,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 22.sp,
+                                letterSpacing = (-0.5).sp
+                            )
+                        )
+                        Text(
+                            text = strings.appTagline,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = LedgerTheme.colors.mutedText
+                        )
+                    }
                 }
-                Column {
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, LedgerTheme.colors.cardBorder),
+                    modifier = Modifier.clickable {
+                        onSelectLanguage(if (currentLanguage == AppLanguage.ENGLISH) AppLanguage.BANGLA else AppLanguage.ENGLISH)
+                    }
+                ) {
                     Text(
-                        text = buildAnnotatedString {
-                            withStyle(SpanStyle(color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.ExtraBold)) {
-                                append("Tutor ")
-                            }
-                            withStyle(SpanStyle(color = LedgerTheme.colors.goldText, fontWeight = FontWeight.ExtraBold)) {
-                                append("Pay")
-                            }
-                        },
-                        fontFamily = JakartaFontFamily,
-                        fontSize = 23.sp,
-                        letterSpacing = (-0.5).sp
-                    )
-                    Text(
-                        text = "Learn • Teach • Pay",
-                        fontFamily = ManropeFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.5.sp,
-                        color = LedgerTheme.colors.mutedText
+                        text = if (currentLanguage == AppLanguage.ENGLISH) "বাংলা" else "EN",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = if (currentLanguage == AppLanguage.ENGLISH) NotoSansBengaliFontFamily else JakartaFontFamily
+                        ),
+                        color = LedgerTheme.colors.coralText,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                     )
                 }
             }
@@ -254,13 +286,13 @@ fun OnboardingScreen(
             // Welcoming hero headline
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "Let's get you started!",
+                    text = strings.onboardingHeading,
                     style = MaterialTheme.typography.displayMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.testTag("onboarding_title")
                 )
                 Text(
-                    text = "Create your profile to personalize your Tutor Pay experience.",
+                    text = strings.onboardingSub,
                     style = MaterialTheme.typography.bodyLarge,
                     color = LedgerTheme.colors.mutedText
                 )
@@ -276,7 +308,7 @@ fun OnboardingScreen(
             ) {
                 UserProfileFormContent(
                     initialProfile = UserProfile(),
-                    submitLabel = "Create Profile & Continue",
+                    submitLabel = strings.getStarted,
                     onPickPhoto = onPickPhoto,
                     onSubmit = onCompleteRegistration,
                     modifier = Modifier.padding(20.dp)
@@ -315,8 +347,9 @@ fun ProfileEditScreen(
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
                 title = {
+                    val strings = LocalStrings.current
                     Text(
-                        text = "Edit Profile",
+                        text = strings.editProfileTitle,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
@@ -348,9 +381,10 @@ fun ProfileEditScreen(
                 shadowElevation = if (isDark) 0.dp else 4.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
+                val strings = LocalStrings.current
                 UserProfileFormContent(
                     initialProfile = currentProfile,
-                    submitLabel = "Save Changes",
+                    submitLabel = strings.saveProfile,
                     onPickPhoto = onPickPhoto,
                     onSubmit = onSave,
                     modifier = Modifier.padding(20.dp)
@@ -382,6 +416,8 @@ private fun UserProfileFormContent(
     var showClassSheet by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
 
+    val strings = LocalStrings.current
+    val lang = strings.language
     val todayEpochDay = remember { LedgerDate.today().epochDay }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
@@ -402,14 +438,14 @@ private fun UserProfileFormContent(
         val dob = dobEpochDay
 
         nameError = when {
-            cleanName.isBlank() -> "Please enter your full name."
-            cleanName.length < 2 -> "Name must be at least 2 characters."
+            cleanName.isBlank() -> strings.fullNameError
+            cleanName.length < 2 -> strings.fullNameError
             else -> null
         }
-        classError = if (cleanClass.isBlank()) "Please select your current class." else null
+        classError = if (cleanClass.isBlank()) strings.classError else null
         dobError = when {
-            dob == null -> "Please select your date of birth."
-            dob > todayEpochDay -> "Date of birth cannot be in the future."
+            dob == null -> strings.dobError
+            dob > todayEpochDay -> strings.dobError
             else -> null
         }
 
@@ -476,7 +512,7 @@ private fun UserProfileFormContent(
                 }
             }
             Text(
-                text = "Profile Picture (Optional)",
+                text = strings.photoOptional,
                 style = MaterialTheme.typography.labelMedium,
                 color = LedgerTheme.colors.mutedText
             )
@@ -492,7 +528,7 @@ private fun UserProfileFormContent(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
                 ) {
                     Text(
-                        text = if (avatarPath != null) "Change Photo" else "Upload Photo",
+                        text = if (avatarPath != null) strings.changePhoto else strings.uploadPhoto,
                         style = MaterialTheme.typography.labelLarge
                     )
                 }
@@ -503,13 +539,13 @@ private fun UserProfileFormContent(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
-                            contentDescription = "Remove photo",
+                            contentDescription = strings.removePhoto,
                             modifier = Modifier.size(16.dp),
                             tint = MaterialTheme.colorScheme.error
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            text = "Remove",
+                            text = strings.removePhoto,
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -520,14 +556,14 @@ private fun UserProfileFormContent(
 
         // 2. Full Name (REQUIRED)
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            RequiredFieldLabel("Full Name")
+            RequiredFieldLabel(strings.fullNameLabel)
             OutlinedTextField(
                 value = fullName,
                 onValueChange = {
                     fullName = it
                     if (nameError != null) nameError = null
                 },
-                placeholder = { Text("Enter your full name") },
+                placeholder = { Text(strings.fullNameHint) },
                 leadingIcon = {
                     Icon(Icons.Rounded.Person, contentDescription = null, tint = LedgerTheme.colors.coralText)
                 },
@@ -557,7 +593,7 @@ private fun UserProfileFormContent(
 
         // 3. Academic Class (REQUIRED)
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            RequiredFieldLabel("Class")
+            RequiredFieldLabel(strings.classLabel)
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -585,14 +621,14 @@ private fun UserProfileFormContent(
                         tint = LedgerTheme.colors.info
                     )
                     Text(
-                        text = academicClass.ifBlank { "Select your class" },
+                        text = if (academicClass.isBlank()) strings.classHint else localizedClassOption(academicClass, lang),
                         style = MaterialTheme.typography.bodyLarge,
                         color = if (academicClass.isBlank()) LedgerTheme.colors.mutedText else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f)
                     )
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowDown,
-                        contentDescription = "Open class selector",
+                        contentDescription = null,
                         tint = LedgerTheme.colors.mutedText
                     )
                 }
@@ -609,7 +645,7 @@ private fun UserProfileFormContent(
 
         // 4. Date of Birth (REQUIRED)
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            RequiredFieldLabel("Date of Birth")
+            RequiredFieldLabel(strings.dobLabel)
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -637,14 +673,14 @@ private fun UserProfileFormContent(
                         tint = LedgerTheme.colors.goldText
                     )
                     Text(
-                        text = dobEpochDay?.let { LedgerDate.fromEpochDay(it).fullLabel() } ?: "Select date of birth",
+                        text = dobEpochDay?.let { LedgerDate.fromEpochDay(it).fullLabel().localizedDigits(lang) } ?: strings.dobHint,
                         style = MaterialTheme.typography.bodyLarge,
                         color = if (dobEpochDay == null) LedgerTheme.colors.mutedText else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f)
                     )
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowDown,
-                        contentDescription = "Open date picker",
+                        contentDescription = null,
                         tint = LedgerTheme.colors.mutedText
                     )
                 }
@@ -714,12 +750,12 @@ private fun UserProfileFormContent(
                     .padding(bottom = 28.dp)
             ) {
                 Text(
-                    text = "Select Your Class",
+                    text = strings.classLabel,
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Choose your current academic level",
+                    text = strings.classHint,
                     style = MaterialTheme.typography.bodySmall,
                     color = LedgerTheme.colors.mutedText,
                     modifier = Modifier.padding(top = 2.dp, bottom = 14.dp)
@@ -753,14 +789,14 @@ private fun UserProfileFormContent(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = option,
+                                    text = localizedClassOption(option, lang),
                                     style = MaterialTheme.typography.titleMedium,
                                     color = if (selected) LedgerTheme.colors.coralText else MaterialTheme.colorScheme.onSurface
                                 )
                                 if (selected) {
                                     Icon(
                                         imageVector = Icons.Rounded.CheckCircle,
-                                        contentDescription = "Selected",
+                                        contentDescription = null,
                                         tint = LedgerTheme.colors.coralText,
                                         modifier = Modifier.size(20.dp)
                                     )
@@ -810,19 +846,19 @@ private fun UserProfileFormContent(
                                 dobEpochDay = picked.epochDay
                                 dobError = null
                             } else {
-                                dobError = "Date of birth cannot be in the future."
+                                dobError = strings.dobError
                             }
                         }
                         showDatePicker = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = LedgerTheme.colors.coral)
                 ) {
-                    Text("Confirm", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(strings.confirm, color = Color.White, style = MaterialTheme.typography.labelLarge)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDatePicker = false }) {
-                    Text("Cancel")
+                    Text(strings.cancel, style = MaterialTheme.typography.labelLarge)
                 }
             }
         ) {

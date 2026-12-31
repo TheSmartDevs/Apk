@@ -57,6 +57,7 @@ import com.example.ui.components.EmptyStateView
 import com.example.ui.components.MonoNumber
 import com.example.ui.components.MonthSelectorBar
 import com.example.ui.components.StatusPill
+import com.example.ui.i18n.LocalStrings
 import com.example.ui.theme.DisplaySerifFamily
 import com.example.ui.theme.LedgerTheme
 import com.example.ui.theme.MonoFamily
@@ -115,18 +116,16 @@ fun ReportsScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Column {
+            val strings = LocalStrings.current
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "PDF always available — even for incomplete cycles",
-                    style = MaterialTheme.typography.labelMedium,
+                    text = strings.analyticsSubtitle,
+                    style = MaterialTheme.typography.bodySmall,
                     color = LedgerTheme.colors.mutedText
                 )
                 Text(
-                    text = "Analytics & PDF",
-                    fontFamily = DisplaySerifFamily,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 30.sp,
-                    letterSpacing = (-0.7).sp,
+                    text = strings.analyticsTitle,
+                    style = MaterialTheme.typography.displayMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
             }
@@ -134,9 +133,10 @@ fun ReportsScreen(
 
         if (teachers.isEmpty()) {
             item {
+                val strings = LocalStrings.current
                 EmptyStateView(
-                    title = "No Data to Report Yet",
-                    subtitle = "Add tutors and mark attendance days to generate professionally formatted PDF salary reports."
+                    title = if (strings.language == com.example.domain.AppLanguage.BANGLA) "এখনও কোনো রিপোর্ট ডেটা নেই" else "No Data to Report Yet",
+                    subtitle = if (strings.language == com.example.domain.AppLanguage.BANGLA) "পিডিএফ বেতন রিপোর্ট তৈরি করতে শিক্ষক যোগ করুন ও উপস্থিতি দিন।" else "Add tutors and mark attendance days to generate professionally formatted PDF salary reports."
                 )
             }
             return@LazyColumn

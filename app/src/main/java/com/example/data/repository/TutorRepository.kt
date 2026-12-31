@@ -218,9 +218,13 @@ class TutorRepository(
     }
 
     suspend fun setThemeMode(mode: ThemeMode) = preferencesRepository.setThemeMode(mode)
+    suspend fun setAppLanguage(language: com.example.domain.AppLanguage) = preferencesRepository.setAppLanguage(language)
     suspend fun setCurrencySymbol(symbol: String) = preferencesRepository.setCurrencySymbol(symbol)
     suspend fun setDefaultRequiredDays(days: Int) = preferencesRepository.setDefaultRequiredDays(days)
     suspend fun setRemindersEnabled(enabled: Boolean) = preferencesRepository.setRemindersEnabled(enabled)
+    suspend fun setUpcomingRemindersEnabled(enabled: Boolean) = preferencesRepository.setUpcomingRemindersEnabled(enabled)
+    suspend fun setOverdueRemindersEnabled(enabled: Boolean) = preferencesRepository.setOverdueRemindersEnabled(enabled)
+    suspend fun markNotificationPromptShown() = preferencesRepository.markNotificationPromptShown()
     suspend fun saveUserProfile(profile: UserProfile, markOnboardingComplete: Boolean = false) =
         preferencesRepository.saveUserProfile(profile, markOnboardingComplete)
 }

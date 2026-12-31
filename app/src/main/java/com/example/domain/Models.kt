@@ -273,11 +273,26 @@ data class UserProfile(
             dateOfBirthEpochDay <= LedgerDate.today().epochDay
 }
 
+enum class AppLanguage(val code: String, val nativeLabel: String, val englishLabel: String) {
+    ENGLISH("en", "English", "English"),
+    BANGLA("bn", "বাংলা", "Bangla");
+
+    companion object {
+        fun fromCode(raw: String?): AppLanguage =
+            entries.firstOrNull { it.code.equals(raw, ignoreCase = true) || it.name.equals(raw, ignoreCase = true) }
+                ?: ENGLISH
+    }
+}
+
 data class AppPreferences(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val appLanguage: AppLanguage = AppLanguage.ENGLISH,
     val currencySymbol: String = "৳",
     val defaultRequiredDays: Int = 12,
     val remindersEnabled: Boolean = true,
+    val upcomingRemindersEnabled: Boolean = true,
+    val overdueRemindersEnabled: Boolean = true,
+    val notificationPromptShown: Boolean = false,
     val demoDataSeeded: Boolean = false,
     val onboardingCompleted: Boolean = false,
     val userProfile: UserProfile = UserProfile()

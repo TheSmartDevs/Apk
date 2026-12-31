@@ -14,25 +14,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.CloudUpload
-import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -43,17 +38,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.example.domain.AppLanguage
 import com.example.domain.CurrencyOptions
 import com.example.domain.ThemeMode
+import com.example.ui.components.AppIcons
 import com.example.ui.components.ConfirmActionDialog
 import com.example.ui.components.PremiumIconBadge
-import com.example.ui.theme.DisplaySerifFamily
+import com.example.ui.i18n.LocalStrings
+import com.example.ui.i18n.localizedClassOption
+import com.example.ui.i18n.localizedDigits
+import com.example.ui.i18n.localizedThemeLabel
 import com.example.ui.theme.LedgerTheme
+import com.example.ui.theme.NotoSansBengaliFontFamily
 import com.example.ui.viewmodel.TutorLedgerUiState
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -61,9 +62,13 @@ import com.example.ui.viewmodel.TutorLedgerUiState
 fun SettingsScreen(
     uiState: TutorLedgerUiState,
     onSetTheme: (ThemeMode) -> Unit,
+    onSetLanguage: (AppLanguage) -> Unit,
     onSetCurrency: (String) -> Unit,
     onSetDefaultDays: (Int) -> Unit,
     onSetReminders: (Boolean) -> Unit,
+    onSetUpcomingReminders: (Boolean) -> Unit,
+    onSetOverdueReminders: (Boolean) -> Unit,
+    onSendTestReminder: () -> Boolean,
     onExportJsonBackup: () -> Unit,
     onImportJsonBackup: () -> Unit,
     onExportCsv: () -> Unit,
@@ -73,31 +78,32 @@ fun SettingsScreen(
     onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalStrings.current
+    val lang = strings.language
+    val isBn = lang == AppLanguage.BANGLA
     val prefs = uiState.preferences
     val profile = prefs.userProfile
     var showClearConfirm by remember { mutableStateOf(false) }
     var showReloadConfirm by remember { mutableStateOf(false) }
+    var testNotice by remember { mutableStateOf<String?>(null) }
 
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
             .testTag("settings_screen"),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "Preferences, backup & developer credits",
-                    style = MaterialTheme.typography.labelMedium,
+                    text = if (isBn) "ভাষা, থিম, নোটিফিকেশন ও ব্যাকআপ" else "Preferences, reminders & backup",
+                    style = MaterialTheme.typography.bodySmall,
                     color = LedgerTheme.colors.mutedText
                 )
                 Text(
-                    text = "Settings",
-                    fontFamily = DisplaySerifFamily,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 33.sp,
-                    letterSpacing = (-0.7).sp,
+                    text = strings.settingsTitle,
+                    style = MaterialTheme.typography.displayMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
             }
@@ -116,13 +122,13 @@ fun SettingsScreen(
                     .testTag("settings_profile_card")
             ) {
                 Row(
-                    modifier = Modifier.padding(18.dp),
+                    modifier = Modifier.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     UserProfileAvatar(
                         profile = profile,
-                        size = 58.dp,
+                        size = 56.dp,
                         borderColor = LedgerTheme.colors.goldAccent,
                         borderWidth = 2.dp
                     )
@@ -131,16 +137,16 @@ fun SettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
-                            text = profile.fullName.ifBlank { "Complete Your Profile" },
+                            text = profile.fullName.ifBlank { strings.personalProfile },
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         val meta = listOfNotNull(
-                            profile.academicClass.takeIf { it.isNotBlank() },
-                            profile.birthDateFormatted.takeIf { it.isNotBlank() }
+                            profile.academicClass.takeIf { it.isNotBlank() }?.let { localizedClassOption(it, lang) },
+                            profile.birthDateFormatted.takeIf { it.isNotBlank() }?.localizedDigits(lang)
                         ).joinToString(" • ")
                         Text(
-                            text = meta.ifBlank { "Tap to edit name, photo, class & DOB" },
+                            text = meta.ifBlank { strings.editProfile },
                             style = MaterialTheme.typography.bodySmall,
                             color = LedgerTheme.colors.mutedText
                         )
@@ -150,7 +156,7 @@ fun SettingsScreen(
                         color = LedgerTheme.colors.coralContainer
                     ) {
                         Text(
-                            text = "Edit",
+                            text = strings.edit,
                             style = MaterialTheme.typography.labelLarge,
                             color = LedgerTheme.colors.coralText,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
@@ -160,30 +166,80 @@ fun SettingsScreen(
             }
         }
 
+        // === LANGUAGE SWITCHER (English / বাংলা) ===
+        item {
+            SettingsCard(strings.languageSection) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    AppLanguage.entries.forEach { option ->
+                        val selected = prefs.appLanguage == option
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { onSetLanguage(option) }
+                                .testTag("lang_${option.code}"),
+                            shape = RoundedCornerShape(18.dp),
+                            color = if (selected) LedgerTheme.colors.coral else MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = BorderStroke(
+                                1.dp,
+                                if (selected) LedgerTheme.colors.coral else LedgerTheme.colors.cardBorder
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 13.dp, horizontal = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    imageVector = AppIcons.Globe,
+                                    contentDescription = null,
+                                    tint = if (selected) Color.White else LedgerTheme.colors.coralText,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.size(8.dp))
+                                Text(
+                                    text = option.nativeLabel,
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontFamily = if (option == AppLanguage.BANGLA) NotoSansBengaliFontFamily else MaterialTheme.typography.titleSmall.fontFamily,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // Theme Switcher
         item {
-            SettingsCard("Appearance") {
+            SettingsCard(strings.appearance) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     ThemeOptionTile(
-                        label = "System",
+                        label = localizedThemeLabel(ThemeMode.SYSTEM, lang),
                         icon = Icons.Rounded.BrightnessAuto,
                         selected = prefs.themeMode == ThemeMode.SYSTEM,
                         onClick = { onSetTheme(ThemeMode.SYSTEM) },
                         modifier = Modifier.weight(1f).testTag("theme_system")
                     )
                     ThemeOptionTile(
-                        label = "Light",
-                        icon = Icons.Rounded.LightMode,
+                        label = localizedThemeLabel(ThemeMode.LIGHT, lang),
+                        icon = AppIcons.Sun,
                         selected = prefs.themeMode == ThemeMode.LIGHT,
                         onClick = { onSetTheme(ThemeMode.LIGHT) },
                         modifier = Modifier.weight(1f).testTag("theme_light")
                     )
                     ThemeOptionTile(
-                        label = "Dark",
-                        icon = Icons.Rounded.DarkMode,
+                        label = localizedThemeLabel(ThemeMode.DARK, lang),
+                        icon = AppIcons.Moon,
                         selected = prefs.themeMode == ThemeMode.DARK,
                         onClick = { onSetTheme(ThemeMode.DARK) },
                         modifier = Modifier.weight(1f).testTag("theme_dark")
@@ -192,77 +248,112 @@ fun SettingsScreen(
             }
         }
 
+        // === SMART NOTIFICATIONS ===
+        item {
+            SettingsCard(strings.notificationsTitle) {
+                ToggleRow(
+                    icon = AppIcons.Bell,
+                    title = strings.enableReminders,
+                    subtitle = if (isBn) "দৈনিক স্মার্ট বেতন ও চক্রের সতর্কতা" else "Daily smart payment & cycle alerts",
+                    checked = prefs.remindersEnabled,
+                    onCheckedChange = onSetReminders
+                )
+                if (prefs.remindersEnabled) {
+                    ToggleRow(
+                        icon = AppIcons.Clock,
+                        title = strings.upcomingReminders,
+                        subtitle = strings.upcomingRemindersSub,
+                        checked = prefs.upcomingRemindersEnabled,
+                        onCheckedChange = onSetUpcomingReminders
+                    )
+                    ToggleRow(
+                        icon = AppIcons.Banknote,
+                        title = strings.overdueReminders,
+                        subtitle = strings.overdueRemindersSub,
+                        checked = prefs.overdueRemindersEnabled,
+                        onCheckedChange = onSetOverdueReminders
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            val sent = onSendTestReminder()
+                            testNotice = if (sent) strings.notifTestSent else strings.notifPermissionDenied
+                        },
+                        shape = RoundedCornerShape(999.dp),
+                        border = BorderStroke(1.dp, LedgerTheme.colors.coral.copy(alpha = 0.55f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(AppIcons.Bell, contentDescription = null, modifier = Modifier.size(18.dp), tint = LedgerTheme.colors.coralText)
+                        Spacer(Modifier.size(8.dp))
+                        Text(strings.testReminder, style = MaterialTheme.typography.labelLarge, color = LedgerTheme.colors.coralText)
+                    }
+                    testNotice?.let { msg ->
+                        Text(
+                            text = msg,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LedgerTheme.colors.success
+                        )
+                    }
+                }
+            }
+        }
+
         // Financial Defaults
         item {
-            SettingsCard("Salary Preferences") {
-                Text("Currency Symbol", style = MaterialTheme.typography.labelLarge)
+            SettingsCard(if (isBn) "বেতন পছন্দসমূহ" else "Salary Preferences") {
+                Text(strings.currencySymbol, style = MaterialTheme.typography.titleSmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     CurrencyOptions.forEach { sym ->
                         FilterChip(
                             selected = prefs.currencySymbol == sym,
                             onClick = { onSetCurrency(sym) },
-                            label = { Text(sym.trim()) }
+                            label = {
+                                Text(
+                                    text = sym.trim(),
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = if (sym.trim() == "৳") NotoSansBengaliFontFamily else MaterialTheme.typography.labelLarge.fontFamily
+                                    )
+                                )
+                            }
                         )
                     }
                 }
                 Spacer(Modifier.height(4.dp))
-                Text("Default Teaching Days per Cycle", style = MaterialTheme.typography.labelLarge)
+                Text(strings.defaultCycleDays, style = MaterialTheme.typography.titleSmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(8, 12, 16, 20, 24, 30).forEach { days ->
                         FilterChip(
                             selected = prefs.defaultRequiredDays == days,
                             onClick = { onSetDefaultDays(days) },
-                            label = { Text("$days days") }
+                            label = { Text("${days.toString().localizedDigits(lang)} ${strings.daysLabel}") }
                         )
                     }
-                }
-                Spacer(Modifier.height(4.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
-                        PremiumIconBadge(
-                            icon = Icons.Rounded.NotificationsActive,
-                            tint = LedgerTheme.colors.coralText,
-                            containerStart = LedgerTheme.colors.coralContainer,
-                            size = 40.dp,
-                            cornerRadius = 13.dp,
-                            iconSize = 20.dp
-                        )
-                        Column {
-                            Text("Due & Cycle Reminders", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                            Text("Show approaching completion badges", style = MaterialTheme.typography.bodySmall, color = LedgerTheme.colors.mutedText)
-                        }
-                    }
-                    Switch(
-                        checked = prefs.remindersEnabled,
-                        onCheckedChange = onSetReminders
-                    )
                 }
             }
         }
 
         // Data Backup, Restore & Export
         item {
-            SettingsCard("Backup, Restore & Export") {
+            SettingsCard(strings.dataBackup) {
                 SettingsRowItem(
                     icon = Icons.Rounded.CloudUpload,
-                    title = "Export Full Backup (.json)",
-                    subtitle = "${uiState.teachers.size} tutors · ${uiState.attendanceRecords.size} records · ${uiState.payments.size} payments",
+                    title = strings.exportJson,
+                    subtitle = if (isBn) {
+                        "${uiState.teachers.size.toString().localizedDigits(lang)} শিক্ষক · ${uiState.attendanceRecords.size.toString().localizedDigits(lang)} রেকর্ড · ${uiState.payments.size.toString().localizedDigits(lang)} পেমেন্ট"
+                    } else {
+                        "${uiState.teachers.size} tutors · ${uiState.attendanceRecords.size} records · ${uiState.payments.size} payments"
+                    },
                     onClick = onExportJsonBackup
                 )
                 SettingsRowItem(
                     icon = Icons.Rounded.CloudDownload,
-                    title = "Restore from Backup (.json)",
-                    subtitle = "Safely validate and import saved data",
+                    title = strings.importJson,
+                    subtitle = if (isBn) "সংরক্ষিত ব্যাকআপ নিরাপদে রিস্টোর করুন" else "Safely validate and import saved data",
                     onClick = onImportJsonBackup
                 )
                 SettingsRowItem(
                     icon = Icons.Rounded.Description,
-                    title = "Export Attendance Log (.csv)",
-                    subtitle = "Spreadsheet-compatible history",
+                    title = strings.exportCsv,
+                    subtitle = if (isBn) "স্প্রেডশিট উপযোগী ইতিহাস" else "Spreadsheet-compatible history",
                     onClick = onExportCsv
                 )
             }
@@ -270,17 +361,17 @@ fun SettingsScreen(
 
         // Storage Management
         item {
-            SettingsCard("Data Management") {
+            SettingsCard(if (isBn) "ডেটা ব্যবস্থাপনা" else "Data Management") {
                 SettingsRowItem(
                     icon = Icons.Rounded.RestartAlt,
-                    title = "Load 4 Sample Tutors",
-                    subtitle = "Demonstrates cross-month 10/12 & 30-day cycles",
+                    title = strings.loadSampleData,
+                    subtitle = if (isBn) "১০/১২ ও ৩০ দিনের চক্রের ৪ জন নমুনা শিক্ষক" else "Demonstrates cross-month 10/12 & 30-day cycles",
                     onClick = { showReloadConfirm = true }
                 )
                 SettingsRowItem(
                     icon = Icons.Rounded.DeleteForever,
-                    title = "Clear All Data",
-                    subtitle = "Permanently remove all tutors, attendance & payments",
+                    title = strings.clearAllData,
+                    subtitle = if (isBn) "সব শিক্ষক, উপস্থিতি ও পেমেন্ট মুছে ফেলুন" else "Permanently remove all tutors, attendance & payments",
                     isDestructive = true,
                     onClick = { showClearConfirm = true }
                 )
@@ -290,16 +381,16 @@ fun SettingsScreen(
         // About / Credits Card
         item {
             Surface(
-                shape = RoundedCornerShape(28.dp),
+                shape = RoundedCornerShape(24.dp),
                 color = LedgerTheme.colors.successContainer,
-                border = BorderStroke(1.dp, LedgerTheme.colors.success.copy(alpha = 0.32f)),
+                border = BorderStroke(1.dp, LedgerTheme.colors.success.copy(alpha = 0.36f)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onOpenAbout)
                     .testTag("open_about_credits")
             ) {
                 Row(
-                    modifier = Modifier.padding(18.dp),
+                    modifier = Modifier.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
@@ -314,18 +405,18 @@ fun SettingsScreen(
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "About & Developer Credits",
+                            text = strings.aboutDeveloper,
                             style = MaterialTheme.typography.titleMedium,
                             color = LedgerTheme.colors.onSuccessContainer
                         )
                         Text(
                             text = "Abir Arafat Chawdhury 🇧🇩",
                             style = MaterialTheme.typography.bodySmall,
-                            color = LedgerTheme.colors.onSuccessContainer.copy(alpha = 0.8f)
+                            color = LedgerTheme.colors.onSuccessContainer.copy(alpha = 0.85f)
                         )
                     }
                     Icon(
-                        Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        AppIcons.ChevronRight,
                         contentDescription = null,
                         tint = LedgerTheme.colors.onSuccessContainer
                     )
@@ -336,9 +427,9 @@ fun SettingsScreen(
 
     if (showClearConfirm) {
         ConfirmActionDialog(
-            title = "Clear All App Data?",
-            message = "This permanently deletes every tutor, attendance record, payment, and snapshot from this device. Export a JSON backup first if you want to keep a copy.",
-            confirmLabel = "Clear Everything",
+            title = strings.clearDataTitle,
+            message = strings.clearDataBody,
+            confirmLabel = strings.delete,
             onConfirm = onClearAllData,
             onDismiss = { showClearConfirm = false }
         )
@@ -346,9 +437,13 @@ fun SettingsScreen(
 
     if (showReloadConfirm) {
         ConfirmActionDialog(
-            title = "Load 4 Sample Tutors?",
-            message = "This replaces current records with 4 realistic sample tutors demonstrating cross-month accumulation, an incomplete 10/12 cycle, a fixed 30-day cycle, and partial/advance payments.",
-            confirmLabel = "Load Sample Data",
+            title = strings.loadSampleData,
+            message = if (isBn) {
+                "বর্তমান রেকর্ডগুলো প্রতিস্থাপন করে ৪ জন নমুনা শিক্ষক লোড করা হবে।"
+            } else {
+                "This replaces current records with 4 realistic sample tutors demonstrating cross-month accumulation and payments."
+            },
+            confirmLabel = strings.confirm,
             isDestructive = false,
             onConfirm = onLoadSampleData,
             onDismiss = { showReloadConfirm = false }
@@ -357,18 +452,58 @@ fun SettingsScreen(
 }
 
 @Composable
+private fun ToggleRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.weight(1f)
+        ) {
+            PremiumIconBadge(
+                icon = icon,
+                tint = LedgerTheme.colors.coralText,
+                containerStart = LedgerTheme.colors.coralContainer,
+                size = 40.dp,
+                cornerRadius = 12.dp,
+                iconSize = 19.dp
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(text = title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                Text(text = subtitle, style = MaterialTheme.typography.bodySmall, color = LedgerTheme.colors.mutedText)
+            }
+        }
+        Spacer(Modifier.size(8.dp))
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+@Composable
 private fun SettingsCard(title: String, content: @Composable () -> Unit) {
     Surface(
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, LedgerTheme.colors.hairline),
+        border = BorderStroke(1.dp, LedgerTheme.colors.cardBorder),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
+            modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
             content()
         }
     }
@@ -384,9 +519,9 @@ private fun ThemeOptionTile(
 ) {
     Surface(
         modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(18.dp),
         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary else LedgerTheme.colors.hairline)
+        border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary else LedgerTheme.colors.cardBorder)
     ) {
         Column(
             modifier = Modifier.padding(vertical = 12.dp),
@@ -420,7 +555,7 @@ private fun SettingsRowItem(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(vertical = 8.dp),
+            .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -428,15 +563,14 @@ private fun SettingsRowItem(
             icon = icon,
             tint = if (isDestructive) MaterialTheme.colorScheme.error else LedgerTheme.colors.coralText,
             containerStart = if (isDestructive) MaterialTheme.colorScheme.errorContainer else LedgerTheme.colors.coralContainer,
-            size = 42.dp,
-            cornerRadius = 14.dp,
-            iconSize = 20.dp
+            size = 40.dp,
+            cornerRadius = 12.dp,
+            iconSize = 19.dp
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
                 color = if (isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
             )
             Text(
@@ -446,9 +580,10 @@ private fun SettingsRowItem(
             )
         }
         Icon(
-            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            AppIcons.ChevronRight,
             contentDescription = null,
-            tint = LedgerTheme.colors.mutedText
+            tint = LedgerTheme.colors.mutedText,
+            modifier = Modifier.size(20.dp)
         )
     }
 }

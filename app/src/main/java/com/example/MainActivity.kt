@@ -1,6 +1,8 @@
 package com.example
 
+import android.Manifest
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -21,24 +23,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Assessment
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Dashboard
-import androidx.compose.material.icons.outlined.Group
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.rounded.Assessment
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Dashboard
-import androidx.compose.material.icons.rounded.Group
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.OutlinedButton
@@ -58,10 +49,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
@@ -83,10 +75,14 @@ import com.example.domain.ReportScope
 import com.example.domain.ReportType
 import com.example.domain.Teacher
 import com.example.domain.ThemeMode
+import com.example.notifications.PaymentReminderManager
+import com.example.ui.components.AppIcons
 import com.example.ui.components.AttendanceEntrySheet
 import com.example.ui.components.DockNavItem
 import com.example.ui.components.PaymentEntrySheet
 import com.example.ui.components.ReferenceBottomDock
+import com.example.ui.i18n.LocalStrings
+import com.example.ui.i18n.localizedDigits
 import com.example.ui.screens.AboutCreditsScreen
 import com.example.ui.screens.AttendanceScreen
 import com.example.ui.screens.DashboardScreen
@@ -98,9 +94,11 @@ import com.example.ui.screens.SplashScreen
 import com.example.ui.screens.TeacherDetailScreen
 import com.example.ui.screens.TeacherFormScreen
 import com.example.ui.screens.TeachersScreen
+import com.example.ui.theme.LedgerTheme
 import com.example.ui.theme.TutorLedgerTheme
 import com.example.ui.viewmodel.TutorLedgerViewModel
 import com.example.ui.viewmodel.UiEvent
+import kotlinx.coroutines.flow.MutableStateFlow
 import java.io.File
 
 private const val ROUTE_DASHBOARD = "dashboard"
@@ -113,27 +111,18 @@ private const val ROUTE_TEACHER_FORM = "teacher_form/{teacherId}"
 private const val ROUTE_ABOUT = "about"
 private const val ROUTE_PROFILE = "profile_edit"
 
-private data class BottomNavDest(
+private val TopRouteSet = setOf(
+    ROUTE_DASHBOARD,
+    ROUTE_TEACHERS,
+    ROUTE_ATTENDANCE,
+    ROUTE_REPORTS,
+    ROUTE_SETTINGS
+)
+
+private data class RailNavDest(
     val route: String,
     val label: String,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector
-)
-
-private val TopDestinations = listOf(
-    BottomNavDest(ROUTE_DASHBOARD, "Home", Icons.Rounded.Dashboard, Icons.Outlined.Dashboard),
-    BottomNavDest(ROUTE_TEACHERS, "Tutors", Icons.Rounded.Group, Icons.Outlined.Group),
-    BottomNavDest(ROUTE_ATTENDANCE, "Calendar", Icons.Rounded.CalendarMonth, Icons.Outlined.CalendarMonth),
-    BottomNavDest(ROUTE_REPORTS, "Analytics", Icons.Rounded.Assessment, Icons.Outlined.Assessment),
-    BottomNavDest(ROUTE_SETTINGS, "Settings", Icons.Rounded.Settings, Icons.Outlined.Settings)
-)
-
-private val DockDestinations = listOf(
-    DockNavItem(ROUTE_DASHBOARD, "Home", R.drawable.ic_nav_home),
-    DockNavItem(ROUTE_TEACHERS, "Tutors", R.drawable.ic_nav_tutors),
-    DockNavItem(ROUTE_ATTENDANCE, "Calendar", R.drawable.ic_nav_track, isCenterPrimary = true),
-    DockNavItem(ROUTE_REPORTS, "Analytics", R.drawable.ic_nav_reports),
-    DockNavItem(ROUTE_SETTINGS, "Settings", R.drawable.ic_nav_settings)
+    val icon: ImageVector
 )
 
 private data class ActiveAttendanceSheet(
@@ -148,13 +137,19 @@ private data class ActivePaymentSheet(
 )
 
 class MainActivity : ComponentActivity() {
+    private val pendingDeepLinkRoute = MutableStateFlow<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        pendingDeepLinkRoute.value = intent?.getStringExtra(PaymentReminderManager.EXTRA_OPEN_ROUTE)
+        PaymentReminderManager.ensureChannels(this)
+
         setContent {
             val viewModel: TutorLedgerViewModel = viewModel()
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             val hasShownSplash by viewModel.hasShownSplash.collectAsStateWithLifecycle()
+            val deepLinkRoute by pendingDeepLinkRoute.collectAsStateWithLifecycle()
             val isDark = when (uiState.preferences.themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
@@ -168,7 +163,10 @@ class MainActivity : ComponentActivity() {
                 controller.isAppearanceLightNavigationBars = useLightBars
             }
 
-            TutorLedgerTheme(themeMode = uiState.preferences.themeMode) {
+            TutorLedgerTheme(
+                themeMode = uiState.preferences.themeMode,
+                appLanguage = uiState.preferences.appLanguage
+            ) {
                 val appPhase = when {
                     !hasShownSplash || uiState.isLoading -> 0
                     !uiState.preferences.onboardingCompleted -> 1
@@ -197,6 +195,8 @@ class MainActivity : ComponentActivity() {
                         }
                         1 -> {
                             OnboardingScreen(
+                                currentLanguage = uiState.preferences.appLanguage,
+                                onSelectLanguage = viewModel::setAppLanguage,
                                 onPickPhoto = { uri, cb -> viewModel.copyAvatarImageFromUri(uri, cb) },
                                 onCompleteRegistration = { profile -> viewModel.completeOnboarding(profile) }
                             )
@@ -206,7 +206,11 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier.fillMaxSize(),
                                 color = MaterialTheme.colorScheme.background
                             ) {
-                                TutorLedgerApp(viewModel = viewModel)
+                                TutorLedgerApp(
+                                    viewModel = viewModel,
+                                    deepLinkRoute = deepLinkRoute,
+                                    onConsumeDeepLink = { pendingDeepLinkRoute.value = null }
+                                )
                             }
                         }
                     }
@@ -214,24 +218,104 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val route = intent.getStringExtra(PaymentReminderManager.EXTRA_OPEN_ROUTE)
+        if (!route.isNullOrBlank()) {
+            pendingDeepLinkRoute.value = route
+        }
+    }
 }
 
 @Composable
-private fun TutorLedgerApp(viewModel: TutorLedgerViewModel) {
+private fun TutorLedgerApp(
+    viewModel: TutorLedgerViewModel,
+    deepLinkRoute: String?,
+    onConsumeDeepLink: () -> Unit
+) {
     val context = LocalContext.current
+    val strings = LocalStrings.current
     val navController = rememberNavController()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
-    val showChrome = currentRoute in TopDestinations.map { it.route }
+    val showChrome = currentRoute in TopRouteSet
 
     var attendanceSheet by remember { mutableStateOf<ActiveAttendanceSheet?>(null) }
     var paymentSheet by remember { mutableStateOf<ActivePaymentSheet?>(null) }
     var pendingPdfToSave by remember { mutableStateOf<File?>(null) }
     var pendingBackupToRestore by remember { mutableStateOf<FullBackupPayload?>(null) }
     var preselectedReportTeacherId by remember { mutableStateOf<Long?>(null) }
+    var showNotifExplainDialog by remember { mutableStateOf(false) }
+
+    val railDestinations = remember(strings) {
+        listOf(
+            RailNavDest(ROUTE_DASHBOARD, strings.navHome, AppIcons.Home),
+            RailNavDest(ROUTE_TEACHERS, strings.navTutors, AppIcons.Tutors),
+            RailNavDest(ROUTE_ATTENDANCE, strings.navCalendar, AppIcons.Calendar),
+            RailNavDest(ROUTE_REPORTS, strings.navAnalytics, AppIcons.Analytics),
+            RailNavDest(ROUTE_SETTINGS, strings.navSettings, AppIcons.Settings)
+        )
+    }
+
+    val dockDestinations = remember(strings) {
+        listOf(
+            DockNavItem(ROUTE_DASHBOARD, strings.navHome, iconVector = AppIcons.Home),
+            DockNavItem(ROUTE_TEACHERS, strings.navTutors, iconVector = AppIcons.Tutors),
+            DockNavItem(ROUTE_ATTENDANCE, strings.navCalendar, iconVector = AppIcons.Calendar, isCenterPrimary = true),
+            DockNavItem(ROUTE_REPORTS, strings.navAnalytics, iconVector = AppIcons.Analytics),
+            DockNavItem(ROUTE_SETTINGS, strings.navSettings, iconVector = AppIcons.Settings)
+        )
+    }
+
+    // Android 13+ POST_NOTIFICATIONS runtime permission launcher
+    val notifPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            viewModel.setRemindersEnabled(true)
+            PaymentReminderManager.scheduleDailyReminderCheck(context)
+            viewModel.triggerImmediateReminderCheck()
+        } else {
+            viewModel.setRemindersEnabled(false)
+        }
+    }
+
+    // Show first-time explanation dialog ONCE after onboarding (never nag repeatedly)
+    LaunchedEffect(uiState.preferences.onboardingCompleted, uiState.preferences.notificationPromptShown) {
+        if (uiState.preferences.onboardingCompleted && !uiState.preferences.notificationPromptShown) {
+            if (PaymentReminderManager.hasNotificationPermission(context)) {
+                viewModel.markNotificationPromptShown()
+                if (uiState.preferences.remindersEnabled) {
+                    PaymentReminderManager.scheduleDailyReminderCheck(context)
+                }
+            } else {
+                showNotifExplainDialog = true
+            }
+        }
+    }
+
+    // Schedule/check daily reminder once data finishes loading when reminders are active
+    LaunchedEffect(uiState.preferences.remindersEnabled, uiState.teachers.size) {
+        if (uiState.preferences.remindersEnabled && PaymentReminderManager.hasNotificationPermission(context)) {
+            PaymentReminderManager.scheduleDailyReminderCheck(context)
+            if (uiState.teachers.isNotEmpty()) {
+                viewModel.triggerImmediateReminderCheck()
+            }
+        }
+    }
+
+    // Handle deep link route from notification tap
+    LaunchedEffect(deepLinkRoute) {
+        if (!deepLinkRoute.isNullOrBlank()) {
+            runCatching { navController.navigate(deepLinkRoute) }
+            onConsumeDeepLink()
+        }
+    }
 
     // Zero-permission SAF launchers
     val savePdfLauncher = rememberLauncherForActivityResult(
@@ -286,7 +370,7 @@ private fun TutorLedgerApp(viewModel: TutorLedgerViewModel) {
                             putExtra(Intent.EXTRA_SUBJECT, "Tutor Pay Salary Report")
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
-                        context.startActivity(Intent.createChooser(shareIntent, "Share PDF Report"))
+                        context.startActivity(Intent.createChooser(shareIntent, strings.sharePdf))
                     }.onFailure {
                         snackbarHostState.showSnackbar("Unable to share PDF: ${it.message}")
                     }
@@ -306,6 +390,17 @@ private fun TutorLedgerApp(viewModel: TutorLedgerViewModel) {
             }
             launchSingleTop = true
             restoreState = true
+        }
+    }
+
+    fun requestOrEnableNotifications() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !PaymentReminderManager.hasNotificationPermission(context)
+        ) {
+            notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            viewModel.setRemindersEnabled(true)
+            PaymentReminderManager.scheduleDailyReminderCheck(context)
         }
     }
 
@@ -329,7 +424,7 @@ private fun TutorLedgerApp(viewModel: TutorLedgerViewModel) {
             bottomBar = {
                 if (showChrome && !useRail) {
                     ReferenceBottomDock(
-                        items = DockDestinations,
+                        items = dockDestinations,
                         currentRoute = currentRoute,
                         onSelect = { navigateTop(it) }
                     )
@@ -346,18 +441,27 @@ private fun TutorLedgerApp(viewModel: TutorLedgerViewModel) {
                         containerColor = MaterialTheme.colorScheme.surface,
                         modifier = Modifier.statusBarsPadding()
                     ) {
-                        TopDestinations.forEach { dest ->
+                        railDestinations.forEach { dest ->
                             val selected = currentRoute == dest.route
                             NavigationRailItem(
                                 selected = selected,
                                 onClick = { navigateTop(dest.route) },
                                 icon = {
                                     Icon(
-                                        imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                        contentDescription = dest.label
+                                        imageVector = dest.icon,
+                                        contentDescription = dest.label,
+                                        modifier = Modifier.size(22.dp)
                                     )
                                 },
-                                label = { Text(dest.label, maxLines = 1) }
+                                label = {
+                                    Text(
+                                        text = dest.label,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold
+                                        ),
+                                        maxLines = 1
+                                    )
+                                }
                             )
                         }
                     }
@@ -393,6 +497,7 @@ private fun TutorLedgerApp(viewModel: TutorLedgerViewModel) {
                                 onSeeAllTeachers = { navigateTop(ROUTE_TEACHERS) },
                                 onOpenAnalytics = { navigateTop(ROUTE_REPORTS) },
                                 onOpenProfile = { navController.navigate(ROUTE_PROFILE) },
+                                onOpenNotifications = { navigateTop(ROUTE_SETTINGS) },
                                 onToggleTheme = {
                                     val next = when (uiState.preferences.themeMode) {
                                         ThemeMode.DARK -> ThemeMode.LIGHT
@@ -447,9 +552,23 @@ private fun TutorLedgerApp(viewModel: TutorLedgerViewModel) {
                             SettingsScreen(
                                 uiState = uiState,
                                 onSetTheme = viewModel::setThemeMode,
+                                onSetLanguage = viewModel::setAppLanguage,
                                 onSetCurrency = viewModel::setCurrencySymbol,
                                 onSetDefaultDays = viewModel::setDefaultRequiredDays,
-                                onSetReminders = viewModel::setRemindersEnabled,
+                                onSetReminders = { enabled ->
+                                    if (enabled) requestOrEnableNotifications()
+                                    else viewModel.setRemindersEnabled(false)
+                                },
+                                onSetUpcomingReminders = viewModel::setUpcomingRemindersEnabled,
+                                onSetOverdueReminders = viewModel::setOverdueRemindersEnabled,
+                                onSendTestReminder = {
+                                    if (!PaymentReminderManager.hasNotificationPermission(context)) {
+                                        requestOrEnableNotifications()
+                                        false
+                                    } else {
+                                        viewModel.sendTestReminder()
+                                    }
+                                },
                                 onExportJsonBackup = {
                                     exportJsonLauncher.launch("tutor_pay_backup_${LedgerDate.today().numericLabel()}.json")
                                 },
@@ -572,6 +691,62 @@ private fun TutorLedgerApp(viewModel: TutorLedgerViewModel) {
         }
     }
 
+    // One-Time Friendly Smart Notification Explanation Dialog
+    if (showNotifExplainDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showNotifExplainDialog = false
+                viewModel.markNotificationPromptShown()
+            },
+            icon = {
+                Icon(
+                    imageVector = AppIcons.Bell,
+                    contentDescription = null,
+                    tint = LedgerTheme.colors.coralText,
+                    modifier = Modifier.size(28.dp)
+                )
+            },
+            title = {
+                Text(
+                    text = strings.notifDialogTitle,
+                    style = MaterialTheme.typography.headlineSmall
+                )
+            },
+            text = {
+                Text(
+                    text = strings.notifDialogBody,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showNotifExplainDialog = false
+                        viewModel.markNotificationPromptShown()
+                        requestOrEnableNotifications()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = LedgerTheme.colors.coral,
+                        contentColor = Color.White
+                    )
+                ) {
+                    Text(strings.enableNotifications, style = MaterialTheme.typography.labelLarge)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showNotifExplainDialog = false
+                        viewModel.markNotificationPromptShown()
+                        viewModel.setRemindersEnabled(false)
+                    }
+                ) {
+                    Text(strings.maybeLater, style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        )
+    }
+
     // Global Attendance Bottom Sheet
     attendanceSheet?.let { sheet ->
         AttendanceEntrySheet(
@@ -600,12 +775,21 @@ private fun TutorLedgerApp(viewModel: TutorLedgerViewModel) {
 
     // Backup Restore Preview & Confirmation Dialog
     pendingBackupToRestore?.let { payload ->
+        val lang = strings.language
         AlertDialog(
             onDismissRequest = { pendingBackupToRestore = null },
-            title = { Text("Restore Backup?") },
+            title = { Text(strings.restoreBackupTitle, style = MaterialTheme.typography.headlineSmall) },
             text = {
+                val tc = payload.teachers.size.toString().localizedDigits(lang)
+                val ac = payload.attendanceRecords.size.toString().localizedDigits(lang)
+                val pc = payload.paymentTransactions.size.toString().localizedDigits(lang)
                 Text(
-                    "Found ${payload.teachers.size} tutor(s), ${payload.attendanceRecords.size} attendance record(s), and ${payload.paymentTransactions.size} payment transaction(s). Choose whether to replace existing data or merge."
+                    text = if (lang == com.example.domain.AppLanguage.BANGLA) {
+                        "$tc জন শিক্ষক, $ac টি উপস্থিতি এবং $pc টি পেমেন্ট পাওয়া গেছে। সব প্রতিস্থাপন করবেন নাকি একত্রিত করবেন?"
+                    } else {
+                        "Found $tc tutor(s), $ac attendance record(s), and $pc payment transaction(s). Choose whether to replace existing data or merge."
+                    },
+                    style = MaterialTheme.typography.bodyMedium
                 )
             },
             confirmButton = {
@@ -615,13 +799,13 @@ private fun TutorLedgerApp(viewModel: TutorLedgerViewModel) {
                         pendingBackupToRestore = null
                     }
                 ) {
-                    Text("Replace All")
+                    Text(strings.replaceAll, style = MaterialTheme.typography.labelLarge)
                 }
             },
             dismissButton = {
                 Row {
                     TextButton(onClick = { pendingBackupToRestore = null }) {
-                        Text("Cancel")
+                        Text(strings.cancel, style = MaterialTheme.typography.labelLarge)
                     }
                     OutlinedButton(
                         onClick = {
@@ -629,7 +813,7 @@ private fun TutorLedgerApp(viewModel: TutorLedgerViewModel) {
                             pendingBackupToRestore = null
                         }
                     ) {
-                        Text("Merge")
+                        Text(strings.merge, style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }

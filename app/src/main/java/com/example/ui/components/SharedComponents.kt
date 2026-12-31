@@ -71,8 +71,14 @@ import com.example.domain.MonthlyActivityPoint
 import com.example.domain.SalaryCalculator
 import com.example.domain.Teacher
 import com.example.domain.TeacherFinancialSummary
+import com.example.ui.i18n.LocalStrings
+import com.example.ui.i18n.currencyAnnotated
+import com.example.ui.i18n.localizedDigits
+import com.example.ui.i18n.localizedMonthName
+import com.example.ui.theme.JakartaFontFamily
 import com.example.ui.theme.LedgerTheme
 import com.example.ui.theme.MonoFamily
+import com.example.ui.theme.NotoSansBengaliFontFamily
 import java.io.File
 
 fun parseColorHex(hex: String, fallback: Color = Color(0xFF0E5A4C)): Color =
@@ -244,19 +250,23 @@ fun MonoNumber(
     text: String,
     color: Color = MaterialTheme.colorScheme.onSurface,
     fontSize: TextUnit = 16.sp,
-    fontWeight: FontWeight = FontWeight.Bold,
+    fontWeight: FontWeight = FontWeight.ExtraBold,
     modifier: Modifier = Modifier
 ) {
+    val language = LocalStrings.current.language
+    val family = if (language == com.example.domain.AppLanguage.BANGLA) NotoSansBengaliFontFamily else JakartaFontFamily
     Text(
-        text = text,
+        text = currencyAnnotated(text, fontWeight),
         color = color,
-        fontFamily = MonoFamily,
-        fontSize = fontSize,
-        fontWeight = fontWeight,
-        letterSpacing = (-0.3).sp,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+        style = MaterialTheme.typography.titleMedium.copy(
+            fontFamily = family,
+            fontSize = fontSize,
+            fontWeight = fontWeight,
+            letterSpacing = if (language == com.example.domain.AppLanguage.BANGLA) 0.sp else (-0.4).sp,
+            fontFeatureSettings = "tnum"
+        ),
         modifier = modifier
     )
 }
@@ -438,8 +448,9 @@ fun MonthSelectorBar(
                     contentDescription = "Previous month"
                 )
             }
+            val strings = LocalStrings.current
             Text(
-                text = "${LedgerDate.monthFullName(month)} $year",
+                text = "${localizedMonthName(month, strings.language)} ${year.toString().localizedDigits(strings.language)}",
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface
             )

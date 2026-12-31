@@ -74,6 +74,7 @@ import com.example.domain.Teacher
 import com.example.domain.TeacherFilterOption
 import com.example.domain.TeacherFinancialSummary
 import com.example.domain.TeacherSortOption
+import com.example.ui.components.AppIcons
 import com.example.ui.components.CycleProgressRing
 import com.example.ui.components.EmptyStateView
 import com.example.ui.components.MonoNumber
@@ -81,6 +82,8 @@ import com.example.ui.components.PillSegmentMeter
 import com.example.ui.components.SquircleTopButton
 import com.example.ui.components.StatusPill
 import com.example.ui.components.TeacherAvatar
+import com.example.ui.i18n.LocalStrings
+import com.example.ui.i18n.localizedFilterLabel
 import com.example.ui.theme.LedgerTheme
 import com.example.ui.theme.OutfitFontFamily
 import com.example.ui.viewmodel.TutorLedgerUiState
@@ -132,14 +135,15 @@ fun TeachersScreen(
         }
     }
 
+    val strings = LocalStrings.current
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = onAddTeacher,
-                icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-                text = { Text("Add Tutor", fontWeight = FontWeight.Bold) },
+                icon = { Icon(AppIcons.Plus, contentDescription = null) },
+                text = { Text(strings.addTutor, style = MaterialTheme.typography.labelLarge) },
                 containerColor = LedgerTheme.colors.coral,
                 contentColor = LedgerTheme.colors.onCoral,
                 shape = RoundedCornerShape(999.dp),

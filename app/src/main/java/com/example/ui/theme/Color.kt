@@ -44,9 +44,9 @@ val LightSurface = Color(0xFFFFFFFF)         // Level 1 Pure White Cards & Light
 val LightSurfaceLow = Color(0xFFF0F2F8)      // Subtle Nested Surface
 val LightSurfaceMid = Color(0xFFE6EAF2)      // Level 2 Pills / Recessed Inputs
 val LightSurfaceHigh = Color(0xFFD8DFEC)     // Level 3 Progress Tracks
-val LightInk = Color(0xFF101827)             // Primary Navy Ink
-val LightMuted = Color(0xFF475569)           // High-legibility Slate Secondary
-val LightBorder = Color(0xFFD3DAE6)          // Crisp 1dp visible outline separating shapes/fills
+val LightInk = Color(0xFF0F172A)             // Deep authoritative Navy Ink
+val LightMuted = Color(0xFF334155)           // Crisp Slate Secondary (WCAG AA+ on white)
+val LightBorder = Color(0xFFD0D8E6)          // Crisp 1dp visible outline separating shapes/fills
 val LightOutlineStrong = Color(0xFF94A3B8)
 
 val LightError = Color(0xFFDC2626)
@@ -55,14 +55,14 @@ val LightOnErrorContainer = Color(0xFF7F1D1D)
 
 // Dark Mode — Layered Deep Midnight Navy
 val DarkBg = DeepMidnightBg                  // #0B0F19 Level 0 Deep Background
-val DarkSurface = Color(0xFF121A2B)          // Level 1 Cards (distinctly elevated from #0B0F19)
-val DarkSurfaceLow = Color(0xFF0E1424)       // Level 1 Recessed
-val DarkSurfaceMid = Color(0xFF19243B)       // Level 2 Chips / Inputs / Secondary Buttons
-val DarkSurfaceHigh = Color(0xFF23304C)      // Level 3 Progress Tracks / Elevated Controls
+val DarkSurface = Color(0xFF121B2E)          // Level 1 Cards (distinctly elevated from #0B0F19)
+val DarkSurfaceLow = Color(0xFF0E1526)       // Level 1 Recessed
+val DarkSurfaceMid = Color(0xFF1A2540)       // Level 2 Chips / Inputs / Secondary Buttons
+val DarkSurfaceHigh = Color(0xFF253454)      // Level 3 Progress Tracks / Elevated Controls
 val DarkInk = Color(0xFFF8FAFC)              // Crisp White Typography
-val DarkMuted = Color(0xFF9FB0CC)            // Readable Cool Slate Secondary
-val DarkBorder = Color(0x2693B4E8)           // Luminous subtle midnight rim border
-val DarkOutlineStrong = Color(0xFF3A4D73)
+val DarkMuted = Color(0xFFBCC9DE)            // High-legibility Cool Slate Secondary
+val DarkBorder = Color(0x2E9AB8EB)           // Luminous subtle midnight rim border
+val DarkOutlineStrong = Color(0xFF3E547F)
 
 val DarkCoralContainer = Color(0xFF3B1B15)
 val DarkOnCoralContainer = Color(0xFFFFD0C4)

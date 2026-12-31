@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.domain.AppLanguage
 import com.example.domain.AppPreferences
 import com.example.domain.ThemeMode
 import com.example.domain.UserProfile
@@ -21,9 +22,13 @@ class UserPreferencesRepository(private val context: Context) {
 
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val APP_LANGUAGE = stringPreferencesKey("app_language")
         val CURRENCY_SYMBOL = stringPreferencesKey("currency_symbol")
         val DEFAULT_REQUIRED_DAYS = intPreferencesKey("default_required_days")
         val REMINDERS_ENABLED = booleanPreferencesKey("reminders_enabled")
+        val UPCOMING_REMINDERS_ENABLED = booleanPreferencesKey("upcoming_reminders_enabled")
+        val OVERDUE_REMINDERS_ENABLED = booleanPreferencesKey("overdue_reminders_enabled")
+        val NOTIFICATION_PROMPT_SHOWN = booleanPreferencesKey("notification_prompt_shown")
         val DEMO_DATA_SEEDED = booleanPreferencesKey("demo_data_seeded")
 
         // First-time onboarding & persistent personal profile
@@ -43,9 +48,13 @@ class UserPreferencesRepository(private val context: Context) {
         )
         AppPreferences(
             themeMode = ThemeMode.fromName(prefs[Keys.THEME_MODE] ?: ThemeMode.SYSTEM.name),
+            appLanguage = AppLanguage.fromCode(prefs[Keys.APP_LANGUAGE] ?: AppLanguage.ENGLISH.code),
             currencySymbol = prefs[Keys.CURRENCY_SYMBOL] ?: "৳",
             defaultRequiredDays = prefs[Keys.DEFAULT_REQUIRED_DAYS] ?: 12,
             remindersEnabled = prefs[Keys.REMINDERS_ENABLED] ?: true,
+            upcomingRemindersEnabled = prefs[Keys.UPCOMING_REMINDERS_ENABLED] ?: true,
+            overdueRemindersEnabled = prefs[Keys.OVERDUE_REMINDERS_ENABLED] ?: true,
+            notificationPromptShown = prefs[Keys.NOTIFICATION_PROMPT_SHOWN] ?: false,
             demoDataSeeded = prefs[Keys.DEMO_DATA_SEEDED] ?: false,
             onboardingCompleted = (prefs[Keys.ONBOARDING_COMPLETED] ?: false) && profile.isComplete,
             userProfile = profile
@@ -54,6 +63,10 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setThemeMode(mode: ThemeMode) {
         context.tutorPrefsDataStore.edit { it[Keys.THEME_MODE] = mode.name }
+    }
+
+    suspend fun setAppLanguage(language: AppLanguage) {
+        context.tutorPrefsDataStore.edit { it[Keys.APP_LANGUAGE] = language.code }
     }
 
     suspend fun setCurrencySymbol(symbol: String) {
@@ -66,6 +79,18 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setRemindersEnabled(enabled: Boolean) {
         context.tutorPrefsDataStore.edit { it[Keys.REMINDERS_ENABLED] = enabled }
+    }
+
+    suspend fun setUpcomingRemindersEnabled(enabled: Boolean) {
+        context.tutorPrefsDataStore.edit { it[Keys.UPCOMING_REMINDERS_ENABLED] = enabled }
+    }
+
+    suspend fun setOverdueRemindersEnabled(enabled: Boolean) {
+        context.tutorPrefsDataStore.edit { it[Keys.OVERDUE_REMINDERS_ENABLED] = enabled }
+    }
+
+    suspend fun markNotificationPromptShown() {
+        context.tutorPrefsDataStore.edit { it[Keys.NOTIFICATION_PROMPT_SHOWN] = true }
     }
 
     suspend fun markDemoSeeded() {

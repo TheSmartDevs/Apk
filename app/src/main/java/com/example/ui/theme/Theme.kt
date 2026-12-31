@@ -13,7 +13,10 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.example.domain.AppLanguage
 import com.example.domain.ThemeMode
+import com.example.ui.i18n.LocalStrings
+import com.example.ui.i18n.stringsFor
 
 @Immutable
 data class LedgerExtendedColors(
@@ -205,6 +208,7 @@ val TutorLedgerShapes = Shapes(
 @Composable
 fun TutorLedgerTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
+    appLanguage: AppLanguage = AppLanguage.ENGLISH,
     content: @Composable () -> Unit
 ) {
     val isDark = when (themeMode) {
@@ -215,11 +219,16 @@ fun TutorLedgerTheme(
 
     val colorScheme = if (isDark) DarkColorScheme else LightColorScheme
     val extendedColors = if (isDark) DarkExtendedColors else LightExtendedColors
+    val strings = stringsFor(appLanguage)
+    val typography = typographyFor(appLanguage)
 
-    CompositionLocalProvider(LocalLedgerColors provides extendedColors) {
+    CompositionLocalProvider(
+        LocalLedgerColors provides extendedColors,
+        LocalStrings provides strings
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = TutorLedgerTypography,
+            typography = typography,
             shapes = TutorLedgerShapes,
             content = content
         )
