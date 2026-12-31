@@ -25,3 +25,4 @@ dependencyResolutionManagement {
 rootProject.name = "Tutor Pay"
 
 include(":app")
+include(":tutionpay")

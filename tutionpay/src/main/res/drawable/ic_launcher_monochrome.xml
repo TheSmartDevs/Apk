@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Graduation cap -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,28 L34,36 L54,44 L74,36 Z M41,40.2 L41,46.5 C41,49.5 46.8,52 54,52 C61.2,52 67,49.5 67,46.5 L67,40.2 L54,45.5 Z M72,37.8 L72,46.5 L74.5,46.5 L74.5,36.8 Z" />
+    <!-- Open book base -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M52.5,56.5 C47.5,54.2 40.5,53.8 34,55.5 L34,60 C40.5,58.3 47.5,58.7 52.5,61 Z M55.5,56.5 L55.5,61 C60.5,58.7 67.5,58.3 74,60 L74,55.5 C67.5,53.8 60.5,54.2 55.5,56.5 Z" />
+    <!-- Bold TP monogram -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,64 L52,64 L52,68.5 L45.5,68.5 L45.5,80 L40.5,80 L40.5,68.5 L34,68.5 Z M56,64 L66.5,64 C71.2,64 74,66.6 74,70.2 C74,73.8 71.2,76.4 66.5,76.4 L61,76.4 L61,80 L56,80 Z M61,68.2 L61,72.2 L66,72.2 C67.8,72.2 69,71.4 69,70.2 C69,69 67.8,68.2 66,68.2 Z" />
+</vector>
