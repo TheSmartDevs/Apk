@@ -8,119 +8,127 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.R
 
-// Sleek, crisp geometric modern sans matching the reference UI/UX (Outfit + Plus Jakarta Sans bundled locally)
-val OutfitFontFamily = FontFamily(
-    Font(R.font.outfit, FontWeight.Normal),
-    Font(R.font.outfit, FontWeight.Medium),
-    Font(R.font.outfit, FontWeight.SemiBold),
-    Font(R.font.outfit, FontWeight.Bold),
-    Font(R.font.outfit, FontWeight.ExtraBold)
-)
-
+// Plus Jakarta Sans — Confident bold headings & ExtraBold financial numerals
 val JakartaFontFamily = FontFamily(
     Font(R.font.plus_jakarta_sans, FontWeight.Normal),
     Font(R.font.plus_jakarta_sans, FontWeight.Medium),
     Font(R.font.plus_jakarta_sans, FontWeight.SemiBold),
-    Font(R.font.plus_jakarta_sans, FontWeight.Bold)
+    Font(R.font.plus_jakarta_sans, FontWeight.Bold),
+    Font(R.font.plus_jakarta_sans, FontWeight.ExtraBold)
 )
 
-// Exported families matching all existing screens with exact reference typography aesthetic
-val BricolageFontFamily = OutfitFontFamily
-val DisplaySerifFamily = OutfitFontFamily
-val SansFamily = JakartaFontFamily
-// Numeric display family uses crisp geometric Outfit (tabular figures applied in composables)
-val MonoFamily = OutfitFontFamily
+// Manrope — Crisp, readable Medium/SemiBold body copy & supporting labels
+val ManropeFontFamily = FontFamily(
+    Font(R.font.manrope, FontWeight.Normal),
+    Font(R.font.manrope, FontWeight.Medium),
+    Font(R.font.manrope, FontWeight.SemiBold),
+    Font(R.font.manrope, FontWeight.Bold),
+    Font(R.font.manrope, FontWeight.ExtraBold)
+)
+
+// Exported family aliases matching existing screen references
+val OutfitFontFamily = JakartaFontFamily
+val BricolageFontFamily = JakartaFontFamily
+val DisplaySerifFamily = JakartaFontFamily
+val SansFamily = ManropeFontFamily
+val MonoFamily = JakartaFontFamily
 
 val TutorLedgerTypography = Typography(
+    // ExtraBold financial hero numbers: 36sp (within 32–40sp target)
     displayLarge = TextStyle(
-        fontFamily = OutfitFontFamily,
-        fontWeight = FontWeight.Bold,
+        fontFamily = JakartaFontFamily,
+        fontWeight = FontWeight.ExtraBold,
         fontSize = 36.sp,
         lineHeight = 42.sp,
-        letterSpacing = (-1.0).sp
+        letterSpacing = (-1.0).sp,
+        fontFeatureSettings = "tnum"
     ),
+    // Main headings: 30sp (within 28–32sp target)
     displayMedium = TextStyle(
-        fontFamily = OutfitFontFamily,
-        fontWeight = FontWeight.Bold,
+        fontFamily = JakartaFontFamily,
+        fontWeight = FontWeight.ExtraBold,
         fontSize = 30.sp,
         lineHeight = 36.sp,
         letterSpacing = (-0.7).sp
     ),
+    // Card values / hero headings: 28sp (within 25–30sp target)
     headlineLarge = TextStyle(
-        fontFamily = OutfitFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 26.sp,
-        lineHeight = 32.sp,
-        letterSpacing = (-0.5).sp
+        fontFamily = JakartaFontFamily,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 28.sp,
+        lineHeight = 34.sp,
+        letterSpacing = (-0.6).sp
     ),
+    // Section headings: 21sp (within 20–22sp target)
     headlineMedium = TextStyle(
-        fontFamily = OutfitFontFamily,
+        fontFamily = JakartaFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 21.sp,
         lineHeight = 27.sp,
-        letterSpacing = (-0.35).sp
+        letterSpacing = (-0.3).sp
     ),
     headlineSmall = TextStyle(
-        fontFamily = OutfitFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 18.sp,
-        lineHeight = 24.sp,
-        letterSpacing = (-0.25).sp
+        fontFamily = JakartaFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 19.sp,
+        lineHeight = 25.sp,
+        letterSpacing = (-0.2).sp
     ),
     titleLarge = TextStyle(
-        fontFamily = OutfitFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 17.sp,
-        lineHeight = 22.sp,
+        fontFamily = JakartaFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 18.sp,
+        lineHeight = 24.sp,
         letterSpacing = (-0.2).sp
     ),
     titleMedium = TextStyle(
-        fontFamily = JakartaFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 15.sp,
-        lineHeight = 20.sp,
-        letterSpacing = (-0.1).sp
+        fontFamily = ManropeFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 16.sp,
+        lineHeight = 22.sp
     ),
     titleSmall = TextStyle(
-        fontFamily = JakartaFontFamily,
+        fontFamily = ManropeFontFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 13.5.sp,
-        lineHeight = 18.sp
+        fontSize = 14.5.sp,
+        lineHeight = 20.sp
     ),
+    // Body text: 15–16sp Medium/SemiBold
     bodyLarge = TextStyle(
-        fontFamily = JakartaFontFamily,
+        fontFamily = ManropeFontFamily,
         fontWeight = FontWeight.Medium,
-        fontSize = 15.sp,
+        fontSize = 15.5.sp,
         lineHeight = 22.sp
     ),
     bodyMedium = TextStyle(
-        fontFamily = JakartaFontFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 13.5.sp,
-        lineHeight = 19.sp
-    ),
-    bodySmall = TextStyle(
-        fontFamily = JakartaFontFamily,
+        fontFamily = ManropeFontFamily,
         fontWeight = FontWeight.Medium,
-        fontSize = 12.sp,
-        lineHeight = 16.sp
+        fontSize = 15.sp,
+        lineHeight = 21.sp
+    ),
+    // Supporting labels: 13–14sp Medium/SemiBold
+    bodySmall = TextStyle(
+        fontFamily = ManropeFontFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 13.5.sp,
+        lineHeight = 18.sp
     ),
     labelLarge = TextStyle(
-        fontFamily = JakartaFontFamily,
+        fontFamily = ManropeFontFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 13.sp,
+        fontSize = 14.sp,
         lineHeight = 18.sp
     ),
     labelMedium = TextStyle(
-        fontFamily = JakartaFontFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.5.sp,
-        lineHeight = 15.sp
+        fontFamily = ManropeFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 13.sp,
+        lineHeight = 16.sp
     ),
     labelSmall = TextStyle(
-        fontFamily = JakartaFontFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 10.5.sp,
-        lineHeight = 13.sp
+        fontFamily = ManropeFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 12.sp,
+        lineHeight = 15.sp
     )
 )

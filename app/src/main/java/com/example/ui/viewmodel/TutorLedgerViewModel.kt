@@ -22,6 +22,7 @@ import com.example.domain.SalaryCalculator
 import com.example.domain.Teacher
 import com.example.domain.TeacherFinancialSummary
 import com.example.domain.ThemeMode
+import com.example.domain.UserProfile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -410,6 +411,22 @@ class TutorLedgerViewModel(application: Application) : AndroidViewModel(applicat
 
     fun setRemindersEnabled(enabled: Boolean) {
         viewModelScope.launch { repository.setRemindersEnabled(enabled) }
+    }
+
+    fun completeOnboarding(profile: UserProfile, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            repository.saveUserProfile(profile, markOnboardingComplete = true)
+            emitMessage("Welcome, ${profile.firstName}!")
+            onDone()
+        }
+    }
+
+    fun updateUserProfile(profile: UserProfile, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            repository.saveUserProfile(profile, markOnboardingComplete = true)
+            emitMessage("Profile updated")
+            onDone()
+        }
     }
 
     private fun emitMessage(message: String, isError: Boolean = false) {

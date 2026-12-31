@@ -421,24 +421,22 @@ fun ReferenceBottomDock(
     val coralText = LedgerTheme.colors.coralText
     val coralBrush = LedgerTheme.colors.coralBrush
     val iconInactive = LedgerTheme.colors.dockIcon
-    val onCoral = LedgerTheme.colors.onCoral
     val selectedPillBg = if (isDark) coral.copy(alpha = 0.16f) else LedgerTheme.colors.coralContainer
-    val selectedPillBorder = if (isDark) coral.copy(alpha = 0.30f) else coralText.copy(alpha = 0.24f)
-    val rippleTint = if (isDark) Color.White.copy(alpha = 0.18f) else Color.Black.copy(alpha = 0.08f)
+    val rippleTint = if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.06f)
 
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = dockBg,
-        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         border = BorderStroke(1.dp, LedgerTheme.colors.dockRim),
-        shadowElevation = if (isDark) 16.dp else 10.dp
+        shadowElevation = if (isDark) 18.dp else 12.dp
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .height(74.dp)
-                .padding(horizontal = 14.dp),
+                .height(78.dp)
+                .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
@@ -447,7 +445,7 @@ fun ReferenceBottomDock(
                 val interaction = remember { MutableInteractionSource() }
                 val pressed by interaction.collectIsPressedAsState()
                 val scale by animateFloatAsState(
-                    targetValue = if (pressed) 0.88f else 1f,
+                    targetValue = if (pressed) 0.90f else 1f,
                     animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
                     label = "dock_${item.route}"
                 )
@@ -455,13 +453,13 @@ fun ReferenceBottomDock(
                 if (item.isCenterPrimary) {
                     Box(
                         modifier = Modifier
-                            .size(54.dp)
+                            .size(56.dp)
                             .graphicsLayer {
                                 scaleX = scale
                                 scaleY = scale
                             }
                             .shadow(
-                                elevation = if (selected) 12.dp else 6.dp,
+                                elevation = if (selected) 14.dp else 8.dp,
                                 shape = RoundedCornerShape(18.dp),
                                 ambientColor = coral,
                                 spotColor = coral
@@ -470,12 +468,12 @@ fun ReferenceBottomDock(
                             .background(coralBrush)
                             .border(
                                 width = 1.dp,
-                                color = if (isDark) Color.White.copy(alpha = 0.30f) else Color.Black.copy(alpha = 0.10f),
+                                color = Color.White.copy(alpha = 0.35f),
                                 shape = RoundedCornerShape(18.dp)
                             )
                             .clickable(
                                 interactionSource = interaction,
-                                indication = ripple(color = onCoral.copy(alpha = 0.22f)),
+                                indication = ripple(color = Color.White.copy(alpha = 0.25f)),
                                 onClick = { onSelect(item.route) }
                             )
                             .semantics { contentDescription = item.label }
@@ -485,8 +483,8 @@ fun ReferenceBottomDock(
                         Icon(
                             painter = painterResource(item.iconRes),
                             contentDescription = item.label,
-                            tint = onCoral,
-                            modifier = Modifier.size(25.dp)
+                            tint = Color.White,
+                            modifier = Modifier.size(26.dp)
                         )
                     }
                 } else {
@@ -495,48 +493,40 @@ fun ReferenceBottomDock(
                         animationSpec = tween(220),
                         label = "dock_tint_${item.route}"
                     )
-                    Box(
+                    Column(
                         modifier = Modifier
-                            .size(50.dp)
+                            .weight(1f)
                             .graphicsLayer {
                                 scaleX = scale
                                 scaleY = scale
                             }
                             .clip(RoundedCornerShape(16.dp))
                             .background(if (selected) selectedPillBg else Color.Transparent)
-                            .then(
-                                if (selected) Modifier.border(1.dp, selectedPillBorder, RoundedCornerShape(16.dp))
-                                else Modifier
-                            )
                             .clickable(
                                 interactionSource = interaction,
                                 indication = ripple(color = rippleTint),
                                 onClick = { onSelect(item.route) }
                             )
+                            .padding(vertical = 8.dp)
                             .semantics { contentDescription = item.label }
                             .testTag("nav_${item.route}"),
-                        contentAlignment = Alignment.Center
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(item.iconRes),
-                                contentDescription = item.label,
-                                tint = tint,
-                                modifier = Modifier.size(23.dp)
-                            )
-                            if (selected) {
-                                Box(
-                                    modifier = Modifier
-                                        .width(12.dp)
-                                        .height(3.dp)
-                                        .clip(CircleShape)
-                                        .background(coralBrush)
-                                )
-                            }
-                        }
+                        Icon(
+                            painter = painterResource(item.iconRes),
+                            contentDescription = null,
+                            tint = tint,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Text(
+                            text = item.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontSize = 11.5.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                            color = tint,
+                            maxLines = 1
+                        )
                     }
                 }
             }

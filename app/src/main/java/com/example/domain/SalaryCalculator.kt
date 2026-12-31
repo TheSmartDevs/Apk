@@ -108,6 +108,11 @@ data class DashboardOverview(
     val totalCompletedCycles: Int,
     val totalPendingPayable: Double, // strictly completed cycles + opening due + adj - paid
     val totalPaidAmount: Double,
+    val paidThisMonth: Double = 0.0,
+    val monthlyTarget: Double = 0.0,
+    val monthlyRemaining: Double = 0.0,
+    val monthlyProgressFraction: Float = 0f,
+    val teachingDaysThisMonth: Double = 0.0,
     val totalAccruedIncompleteEstimate: Double,
     val approachingTeachers: List<TeacherFinancialSummary>,
     val dueTeachers: List<TeacherFinancialSummary>,
@@ -507,12 +512,33 @@ object SalaryCalculator {
             .sortedWith(compareByDescending<RecentActivityItem> { it.date.epochDay }.thenByDescending { it.id })
             .take(10)
 
+        val currentMonthKey = today.yearMonthKey
+        val activeIds = activeTeachers.map { it.id }.toSet()
+        val paidThisMonth = roundMoney(
+            paymentTransactions
+                .filter { it.teacherId in activeIds && it.paymentType.isDirectCashPaid && it.date.yearMonthKey == currentMonthKey }
+                .sumOf { it.amount }
+        )
+        val teachingDaysThisMonth = attendanceRecords
+            .filter { it.teacherId in activeIds && it.date.yearMonthKey == currentMonthKey }
+            .sumOf { it.effectiveDays }
+        val monthlyTarget = roundMoney(activeTeachers.sumOf { it.salaryPerCycle.coerceAtLeast(0.0) })
+        val monthlyRemaining = roundMoney((monthlyTarget - paidThisMonth).coerceAtLeast(0.0))
+        val monthlyProgressFraction = if (monthlyTarget > 0.005) {
+            (paidThisMonth / monthlyTarget).toFloat().coerceIn(0f, 1f)
+        } else 0f
+
         return DashboardOverview(
             activeTeachersCount = activeTeachers.size,
             totalTeachingDays = totalTeachingDays,
             totalCompletedCycles = totalCompletedCycles,
             totalPendingPayable = totalPendingPayable,
             totalPaidAmount = totalPaidAmount,
+            paidThisMonth = paidThisMonth,
+            monthlyTarget = monthlyTarget,
+            monthlyRemaining = monthlyRemaining,
+            monthlyProgressFraction = monthlyProgressFraction,
+            teachingDaysThisMonth = teachingDaysThisMonth,
             totalAccruedIncompleteEstimate = totalAccruedIncomplete,
             approachingTeachers = approaching,
             dueTeachers = due,

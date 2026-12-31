@@ -1,24 +1,35 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -26,11 +37,12 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Loop
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material.icons.rounded.TrackChanges
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -39,24 +51,37 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.domain.LedgerDate
+import com.example.domain.MonthlyActivityPoint
 import com.example.domain.SalaryCalculator
 import com.example.domain.Teacher
 import com.example.domain.TeacherFinancialSummary
@@ -66,13 +91,12 @@ import com.example.ui.components.MonoNumber
 import com.example.ui.components.MonthlyActivityBarChart
 import com.example.ui.components.PremiumIconBadge
 import com.example.ui.components.SectionHeader
-import com.example.ui.components.SegmentedArcGauge
-import com.example.ui.components.SquircleTopButton
 import com.example.ui.components.StatusPill
 import com.example.ui.components.TeacherAvatar
 import com.example.ui.components.TeacherComparisonChart
+import com.example.ui.theme.JakartaFontFamily
 import com.example.ui.theme.LedgerTheme
-import com.example.ui.theme.OutfitFontFamily
+import com.example.ui.theme.ManropeFontFamily
 import com.example.ui.viewmodel.TutorLedgerUiState
 
 @Composable
@@ -84,63 +108,53 @@ fun DashboardScreen(
     onRecordPayment: (Teacher) -> Unit,
     onAddTeacher: () -> Unit,
     onSeeAllTeachers: () -> Unit,
+    onOpenAnalytics: () -> Unit,
+    onOpenProfile: () -> Unit,
     onToggleTheme: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isDark = LedgerTheme.colors.isDark
     val dashboard = uiState.dashboard
     val currency = uiState.preferences.currencySymbol
+    val profile = uiState.preferences.userProfile
+    val firstName = profile.firstName.ifBlank { profile.fullName.trim() }
     val today = LedgerDate.today()
-
-    val gaugeProgress = if (dashboard.allActiveSummaries.isEmpty()) {
-        0f
-    } else {
-        dashboard.allActiveSummaries.map { s ->
-            if (s.completedCycles > 0 && s.carryForwardDays <= 0.001) 1f else s.currentCycleProgress
-        }.average().toFloat().coerceIn(0f, 1f)
-    }
+    val alertCount = dashboard.dueTeachers.size + dashboard.approachingTeachers.size
 
     val cardBorder = BorderStroke(1.dp, LedgerTheme.colors.cardBorder)
-    val cardShadow = if (LedgerTheme.colors.isDark) 0.dp else 3.dp
+    val cardShadow = if (isDark) 0.dp else 4.dp
+
+    val logoPreview = if (LocalInspectionMode.current) painterResource(R.drawable.img_official_logo) else null
+    val capPreview = if (LocalInspectionMode.current) painterResource(R.drawable.img_hero_grad_cap_1798687732674) else null
+    val trophyPreview = if (LocalInspectionMode.current) painterResource(R.drawable.img_trophy_gold_1798687732924) else null
 
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
             .testTag("dashboard_list"),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 36.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 30.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // === 1. MINIMAL CENTERED HEADER WITH HAIRLINE SQUIRCLE BUTTONS ===
+        // === 1. BRAND HEADER (Logo + Tutor Pay + Notifications + Theme Toggle + Avatar) ===
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                SquircleTopButton(
-                    icon = if (uiState.preferences.themeMode == ThemeMode.DARK) {
-                        Icons.Rounded.LightMode
-                    } else {
-                        Icons.Rounded.DarkMode
-                    },
-                    contentDescription = "Switch theme",
-                    tint = if (LedgerTheme.colors.isDark) LedgerTheme.colors.coral else LedgerTheme.colors.coralText,
-                    onClick = onToggleTheme,
-                    testTag = "quick_theme_toggle"
-                )
-
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
-                    val logoPreview = if (LocalInspectionMode.current) {
-                        painterResource(R.drawable.img_official_logo)
-                    } else null
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = Color(0xFF010105),
-                        border = BorderStroke(1.dp, LedgerTheme.colors.cardBorder),
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFF060B18),
+                        border = BorderStroke(1.dp, LedgerTheme.colors.goldAccent.copy(alpha = 0.45f)),
+                        shadowElevation = 4.dp,
                         modifier = Modifier
-                            .size(30.dp)
+                            .size(40.dp)
                             .testTag("official_logo_badge")
                     ) {
                         AsyncImage(
@@ -152,49 +166,364 @@ fun DashboardScreen(
                             modifier = Modifier.fillMaxSize()
                         )
                     }
-                    Text(
-                        text = "Tutor Pay",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontFamily = OutfitFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
+                    Column {
+                        Text(
+                            text = buildAnnotatedString {
+                                withStyle(SpanStyle(color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.ExtraBold)) {
+                                    append("Tutor ")
+                                }
+                                withStyle(SpanStyle(color = LedgerTheme.colors.goldText, fontWeight = FontWeight.ExtraBold)) {
+                                    append("Pay")
+                                }
+                            },
+                            fontFamily = JakartaFontFamily,
+                            fontSize = 20.sp,
+                            letterSpacing = (-0.5).sp,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = "Learn • Teach • Pay",
+                            fontFamily = ManropeFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 11.5.sp,
+                            color = LedgerTheme.colors.mutedText,
+                            maxLines = 1
+                        )
+                    }
                 }
 
-                SquircleTopButton(
-                    icon = Icons.Rounded.Notifications,
-                    contentDescription = "View tutors and dues",
-                    onClick = onSeeAllTeachers,
-                    showBadgeDot = dashboard.dueTeachers.isNotEmpty() || dashboard.approachingTeachers.isNotEmpty(),
-                    testTag = "dashboard_alerts_button"
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    // Notification Button with live badge
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .shadow(
+                                elevation = if (isDark) 0.dp else 3.dp,
+                                shape = CircleShape,
+                                ambientColor = Color.Black.copy(0.08f)
+                            )
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surface)
+                            .border(1.dp, LedgerTheme.colors.cardBorder, CircleShape)
+                            .clickable(onClick = onSeeAllTeachers)
+                            .testTag("dashboard_alerts_button"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Notifications,
+                            contentDescription = "Notifications and dues",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(21.dp)
+                        )
+                        if (alertCount > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .offset(x = (-6).dp, y = 6.dp)
+                                    .size(16.dp)
+                                    .clip(CircleShape)
+                                    .background(LedgerTheme.colors.coral)
+                                    .border(1.5.dp, MaterialTheme.colorScheme.surface, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = if (alertCount > 9) "9" else alertCount.toString(),
+                                    fontFamily = JakartaFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 9.sp,
+                                    color = Color.White
+                                )
+                            }
+                        }
+                    }
+
+                    // Theme Toggle Button
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .shadow(
+                                elevation = if (isDark) 0.dp else 3.dp,
+                                shape = CircleShape,
+                                ambientColor = Color.Black.copy(0.08f)
+                            )
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surface)
+                            .border(1.dp, LedgerTheme.colors.cardBorder, CircleShape)
+                            .clickable(onClick = onToggleTheme)
+                            .testTag("quick_theme_toggle"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (uiState.preferences.themeMode == ThemeMode.DARK || isDark) {
+                                Icons.Rounded.LightMode
+                            } else {
+                                Icons.Rounded.DarkMode
+                            },
+                            contentDescription = "Toggle theme",
+                            tint = LedgerTheme.colors.goldText,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
+
+                    // User Avatar (tap to edit profile)
+                    UserProfileAvatar(
+                        profile = profile,
+                        size = 44.dp,
+                        borderColor = LedgerTheme.colors.goldAccent.copy(alpha = 0.8f),
+                        borderWidth = 2.dp,
+                        modifier = Modifier
+                            .clickable(onClick = onOpenProfile)
+                            .testTag("dashboard_user_avatar")
+                    )
+                }
             }
         }
 
-        // === 2. GRADIENT 10-SEGMENT ARCH GAUGE WITH PRECISION DOT ARC ===
-        item {
-            SegmentedArcGauge(
-                progress = gaugeProgress,
-                dateLabel = "${today.day} ${LedgerDate.monthShortName(today.month)}",
-                primaryValue = SalaryCalculator.formatMoney(dashboard.totalPendingPayable, currency),
-                goalSubtitle = if (uiState.teachers.isEmpty()) {
-                    "Goal: 0 tutors · ${SalaryCalculator.formatMoney(0.0, currency)} paid"
-                } else {
-                    "${dashboard.totalCompletedCycles} cycle(s) · ${SalaryCalculator.formatMoney(dashboard.totalPaidAmount, currency)} paid"
-                }
-            )
-        }
-
-        // === 3. TACTILE QUICK ADD BAR (gradient coral-trimmed accent on dark/light!) ===
+        // === 2. PERSONALIZED GREETING HERO WITH 3D GRADUATION CAP ILLUSTRATION ===
         item {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(54.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(LedgerTheme.colors.sandSurface)
-                    .border(1.dp, LedgerTheme.colors.cardBorder, RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(
+                        Brush.horizontalGradient(
+                            if (isDark) {
+                                listOf(
+                                    Color(0xFF10192D),
+                                    Color(0xFF15203A),
+                                    Color(0xFF1E2232)
+                                )
+                            } else {
+                                listOf(
+                                    Color(0xFFFFFFFF),
+                                    Color(0xFFFFF8EC),
+                                    Color(0xFFFFEBD0)
+                                )
+                            }
+                        )
+                    )
+                    .border(
+                        1.dp,
+                        if (isDark) LedgerTheme.colors.goldAccent.copy(alpha = 0.25f) else LedgerTheme.colors.goldAccent.copy(alpha = 0.35f),
+                        RoundedCornerShape(24.dp)
+                    )
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 18.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        if (profile.academicClass.isNotBlank()) {
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = if (isDark) Color(0xFF1E2B46) else Color(0xFFFFFFFF).copy(alpha = 0.85f),
+                                border = BorderStroke(1.dp, LedgerTheme.colors.goldAccent.copy(alpha = 0.4f))
+                            ) {
+                                Text(
+                                    text = profile.academicClass,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = LedgerTheme.colors.goldText,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                        Text(
+                            text = if (firstName.isNotBlank()) "Hey, $firstName! 👋" else "Welcome! 👋",
+                            style = MaterialTheme.typography.displayMedium.copy(fontSize = 27.sp, lineHeight = 32.sp),
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.testTag("dashboard_greeting_text")
+                        )
+                        Text(
+                            text = "Ready to make today productive?",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LedgerTheme.colors.mutedText,
+                            maxLines = 2
+                        )
+                    }
+
+                    Spacer(Modifier.width(10.dp))
+
+                    Box(
+                        modifier = Modifier
+                            .size(92.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(Color(0xFF0B0F19))
+                            .border(1.5.dp, LedgerTheme.colors.goldAccent.copy(alpha = 0.55f), RoundedCornerShape(20.dp))
+                    ) {
+                        AsyncImage(
+                            model = R.drawable.img_hero_grad_cap_1798687732674,
+                            contentDescription = "Academic cap and books",
+                            placeholder = capPreview,
+                            error = capPreview,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
+            }
+        }
+
+        // === 3. DEEP MIDNIGHT-NAVY FINANCIAL OVERVIEW CARD (Hero Card from Demo!) ===
+        item {
+            HeroFinancialOverviewCard(
+                paidThisMonth = dashboard.paidThisMonth,
+                monthlyTarget = dashboard.monthlyTarget,
+                progressPercent = (dashboard.monthlyProgressFraction * 100).toInt(),
+                currency = currency,
+                monthLabel = LedgerDate.monthFullName(today.month),
+                monthlyActivity = dashboard.monthlyActivity,
+                onClick = onOpenAnalytics
+            )
+        }
+
+        // === 4. RESPONSIVE 4-METRIC STATISTICS CARDS (4-column on wide, crisp 2x2 on compact) ===
+        item {
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val useFourColumn = maxWidth >= 420.dp
+                if (useFourColumn) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        StatMiniCard(
+                            icon = Icons.Rounded.Group,
+                            iconTint = LedgerTheme.colors.info,
+                            iconBg = LedgerTheme.colors.infoContainer,
+                            value = dashboard.activeTeachersCount.toString(),
+                            label = "Active Tutors",
+                            trendText = "${dashboard.dueTeachers.size} due",
+                            border = cardBorder,
+                            shadow = cardShadow,
+                            modifier = Modifier.weight(1f),
+                            onClick = onSeeAllTeachers
+                        )
+                        StatMiniCard(
+                            icon = Icons.Rounded.CalendarMonth,
+                            iconTint = LedgerTheme.colors.coralText,
+                            iconBg = LedgerTheme.colors.coralContainer,
+                            value = SalaryCalculator.formatDays(dashboard.totalTeachingDays),
+                            label = "Teaching Days",
+                            trendText = "+${SalaryCalculator.formatDays(dashboard.teachingDaysThisMonth)} mo",
+                            border = cardBorder,
+                            shadow = cardShadow,
+                            modifier = Modifier.weight(1f)
+                        )
+                        StatMiniCard(
+                            icon = Icons.Rounded.Loop,
+                            iconTint = LedgerTheme.colors.success,
+                            iconBg = LedgerTheme.colors.successContainer,
+                            value = dashboard.totalCompletedCycles.toString(),
+                            label = "Cycles Done",
+                            trendText = "Unlocked",
+                            border = cardBorder,
+                            shadow = cardShadow,
+                            modifier = Modifier.weight(1f)
+                        )
+                        StatMiniCard(
+                            icon = Icons.Rounded.AccountBalanceWallet,
+                            iconTint = LedgerTheme.colors.indigo,
+                            iconBg = LedgerTheme.colors.indigoContainer,
+                            value = SalaryCalculator.formatMoney(dashboard.totalPaidAmount, currency),
+                            label = "Total Paid",
+                            trendText = "All time",
+                            border = cardBorder,
+                            shadow = cardShadow,
+                            modifier = Modifier.weight(1f),
+                            onClick = onOpenAnalytics
+                        )
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            StatTileWide(
+                                icon = Icons.Rounded.Group,
+                                iconTint = LedgerTheme.colors.info,
+                                iconBg = LedgerTheme.colors.infoContainer,
+                                value = dashboard.activeTeachersCount.toString(),
+                                label = "Active Tutors",
+                                badge = "${dashboard.dueTeachers.size} due",
+                                border = cardBorder,
+                                shadow = cardShadow,
+                                modifier = Modifier.weight(1f),
+                                onClick = onSeeAllTeachers
+                            )
+                            StatTileWide(
+                                icon = Icons.Rounded.CalendarMonth,
+                                iconTint = LedgerTheme.colors.coralText,
+                                iconBg = LedgerTheme.colors.coralContainer,
+                                value = SalaryCalculator.formatDays(dashboard.totalTeachingDays),
+                                label = "Teaching Days",
+                                badge = "+${SalaryCalculator.formatDays(dashboard.teachingDaysThisMonth)} mo",
+                                border = cardBorder,
+                                shadow = cardShadow,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            StatTileWide(
+                                icon = Icons.Rounded.Loop,
+                                iconTint = LedgerTheme.colors.success,
+                                iconBg = LedgerTheme.colors.successContainer,
+                                value = dashboard.totalCompletedCycles.toString(),
+                                label = "Cycles Done",
+                                badge = "Unlocked",
+                                border = cardBorder,
+                                shadow = cardShadow,
+                                modifier = Modifier.weight(1f)
+                            )
+                            StatTileWide(
+                                icon = Icons.Rounded.AccountBalanceWallet,
+                                iconTint = LedgerTheme.colors.indigo,
+                                iconBg = LedgerTheme.colors.indigoContainer,
+                                value = SalaryCalculator.formatMoney(dashboard.totalPaidAmount, currency),
+                                label = "Total Paid",
+                                badge = "All time",
+                                border = cardBorder,
+                                shadow = cardShadow,
+                                modifier = Modifier.weight(1f),
+                                onClick = onOpenAnalytics
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // === 5. PROMINENT CORAL-ORANGE GRADIENT "+ Add Tutor >" CTA BUTTON ===
+        item {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
+                    .shadow(
+                        elevation = 10.dp,
+                        shape = RoundedCornerShape(999.dp),
+                        ambientColor = LedgerTheme.colors.coral,
+                        spotColor = LedgerTheme.colors.coral
+                    )
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(LedgerTheme.colors.coralBrush)
                     .clickable(onClick = onAddTeacher)
+                    .padding(horizontal = 20.dp)
                     .testTag("dashboard_add_teacher"),
                 contentAlignment = Alignment.Center
             ) {
@@ -202,100 +531,218 @@ fun DashboardScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(23.dp)
+                    )
+                    Text(
+                        text = "Add Tutor",
+                        fontFamily = JakartaFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.sp,
+                        color = Color.White
+                    )
+                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .size(24.dp)
+                )
+            }
+        }
+
+        // === 6. MONTHLY PROGRESS CARD (Orange-Gold Animated Gradient Bar) ===
+        item {
+            val pct = (dashboard.monthlyProgressFraction * 100).toInt().coerceIn(0, 100)
+            val animatedProgress by animateFloatAsState(
+                targetValue = dashboard.monthlyProgressFraction,
+                animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing),
+                label = "monthly_progress_bar"
+            )
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = cardBorder,
+                shadowElevation = cardShadow,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Monthly Progress",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        MonoNumber(
+                            text = "$pct%",
+                            fontSize = 21.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = if (pct > 0) LedgerTheme.colors.coralText else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+
+                    // Thick gradient progress track
                     Box(
                         modifier = Modifier
-                            .size(28.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(LedgerTheme.colors.coralBrush),
+                            .fillMaxWidth()
+                            .height(12.dp)
+                            .clip(CircleShape)
+                            .background(LedgerTheme.colors.sandTrack)
+                    ) {
+                        if (animatedProgress > 0.005f) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(animatedProgress)
+                                    .fillMaxHeight()
+                                    .clip(CircleShape)
+                                    .background(LedgerTheme.colors.goldProgressBrush)
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.TrackChanges,
+                                contentDescription = null,
+                                tint = LedgerTheme.colors.coralText,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "${SalaryCalculator.formatMoney(dashboard.paidThisMonth, currency)} / ${SalaryCalculator.formatMoney(dashboard.monthlyTarget, currency)}",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Text(
+                            text = "Remaining: ${SalaryCalculator.formatMoney(dashboard.monthlyRemaining, currency)}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = LedgerTheme.colors.mutedText
+                        )
+                    }
+                }
+            }
+        }
+
+        // === 7. GOLDEN TROPHY STATUS BANNER ("You're on track!") ===
+        item {
+            val bannerTitle = when {
+                uiState.teachers.isEmpty() -> "Start your journey!"
+                dashboard.dueTeachers.isNotEmpty() -> "${dashboard.dueTeachers.size} payment(s) due"
+                dashboard.monthlyProgressFraction >= 0.7f -> "You're on track!"
+                else -> "Keep going strong!"
+            }
+            val bannerSub = when {
+                uiState.teachers.isEmpty() -> "Add your first tutor to begin tracking."
+                dashboard.dueTeachers.isNotEmpty() -> "Review completed salary cycles ready to pay."
+                dashboard.monthlyProgressFraction >= 0.7f -> "Great progress toward your monthly goal."
+                else -> "Log teaching days to keep cycles accurate."
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(
+                        Brush.horizontalGradient(
+                            if (isDark) {
+                                listOf(Color(0xFF1D1A12), Color(0xFF16213B), Color(0xFF0E2554))
+                            } else {
+                                listOf(Color(0xFFFFF4D6), Color(0xFFFFEAB5), Color(0xFFFFE096))
+                            }
+                        )
+                    )
+                    .border(
+                        1.dp,
+                        LedgerTheme.colors.goldAccent.copy(alpha = if (isDark) 0.40f else 0.60f),
+                        RoundedCornerShape(24.dp)
+                    )
+                    .clickable(onClick = if (uiState.teachers.isEmpty()) onAddTeacher else onOpenAnalytics)
+                    .padding(horizontal = 14.dp, vertical = 12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(58.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color(0xFF0B0F19))
+                            .border(1.dp, LedgerTheme.colors.goldAccent.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
+                    ) {
+                        AsyncImage(
+                            model = R.drawable.img_trophy_gold_1798687732924,
+                            contentDescription = "Achievement trophy",
+                            placeholder = trophyPreview,
+                            error = trophyPreview,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = bannerTitle,
+                            fontFamily = JakartaFontFamily,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 18.sp,
+                            color = if (isDark) LedgerTheme.colors.goldAccent else Color(0xFF101827)
+                        )
+                        Text(
+                            text = bannerSub,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (isDark) Color(0xFFDDE6F5) else Color(0xFF334155),
+                            maxLines = 2
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(if (isDark) Color(0xFF233252) else Color(0xFF101827)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = "Add new tutor",
-                            tint = LedgerTheme.colors.onCoral,
-                            modifier = Modifier.size(18.dp)
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = "View details",
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
-                    Text(
-                        text = "Add Tutor",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
                 }
             }
         }
 
-        // === 4. MODERN 2x2 BENTO KPI GRID WITH GRADIENT DUOTONE ICON BADGES ===
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    BentoMetricTile(
-                        title = "Active Tutors",
-                        value = dashboard.activeTeachersCount.toString(),
-                        subtitle = "Dynamic roster",
-                        icon = Icons.Rounded.Group,
-                        tint = LedgerTheme.colors.coralText,
-                        badgeStart = LedgerTheme.colors.coralContainer,
-                        badgeEnd = LedgerTheme.colors.coralContainer,
-                        shadowElevation = cardShadow,
-                        border = cardBorder,
-                        modifier = Modifier.weight(1f),
-                        onClick = onSeeAllTeachers
-                    )
-                    BentoMetricTile(
-                        title = "Teaching Days",
-                        value = SalaryCalculator.formatDays(dashboard.totalTeachingDays),
-                        subtitle = "Cross-month",
-                        icon = Icons.Rounded.CalendarMonth,
-                        tint = LedgerTheme.colors.info,
-                        badgeStart = LedgerTheme.colors.infoContainer,
-                        badgeEnd = LedgerTheme.colors.infoContainer,
-                        shadowElevation = cardShadow,
-                        border = cardBorder,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    BentoMetricTile(
-                        title = "Cycles Done",
-                        value = dashboard.totalCompletedCycles.toString(),
-                        subtitle = "Unlocked pay",
-                        icon = Icons.Rounded.Verified,
-                        tint = LedgerTheme.colors.success,
-                        badgeStart = LedgerTheme.colors.successContainer,
-                        badgeEnd = LedgerTheme.colors.successContainer,
-                        shadowElevation = cardShadow,
-                        border = cardBorder,
-                        modifier = Modifier.weight(1f)
-                    )
-                    BentoMetricTile(
-                        title = "Total Paid",
-                        value = SalaryCalculator.formatMoney(dashboard.totalPaidAmount, currency),
-                        subtitle = "${dashboard.dueTeachers.size} due now",
-                        icon = Icons.Rounded.Payments,
-                        tint = LedgerTheme.colors.coralText,
-                        badgeStart = LedgerTheme.colors.coralContainer,
-                        badgeEnd = LedgerTheme.colors.coralContainer,
-                        shadowElevation = cardShadow,
-                        border = cardBorder,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        }
-
+        // === 8. EMPTY STATE (No fake stats or misleading data!) ===
         if (uiState.teachers.isEmpty() && !uiState.isLoading) {
             item {
                 EmptyStateView(
-                    title = "Fresh & Ready to Start",
-                    subtitle = "All totals start at 0. Tap Add Tutor above to begin continuous cross-month tracking.",
+                    title = "No Tutors Added Yet",
+                    subtitle = "All balances start cleanly at 0. Add your first tutor to track classes, cross-month cycles, and payments.",
                     actionLabel = "Add First Tutor",
                     onAction = onAddTeacher
                 )
@@ -303,7 +750,7 @@ fun DashboardScreen(
             return@LazyColumn
         }
 
-        // === 5. SIGNATURE STACKED LEDGER TUTOR CARDS ===
+        // === 9. ACTIVE ROSTER ===
         if (dashboard.allActiveSummaries.isNotEmpty()) {
             item {
                 SectionHeader(
@@ -324,7 +771,7 @@ fun DashboardScreen(
             }
         }
 
-        // === 6. UPCOMING SCHEDULE QUICK-CHECK ===
+        // === 10. UPCOMING CLASSES ===
         if (dashboard.upcomingSchedules.isNotEmpty()) {
             item {
                 SectionHeader(
@@ -334,7 +781,7 @@ fun DashboardScreen(
             }
             item {
                 Surface(
-                    shape = RoundedCornerShape(26.dp),
+                    shape = RoundedCornerShape(24.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = cardBorder,
                     shadowElevation = cardShadow,
@@ -348,7 +795,7 @@ fun DashboardScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(18.dp))
+                                    .clip(RoundedCornerShape(16.dp))
                                     .clickable {
                                         if (item.isToday) onQuickToggleToday(item.teacher)
                                         else onTeacherClick(item.teacher.id)
@@ -357,7 +804,7 @@ fun DashboardScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                TeacherAvatar(teacher = item.teacher, size = 40.dp)
+                                TeacherAvatar(teacher = item.teacher, size = 42.dp)
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = item.teacher.displayTitle,
@@ -373,7 +820,7 @@ fun DashboardScreen(
                                             Icons.Rounded.Schedule,
                                             contentDescription = null,
                                             tint = LedgerTheme.colors.mutedText,
-                                            modifier = Modifier.size(13.dp)
+                                            modifier = Modifier.size(14.dp)
                                         )
                                         Text(
                                             text = "${if (item.isToday) "Today" else "Tomorrow"} · ${item.teacher.preferredTime.ifBlank { item.teacher.scheduleSummary }}",
@@ -387,7 +834,7 @@ fun DashboardScreen(
                                         Icon(
                                             imageVector = if (item.isMarkedAlready) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
                                             contentDescription = if (item.isMarkedAlready) "Marked present" else "Mark present today",
-                                            tint = if (item.isMarkedAlready) LedgerTheme.colors.coralText else LedgerTheme.colors.mutedText,
+                                            tint = if (item.isMarkedAlready) LedgerTheme.colors.success else LedgerTheme.colors.mutedText,
                                             modifier = Modifier.size(25.dp)
                                         )
                                     }
@@ -405,7 +852,7 @@ fun DashboardScreen(
             }
         }
 
-        // === 7. DUE PAYMENT REMINDERS ===
+        // === 11. DUE PAYMENT REMINDERS ===
         if (dashboard.dueTeachers.isNotEmpty()) {
             item {
                 SectionHeader(
@@ -417,12 +864,12 @@ fun DashboardScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     dashboard.dueTeachers.take(3).forEach { s ->
                         Surface(
-                            shape = RoundedCornerShape(24.dp),
+                            shape = RoundedCornerShape(22.dp),
                             color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, LedgerTheme.colors.coralText.copy(alpha = 0.45f)),
+                            border = BorderStroke(1.dp, LedgerTheme.colors.coral.copy(alpha = 0.45f)),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(24.dp))
+                                .clip(RoundedCornerShape(22.dp))
                                 .clickable { onTeacherClick(s.teacher.id) }
                         ) {
                             Row(
@@ -444,8 +891,7 @@ fun DashboardScreen(
                                     )
                                     Text(
                                         text = "Due ${SalaryCalculator.formatMoney(s.remainingPayableBalance, currency)}",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.SemiBold,
+                                        style = MaterialTheme.typography.labelLarge,
                                         color = LedgerTheme.colors.coralText
                                     )
                                 }
@@ -454,11 +900,11 @@ fun DashboardScreen(
                                     shape = RoundedCornerShape(999.dp),
                                     colors = ButtonDefaults.filledTonalButtonColors(
                                         containerColor = LedgerTheme.colors.coral,
-                                        contentColor = LedgerTheme.colors.onCoral
+                                        contentColor = Color.White
                                     ),
-                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp)
                                 ) {
-                                    Text("Pay", style = MaterialTheme.typography.labelLarge)
+                                    Text("Pay", fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -467,10 +913,10 @@ fun DashboardScreen(
             }
         }
 
-        // === 8. MONTHLY ACTIVITY CHART ===
+        // === 12. CHARTS ===
         item {
             Surface(
-                shape = RoundedCornerShape(26.dp),
+                shape = RoundedCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.surface,
                 border = cardBorder,
                 shadowElevation = cardShadow,
@@ -487,11 +933,10 @@ fun DashboardScreen(
             }
         }
 
-        // === 9. EARNED VS PAID COMPARISON ===
         if (dashboard.allActiveSummaries.isNotEmpty()) {
             item {
                 Surface(
-                    shape = RoundedCornerShape(26.dp),
+                    shape = RoundedCornerShape(24.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = cardBorder,
                     shadowElevation = cardShadow,
@@ -515,30 +960,196 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun BentoMetricTile(
-    title: String,
-    value: String,
-    subtitle: String,
+private fun HeroFinancialOverviewCard(
+    paidThisMonth: Double,
+    monthlyTarget: Double,
+    progressPercent: Int,
+    currency: String,
+    monthLabel: String,
+    monthlyActivity: List<MonthlyActivityPoint>,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = 14.dp,
+                shape = RoundedCornerShape(26.dp),
+                ambientColor = Color(0xFF0A2050),
+                spotColor = Color(0xFF0A2050)
+            )
+            .clip(RoundedCornerShape(26.dp))
+            .background(LedgerTheme.colors.heroNavyBrush)
+            .border(
+                width = 1.dp,
+                brush = Brush.linearGradient(
+                    listOf(
+                        Color(0xFF4A78C9).copy(alpha = 0.65f),
+                        Color(0xFF1E3A73).copy(alpha = 0.35f),
+                        LedgerTheme.colors.goldAccent.copy(alpha = 0.6f)
+                    )
+                ),
+                shape = RoundedCornerShape(26.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 20.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = "Total Paid",
+                    fontFamily = ManropeFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp,
+                    color = Color(0xFFD5E1F7)
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = SalaryCalculator.formatMoney(paidThisMonth, currency),
+                        fontFamily = JakartaFontFamily,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 33.sp,
+                        letterSpacing = (-1.0).sp,
+                        color = Color.White,
+                        maxLines = 1,
+                        style = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = "tnum")
+                    )
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = Color(0xFF20B486).copy(alpha = 0.22f),
+                        border = BorderStroke(1.dp, Color(0xFF20B486).copy(alpha = 0.45f))
+                    ) {
+                        Text(
+                            text = if (monthlyTarget > 0) "↑ $progressPercent%" else "0% goal",
+                            fontFamily = JakartaFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            color = Color(0xFF4ADE80),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                        )
+                    }
+                    Text(
+                        text = monthLabel,
+                        fontFamily = ManropeFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 13.5.sp,
+                        color = Color(0xFFB3C5E5),
+                        maxLines = 1
+                    )
+                }
+            }
+
+            Spacer(Modifier.width(12.dp))
+
+            // Glowing Ascending Gold-Orange Bar Chart with Trend Arrow
+            val bars = if (monthlyActivity.any { it.completedDays > 0.0 }) {
+                val maxVal = monthlyActivity.maxOf { it.completedDays }.coerceAtLeast(1.0)
+                monthlyActivity.takeLast(5).map { (it.completedDays / maxVal).toFloat().coerceIn(0.18f, 1f) }
+            } else {
+                listOf(0.20f, 0.34f, 0.48f, 0.66f, 0.85f)
+            }
+            val barAlphaScale = if (monthlyActivity.any { it.completedDays > 0.0 }) 1f else 0.42f
+
+            Canvas(
+                modifier = Modifier
+                    .width(96.dp)
+                    .height(74.dp)
+            ) {
+                val count = bars.size
+                val gap = 6.dp.toPx()
+                val barW = (size.width - gap * (count - 1)) / count
+                val maxH = size.height * 0.72f
+                val baseY = size.height
+
+                // Smooth upward trend arrow line
+                val arrowPath = Path().apply {
+                    moveTo(barW * 0.5f, baseY - maxH * bars.first() - 10.dp.toPx())
+                    for (i in 1 until count) {
+                        val x = i * (barW + gap) + barW * 0.5f
+                        val y = baseY - maxH * bars[i] - 10.dp.toPx()
+                        lineTo(x, y)
+                    }
+                }
+                drawPath(
+                    path = arrowPath,
+                    color = Color(0xFF4F8DF5).copy(alpha = 0.85f),
+                    style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                )
+
+                val tipX = (count - 1) * (barW + gap) + barW * 0.5f
+                val tipY = baseY - maxH * bars.last() - 10.dp.toPx()
+                drawLine(
+                    color = Color(0xFF60A5FA),
+                    start = Offset(tipX - 6.dp.toPx(), tipY + 1.dp.toPx()),
+                    end = Offset(tipX, tipY),
+                    strokeWidth = 2.dp.toPx(),
+                    cap = StrokeCap.Round
+                )
+                drawLine(
+                    color = Color(0xFF60A5FA),
+                    start = Offset(tipX - 1.dp.toPx(), tipY + 6.dp.toPx()),
+                    end = Offset(tipX, tipY),
+                    strokeWidth = 2.dp.toPx(),
+                    cap = StrokeCap.Round
+                )
+
+                bars.forEachIndexed { idx, frac ->
+                    val bh = (maxH * frac).coerceAtLeast(8.dp.toPx())
+                    val left = idx * (barW + gap)
+                    val top = baseY - bh
+                    val barColorTop = Color(0xFFF5B942).copy(alpha = barAlphaScale)
+                    val barColorBottom = Color(0xFFFF6848).copy(alpha = barAlphaScale * 0.88f)
+                    drawRoundRect(
+                        brush = Brush.verticalGradient(listOf(barColorTop, barColorBottom)),
+                        topLeft = Offset(left, top),
+                        size = Size(barW, bh),
+                        cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatTileWide(
     icon: ImageVector,
-    tint: Color,
-    badgeStart: Color,
-    badgeEnd: Color,
-    shadowElevation: Dp,
+    iconTint: Color,
+    iconBg: Color,
+    value: String,
+    label: String,
+    badge: String,
     border: BorderStroke,
+    shadow: Dp,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null
 ) {
     Surface(
         modifier = modifier
-            .shadow(shadowElevation, RoundedCornerShape(24.dp), ambientColor = Color.Black.copy(0.06f), spotColor = Color.Black.copy(0.06f))
-            .clip(RoundedCornerShape(24.dp))
+            .shadow(shadow, RoundedCornerShape(22.dp), ambientColor = Color.Black.copy(0.06f))
+            .clip(RoundedCornerShape(22.dp))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surface,
         border = border
     ) {
         Column(
-            modifier = Modifier.padding(15.dp),
+            modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
@@ -546,37 +1157,104 @@ private fun BentoMetricTile(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                PremiumIconBadge(
-                    icon = icon,
-                    tint = tint,
-                    containerStart = badgeStart,
-                    containerEnd = badgeEnd,
-                    size = 38.dp,
-                    cornerRadius = 13.dp,
-                    iconSize = 19.dp
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(iconBg),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = iconTint,
+                        modifier = Modifier.size(21.dp)
+                    )
+                }
+                Text(
+                    text = badge,
+                    fontFamily = JakartaFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.5.sp,
+                    color = LedgerTheme.colors.success,
+                    maxLines = 1
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                MonoNumber(
+                    text = value,
+                    fontSize = 25.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.labelSmall,
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
                     color = LedgerTheme.colors.mutedText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                MonoNumber(
-                    text = value,
-                    fontSize = 21.sp,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Medium,
-                    color = LedgerTheme.colors.mutedText,
-                    maxLines = 1
-                )
+        }
+    }
+}
+
+@Composable
+private fun StatMiniCard(
+    icon: ImageVector,
+    iconTint: Color,
+    iconBg: Color,
+    value: String,
+    label: String,
+    trendText: String,
+    border: BorderStroke,
+    shadow: Dp,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null
+) {
+    Surface(
+        modifier = modifier
+            .shadow(shadow, RoundedCornerShape(20.dp), ambientColor = Color.Black.copy(0.06f))
+            .clip(RoundedCornerShape(20.dp))
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = border
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(iconBg),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(imageVector = icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(19.dp))
             }
+            MonoNumber(
+                text = value,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = LedgerTheme.colors.mutedText,
+                maxLines = 2,
+                lineHeight = 14.sp
+            )
+            Text(
+                text = trendText,
+                fontFamily = JakartaFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.5.sp,
+                color = LedgerTheme.colors.success,
+                maxLines = 1
+            )
         }
     }
 }
@@ -596,13 +1274,13 @@ private fun ReferenceLedgerTutorCard(
     val subtitleRight = if (summary.hasPayableDue) "Payable due" else "$pct% of cycle"
 
     Surface(
-        shape = RoundedCornerShape(26.dp),
+        shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surface,
         border = border,
         shadowElevation = shadowElevation,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(26.dp))
+            .clip(RoundedCornerShape(24.dp))
             .clickable(onClick = onClick)
             .testTag("dashboard_tutor_card_${teacher.id}")
     ) {
@@ -620,7 +1298,6 @@ private fun ReferenceLedgerTutorCard(
                     Text(
                         text = teacher.displayTitle,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -635,13 +1312,14 @@ private fun ReferenceLedgerTutorCard(
                 Column(horizontalAlignment = Alignment.End) {
                     MonoNumber(
                         text = SalaryCalculator.formatMoney(primaryVal, currency),
-                        fontSize = 19.sp,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = subtitleRight,
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         color = LedgerTheme.colors.coralText
                     )
                 }
@@ -701,7 +1379,7 @@ private fun CardMiniMetric(label: String, value: String) {
         )
         MonoNumber(
             text = value,
-            fontSize = 13.sp,
+            fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
         )

@@ -16,6 +16,7 @@ import com.example.domain.PaymentTransaction
 import com.example.domain.SalaryCalculator
 import com.example.domain.Teacher
 import com.example.domain.ThemeMode
+import com.example.domain.UserProfile
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -220,4 +221,6 @@ class TutorRepository(
     suspend fun setCurrencySymbol(symbol: String) = preferencesRepository.setCurrencySymbol(symbol)
     suspend fun setDefaultRequiredDays(days: Int) = preferencesRepository.setDefaultRequiredDays(days)
     suspend fun setRemindersEnabled(enabled: Boolean) = preferencesRepository.setRemindersEnabled(enabled)
+    suspend fun saveUserProfile(profile: UserProfile, markOnboardingComplete: Boolean = false) =
+        preferencesRepository.saveUserProfile(profile, markOnboardingComplete)
 }

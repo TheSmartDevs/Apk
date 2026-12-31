@@ -90,6 +90,8 @@ import com.example.ui.components.ReferenceBottomDock
 import com.example.ui.screens.AboutCreditsScreen
 import com.example.ui.screens.AttendanceScreen
 import com.example.ui.screens.DashboardScreen
+import com.example.ui.screens.OnboardingScreen
+import com.example.ui.screens.ProfileEditScreen
 import com.example.ui.screens.ReportsScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SplashScreen
@@ -109,6 +111,7 @@ private const val ROUTE_SETTINGS = "settings"
 private const val ROUTE_TEACHER_DETAIL = "teacher_detail/{teacherId}"
 private const val ROUTE_TEACHER_FORM = "teacher_form/{teacherId}"
 private const val ROUTE_ABOUT = "about"
+private const val ROUTE_PROFILE = "profile_edit"
 
 private data class BottomNavDest(
     val route: String,
@@ -120,16 +123,16 @@ private data class BottomNavDest(
 private val TopDestinations = listOf(
     BottomNavDest(ROUTE_DASHBOARD, "Home", Icons.Rounded.Dashboard, Icons.Outlined.Dashboard),
     BottomNavDest(ROUTE_TEACHERS, "Tutors", Icons.Rounded.Group, Icons.Outlined.Group),
-    BottomNavDest(ROUTE_ATTENDANCE, "Track", Icons.Rounded.CalendarMonth, Icons.Outlined.CalendarMonth),
-    BottomNavDest(ROUTE_REPORTS, "Reports", Icons.Rounded.Assessment, Icons.Outlined.Assessment),
+    BottomNavDest(ROUTE_ATTENDANCE, "Calendar", Icons.Rounded.CalendarMonth, Icons.Outlined.CalendarMonth),
+    BottomNavDest(ROUTE_REPORTS, "Analytics", Icons.Rounded.Assessment, Icons.Outlined.Assessment),
     BottomNavDest(ROUTE_SETTINGS, "Settings", Icons.Rounded.Settings, Icons.Outlined.Settings)
 )
 
 private val DockDestinations = listOf(
     DockNavItem(ROUTE_DASHBOARD, "Home", R.drawable.ic_nav_home),
     DockNavItem(ROUTE_TEACHERS, "Tutors", R.drawable.ic_nav_tutors),
-    DockNavItem(ROUTE_ATTENDANCE, "Track", R.drawable.ic_nav_track, isCenterPrimary = true),
-    DockNavItem(ROUTE_REPORTS, "Reports", R.drawable.ic_nav_reports),
+    DockNavItem(ROUTE_ATTENDANCE, "Calendar", R.drawable.ic_nav_track, isCenterPrimary = true),
+    DockNavItem(ROUTE_REPORTS, "Analytics", R.drawable.ic_nav_reports),
     DockNavItem(ROUTE_SETTINGS, "Settings", R.drawable.ic_nav_settings)
 )
 
@@ -166,24 +169,45 @@ class MainActivity : ComponentActivity() {
             }
 
             TutorLedgerTheme(themeMode = uiState.preferences.themeMode) {
+                val appPhase = when {
+                    !hasShownSplash || uiState.isLoading -> 0
+                    !uiState.preferences.onboardingCompleted -> 1
+                    else -> 2
+                }
                 AnimatedContent(
-                    targetState = hasShownSplash,
+                    targetState = appPhase,
                     transitionSpec = {
-                        (fadeIn(tween(420)) + scaleIn(initialScale = 0.985f, animationSpec = tween(420)))
-                            .togetherWith(fadeOut(tween(340)))
+                        (fadeIn(tween(400)) + scaleIn(initialScale = 0.985f, animationSpec = tween(400)))
+                            .togetherWith(fadeOut(tween(320)))
                     },
-                    label = "splash_to_app"
-                ) { ready ->
-                    if (!ready) {
-                        SplashScreen(
-                            onFinished = { viewModel.markSplashFinished() }
-                        )
-                    } else {
-                        Surface(
-                            modifier = Modifier.fillMaxSize(),
-                            color = MaterialTheme.colorScheme.background
-                        ) {
-                            TutorLedgerApp(viewModel = viewModel)
+                    label = "root_phase"
+                ) { phase ->
+                    when (phase) {
+                        0 -> {
+                            if (!hasShownSplash) {
+                                SplashScreen(
+                                    onFinished = { viewModel.markSplashFinished() }
+                                )
+                            } else {
+                                Surface(
+                                    modifier = Modifier.fillMaxSize(),
+                                    color = MaterialTheme.colorScheme.background
+                                ) {}
+                            }
+                        }
+                        1 -> {
+                            OnboardingScreen(
+                                onPickPhoto = { uri, cb -> viewModel.copyAvatarImageFromUri(uri, cb) },
+                                onCompleteRegistration = { profile -> viewModel.completeOnboarding(profile) }
+                            )
+                        }
+                        else -> {
+                            Surface(
+                                modifier = Modifier.fillMaxSize(),
+                                color = MaterialTheme.colorScheme.background
+                            ) {
+                                TutorLedgerApp(viewModel = viewModel)
+                            }
                         }
                     }
                 }
@@ -367,6 +391,8 @@ private fun TutorLedgerApp(viewModel: TutorLedgerViewModel) {
                                 onRecordPayment = { teacher -> paymentSheet = ActivePaymentSheet(teacher, null) },
                                 onAddTeacher = { navController.navigate("teacher_form/0") },
                                 onSeeAllTeachers = { navigateTop(ROUTE_TEACHERS) },
+                                onOpenAnalytics = { navigateTop(ROUTE_REPORTS) },
+                                onOpenProfile = { navController.navigate(ROUTE_PROFILE) },
                                 onToggleTheme = {
                                     val next = when (uiState.preferences.themeMode) {
                                         ThemeMode.DARK -> ThemeMode.LIGHT
@@ -435,6 +461,7 @@ private fun TutorLedgerApp(viewModel: TutorLedgerViewModel) {
                                 },
                                 onLoadSampleData = viewModel::reloadStarterDemoData,
                                 onClearAllData = viewModel::clearAllData,
+                                onOpenProfile = { navController.navigate(ROUTE_PROFILE) },
                                 onOpenAbout = { navController.navigate(ROUTE_ABOUT) }
                             )
                         }
@@ -517,6 +544,27 @@ private fun TutorLedgerApp(viewModel: TutorLedgerViewModel) {
                             }
                         ) {
                             AboutCreditsScreen(onBack = { navController.popBackStack() })
+                        }
+
+                        composable(
+                            route = ROUTE_PROFILE,
+                            enterTransition = {
+                                slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(260)) + fadeIn()
+                            },
+                            popExitTransition = {
+                                slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(240)) + fadeOut()
+                            }
+                        ) {
+                            ProfileEditScreen(
+                                currentProfile = uiState.preferences.userProfile,
+                                onPickPhoto = { uri, cb -> viewModel.copyAvatarImageFromUri(uri, cb) },
+                                onSave = { updated ->
+                                    viewModel.updateUserProfile(updated) {
+                                        navController.popBackStack()
+                                    }
+                                },
+                                onBack = { navController.popBackStack() }
+                            )
                         }
                     }
                 }

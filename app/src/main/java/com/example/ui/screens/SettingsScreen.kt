@@ -69,10 +69,12 @@ fun SettingsScreen(
     onExportCsv: () -> Unit,
     onLoadSampleData: () -> Unit,
     onClearAllData: () -> Unit,
+    onOpenProfile: () -> Unit,
     onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val prefs = uiState.preferences
+    val profile = prefs.userProfile
     var showClearConfirm by remember { mutableStateOf(false) }
     var showReloadConfirm by remember { mutableStateOf(false) }
 
@@ -98,6 +100,63 @@ fun SettingsScreen(
                     letterSpacing = (-0.7).sp,
                     color = MaterialTheme.colorScheme.onBackground
                 )
+            }
+        }
+
+        // Personal Profile Card
+        item {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, LedgerTheme.colors.cardBorder),
+                shadowElevation = if (LedgerTheme.colors.isDark) 0.dp else 4.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onOpenProfile)
+                    .testTag("settings_profile_card")
+            ) {
+                Row(
+                    modifier = Modifier.padding(18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    UserProfileAvatar(
+                        profile = profile,
+                        size = 58.dp,
+                        borderColor = LedgerTheme.colors.goldAccent,
+                        borderWidth = 2.dp
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = profile.fullName.ifBlank { "Complete Your Profile" },
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        val meta = listOfNotNull(
+                            profile.academicClass.takeIf { it.isNotBlank() },
+                            profile.birthDateFormatted.takeIf { it.isNotBlank() }
+                        ).joinToString(" • ")
+                        Text(
+                            text = meta.ifBlank { "Tap to edit name, photo, class & DOB" },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LedgerTheme.colors.mutedText
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = LedgerTheme.colors.coralContainer
+                    ) {
+                        Text(
+                            text = "Edit",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = LedgerTheme.colors.coralText,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                        )
+                    }
+                }
             }
         }
 

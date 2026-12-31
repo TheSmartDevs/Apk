@@ -6,10 +6,12 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.domain.AppPreferences
 import com.example.domain.ThemeMode
+import com.example.domain.UserProfile
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -23,15 +25,30 @@ class UserPreferencesRepository(private val context: Context) {
         val DEFAULT_REQUIRED_DAYS = intPreferencesKey("default_required_days")
         val REMINDERS_ENABLED = booleanPreferencesKey("reminders_enabled")
         val DEMO_DATA_SEEDED = booleanPreferencesKey("demo_data_seeded")
+
+        // First-time onboarding & persistent personal profile
+        val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+        val USER_FULL_NAME = stringPreferencesKey("user_full_name")
+        val USER_ACADEMIC_CLASS = stringPreferencesKey("user_academic_class")
+        val USER_DOB_EPOCH_DAY = longPreferencesKey("user_dob_epoch_day")
+        val USER_AVATAR_PATH = stringPreferencesKey("user_avatar_path")
     }
 
     val preferencesFlow: Flow<AppPreferences> = context.tutorPrefsDataStore.data.map { prefs ->
+        val profile = UserProfile(
+            fullName = prefs[Keys.USER_FULL_NAME] ?: "",
+            academicClass = prefs[Keys.USER_ACADEMIC_CLASS] ?: "",
+            dateOfBirthEpochDay = prefs[Keys.USER_DOB_EPOCH_DAY],
+            avatarPath = prefs[Keys.USER_AVATAR_PATH]?.takeIf { it.isNotBlank() }
+        )
         AppPreferences(
             themeMode = ThemeMode.fromName(prefs[Keys.THEME_MODE] ?: ThemeMode.SYSTEM.name),
             currencySymbol = prefs[Keys.CURRENCY_SYMBOL] ?: "৳",
             defaultRequiredDays = prefs[Keys.DEFAULT_REQUIRED_DAYS] ?: 12,
             remindersEnabled = prefs[Keys.REMINDERS_ENABLED] ?: true,
-            demoDataSeeded = prefs[Keys.DEMO_DATA_SEEDED] ?: false
+            demoDataSeeded = prefs[Keys.DEMO_DATA_SEEDED] ?: false,
+            onboardingCompleted = (prefs[Keys.ONBOARDING_COMPLETED] ?: false) && profile.isComplete,
+            userProfile = profile
         )
     }
 
@@ -53,5 +70,27 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun markDemoSeeded() {
         context.tutorPrefsDataStore.edit { it[Keys.DEMO_DATA_SEEDED] = true }
+    }
+
+    suspend fun saveUserProfile(profile: UserProfile, markOnboardingComplete: Boolean = false) {
+        context.tutorPrefsDataStore.edit { prefs ->
+            prefs[Keys.USER_FULL_NAME] = profile.fullName.trim()
+            prefs[Keys.USER_ACADEMIC_CLASS] = profile.academicClass.trim()
+            val dob = profile.dateOfBirthEpochDay
+            if (dob != null) {
+                prefs[Keys.USER_DOB_EPOCH_DAY] = dob
+            } else {
+                prefs.remove(Keys.USER_DOB_EPOCH_DAY)
+            }
+            val avatar = profile.avatarPath?.takeIf { it.isNotBlank() }
+            if (avatar != null) {
+                prefs[Keys.USER_AVATAR_PATH] = avatar
+            } else {
+                prefs.remove(Keys.USER_AVATAR_PATH)
+            }
+            if (markOnboardingComplete && profile.isComplete) {
+                prefs[Keys.ONBOARDING_COMPLETED] = true
+            }
+        }
     }
 }

@@ -246,12 +246,48 @@ data class CalculationSnapshot(
     val date: LedgerDate get() = LedgerDate.fromEpochDay(snapshotDateEpochDay)
 }
 
+data class UserProfile(
+    val fullName: String = "",
+    val academicClass: String = "",
+    val dateOfBirthEpochDay: Long? = null,
+    val avatarPath: String? = null
+) {
+    val firstName: String
+        get() = fullName.trim().split(Regex("\\s+")).firstOrNull()?.takeIf { it.isNotBlank() } ?: ""
+
+    val initials: String
+        get() = fullName.trim()
+            .split(Regex("\\s+"))
+            .filter { it.isNotBlank() }
+            .take(2)
+            .joinToString("") { it.first().uppercase() }
+            .ifBlank { "TP" }
+
+    val birthDateFormatted: String
+        get() = dateOfBirthEpochDay?.let { LedgerDate.fromEpochDay(it).fullLabel() } ?: ""
+
+    val isComplete: Boolean
+        get() = fullName.trim().isNotBlank() &&
+            academicClass.trim().isNotBlank() &&
+            dateOfBirthEpochDay != null &&
+            dateOfBirthEpochDay <= LedgerDate.today().epochDay
+}
+
 data class AppPreferences(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val currencySymbol: String = "৳",
     val defaultRequiredDays: Int = 12,
     val remindersEnabled: Boolean = true,
-    val demoDataSeeded: Boolean = false
+    val demoDataSeeded: Boolean = false,
+    val onboardingCompleted: Boolean = false,
+    val userProfile: UserProfile = UserProfile()
+)
+
+val AcademicClassOptions = listOf(
+    "Class 1", "Class 2", "Class 3", "Class 4", "Class 5",
+    "Class 6", "Class 7", "Class 8", "Class 9", "Class 10 (SSC)",
+    "Class 11 (HSC)", "Class 12 (HSC)", "O Level", "A Level",
+    "Undergraduate", "Postgraduate", "Other"
 )
 
 val AvatarPaletteHexes = listOf(

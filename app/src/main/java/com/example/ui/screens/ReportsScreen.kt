@@ -122,10 +122,10 @@ fun ReportsScreen(
                     color = LedgerTheme.colors.mutedText
                 )
                 Text(
-                    text = "Reports & PDF",
+                    text = "Analytics & PDF",
                     fontFamily = DisplaySerifFamily,
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 33.sp,
+                    fontSize = 30.sp,
                     letterSpacing = (-0.7).sp,
                     color = MaterialTheme.colorScheme.onBackground
                 )

@@ -277,8 +277,7 @@ fun SectionHeader(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.ExtraBold,
+                style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onBackground
             )
             if (!subtitle.isNullOrBlank()) {
@@ -294,7 +293,7 @@ fun SectionHeader(
                 Text(
                     text = actionLabel,
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
+                    color = LedgerTheme.colors.coralText
                 )
             }
         }
@@ -354,9 +353,13 @@ fun EmptyStateView(
             Spacer(Modifier.height(18.dp))
             Button(
                 onClick = onAction,
-                shape = RoundedCornerShape(999.dp)
+                shape = RoundedCornerShape(999.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = LedgerTheme.colors.coral,
+                    contentColor = Color.White
+                )
             ) {
-                Text(actionLabel)
+                Text(actionLabel, fontWeight = FontWeight.Bold)
             }
         }
     }
