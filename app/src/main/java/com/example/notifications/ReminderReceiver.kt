@@ -4,46 +4,41 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.example.data.local.AppDatabase
-import com.example.data.preferences.UserPreferencesRepository
-import com.example.domain.SalaryCalculator
+import com.example.data.preferences.NotificationSettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
+/**
+ * Reschedules and re-evaluates smart reminders cleanly after device reboot,
+ * timezone change, clock adjustment, app update, or legacy alarm broadcast.
+ */
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         val action = intent?.action ?: return
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val prefsRepo = UserPreferencesRepository(context.applicationContext)
-                val prefs = prefsRepo.preferencesFlow.first()
+                val appCtx = context.applicationContext
+                val db = AppDatabase.getInstance(appCtx)
+                val notifRepo = NotificationSettingsRepository(appCtx, db)
+                val settings = notifRepo.getSettingsOnce()
 
-                if (action == Intent.ACTION_BOOT_COMPLETED) {
-                    if (prefs.remindersEnabled) {
-                        PaymentReminderManager.scheduleDailyReminderCheck(context.applicationContext)
-                    }
+                if (!settings.masterEnabled) {
+                    SmartNotificationEngine.cancelBackgroundChecks(appCtx)
                     return@launch
                 }
 
-                if (action == PaymentReminderManager.ACTION_CHECK_REMINDERS && prefs.remindersEnabled) {
-                    val db = AppDatabase.getInstance(context.applicationContext)
-                    val teachers = db.teacherDao().getAllOnce().map { it.toDomain() }
-                    val attendance = db.attendanceDao().getAllOnce().map { it.toDomain() }
-                    val payments = db.paymentDao().getAllOnce().map { it.toDomain() }
-                    val summaries = teachers.map { t ->
-                        SalaryCalculator.calculateTeacherSummary(t, attendance, payments)
+                when (action) {
+                    Intent.ACTION_BOOT_COMPLETED,
+                    Intent.ACTION_MY_PACKAGE_REPLACED,
+                    Intent.ACTION_TIMEZONE_CHANGED,
+                    Intent.ACTION_TIME_CHANGED -> {
+                        SmartNotificationEngine.scheduleBackgroundChecks(appCtx, 5L)
                     }
-                    PaymentReminderManager.dispatchDueReminders(
-                        context = context.applicationContext,
-                        summaries = summaries,
-                        currencySymbol = prefs.currencySymbol,
-                        language = prefs.appLanguage,
-                        remindersEnabled = prefs.remindersEnabled,
-                        upcomingEnabled = prefs.upcomingRemindersEnabled,
-                        overdueEnabled = prefs.overdueRemindersEnabled
-                    )
+                    PaymentReminderManager.ACTION_CHECK_REMINDERS -> {
+                        SmartNotificationEngine.runEvaluationAndPost(appCtx)
+                    }
                 }
             } finally {
                 pendingResult.finish()

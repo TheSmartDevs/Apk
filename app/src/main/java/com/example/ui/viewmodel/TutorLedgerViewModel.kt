@@ -8,6 +8,7 @@ import com.example.data.export.BackupManager
 import com.example.data.export.PdfReportGenerator
 import com.example.data.export.ReportRequest
 import com.example.data.local.AppDatabase
+import com.example.data.preferences.NotificationSettingsRepository
 import com.example.data.preferences.UserPreferencesRepository
 import com.example.data.repository.TutorRepository
 import com.example.domain.AppLanguage
@@ -24,7 +25,14 @@ import com.example.domain.Teacher
 import com.example.domain.TeacherFinancialSummary
 import com.example.domain.ThemeMode
 import com.example.domain.UserProfile
+import com.example.domain.notifications.GlobalNotificationSettings
+import com.example.domain.notifications.MissingEntryItem
+import com.example.domain.notifications.NotificationCategory
+import com.example.domain.notifications.NotificationHistoryEntry
+import com.example.domain.notifications.SmartReminderEvaluator
+import com.example.domain.notifications.TutorNotificationOverride
 import com.example.notifications.PaymentReminderManager
+import com.example.notifications.SmartNotificationEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -63,6 +71,19 @@ class TutorLedgerViewModel(application: Application) : AndroidViewModel(applicat
     private val database = AppDatabase.getInstance(application)
     private val preferencesRepo = UserPreferencesRepository(application)
     private val repository = TutorRepository(database, preferencesRepo)
+    private val notificationRepo = NotificationSettingsRepository(application, database)
+
+    val notificationSettings: StateFlow<GlobalNotificationSettings> = notificationRepo.settingsFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GlobalNotificationSettings())
+
+    val tutorNotificationOverrides: StateFlow<Map<Long, TutorNotificationOverride>> = notificationRepo.overridesFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    val notificationHistory: StateFlow<List<NotificationHistoryEntry>> = notificationRepo.historyFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val unreadNotificationCount: StateFlow<Int> = notificationRepo.unreadCountFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     private val _isGeneratingPdf = MutableStateFlow(false)
     private val _hasShownSplash = MutableStateFlow(false)
@@ -167,6 +188,7 @@ class TutorLedgerViewModel(application: Application) : AndroidViewModel(applicat
     fun saveAttendance(record: AttendanceRecord) {
         viewModelScope.launch {
             repository.upsertAttendance(record)
+            SmartNotificationEngine.reconcileAfterDataChange(getApplication(), record.teacherId, record.dateEpochDay)
             emitMessage("Attendance saved for ${record.date.shortLabel()}")
         }
     }
@@ -178,6 +200,7 @@ class TutorLedgerViewModel(application: Application) : AndroidViewModel(applicat
             }
             if (existing != null) {
                 repository.deleteAttendance(existing.id)
+                SmartNotificationEngine.reconcileAfterDataChange(getApplication(), teacher.id, date.epochDay)
                 emitMessage("Unmarked ${teacher.displayTitle} for ${date.shortLabel()}")
             } else {
                 val record = AttendanceRecord(
@@ -191,6 +214,7 @@ class TutorLedgerViewModel(application: Application) : AndroidViewModel(applicat
                     notes = ""
                 )
                 repository.upsertAttendance(record)
+                SmartNotificationEngine.reconcileAfterDataChange(getApplication(), teacher.id, date.epochDay)
                 emitMessage("Marked ${teacher.displayTitle} present (+1 day)")
             }
         }
@@ -221,6 +245,10 @@ class TutorLedgerViewModel(application: Application) : AndroidViewModel(applicat
                 )
             }
             repository.bulkUpsertAttendance(records)
+            val todayEpoch = LedgerDate.today().epochDay
+            if (records.any { it.dateEpochDay == todayEpoch }) {
+                SmartNotificationEngine.reconcileAfterDataChange(getApplication(), teacher.id, todayEpoch)
+            }
             emitMessage("Updated ${records.size} teaching day(s) for ${teacher.displayTitle}")
         }
     }
@@ -228,6 +256,7 @@ class TutorLedgerViewModel(application: Application) : AndroidViewModel(applicat
     fun deleteAttendance(record: AttendanceRecord) {
         viewModelScope.launch {
             repository.deleteAttendance(record.id)
+            SmartNotificationEngine.reconcileAfterDataChange(getApplication(), record.teacherId, record.dateEpochDay)
             emitMessage("Removed record for ${record.date.shortLabel()}")
         }
     }
@@ -244,13 +273,12 @@ class TutorLedgerViewModel(application: Application) : AndroidViewModel(applicat
                     teacher = teacher,
                     note = "After ${transaction.paymentType.label}: $amtStr"
                 )
-                PaymentReminderManager.sendPaymentRecordedNotification(
+                SmartNotificationEngine.sendPaymentRecordedAlert(
                     context = getApplication(),
                     teacherId = teacher.id,
                     teacherTitle = teacher.displayTitle,
                     amountFormatted = amtStr,
-                    language = prefs.appLanguage,
-                    remindersEnabled = prefs.remindersEnabled
+                    appLanguage = prefs.appLanguage
                 )
             }
             emitMessage("Recorded ${transaction.paymentType.label}")
@@ -442,21 +470,126 @@ class TutorLedgerViewModel(application: Application) : AndroidViewModel(applicat
     fun setRemindersEnabled(enabled: Boolean) {
         viewModelScope.launch {
             repository.setRemindersEnabled(enabled)
+            notificationRepo.updateSettings { it.copy(masterEnabled = enabled) }
             val app = getApplication<Application>()
             if (enabled) {
-                PaymentReminderManager.scheduleDailyReminderCheck(app)
+                SmartNotificationEngine.scheduleBackgroundChecks(app, 5L)
+                PaymentReminderManager.cancelDailyReminderCheck(app)
             } else {
+                SmartNotificationEngine.cancelBackgroundChecks(app)
                 PaymentReminderManager.cancelDailyReminderCheck(app)
             }
         }
     }
 
     fun setUpcomingRemindersEnabled(enabled: Boolean) {
-        viewModelScope.launch { repository.setUpcomingRemindersEnabled(enabled) }
+        viewModelScope.launch {
+            repository.setUpcomingRemindersEnabled(enabled)
+            notificationRepo.updateSettings { cur ->
+                val cat = cur.categoryConfig(NotificationCategory.SALARY_CYCLE).copy(enabled = enabled)
+                cur.copy(categories = cur.categories + (NotificationCategory.SALARY_CYCLE to cat))
+            }
+        }
     }
 
     fun setOverdueRemindersEnabled(enabled: Boolean) {
-        viewModelScope.launch { repository.setOverdueRemindersEnabled(enabled) }
+        viewModelScope.launch {
+            repository.setOverdueRemindersEnabled(enabled)
+            notificationRepo.updateSettings { cur ->
+                val cat = cur.categoryConfig(NotificationCategory.PAYMENT).copy(enabled = enabled)
+                cur.copy(categories = cur.categories + (NotificationCategory.PAYMENT to cat))
+            }
+        }
+    }
+
+    fun updateNotificationSettings(transform: (GlobalNotificationSettings) -> GlobalNotificationSettings) {
+        viewModelScope.launch {
+            val updated = notificationRepo.updateSettings(transform)
+            repository.setRemindersEnabled(updated.masterEnabled)
+            val app = getApplication<Application>()
+            if (updated.masterEnabled) {
+                SmartNotificationEngine.scheduleBackgroundChecks(app, 5L)
+            } else {
+                SmartNotificationEngine.cancelBackgroundChecks(app)
+            }
+        }
+    }
+
+    fun saveTutorNotificationOverride(override: TutorNotificationOverride) {
+        viewModelScope.launch {
+            notificationRepo.saveTutorOverride(override)
+            SmartNotificationEngine.scheduleNextTargetedCheck(getApplication(), 5L)
+            emitMessage("Tutor reminder preferences saved")
+        }
+    }
+
+    fun resetTutorNotificationOverride(teacherId: Long) {
+        viewModelScope.launch {
+            notificationRepo.resetTutorOverride(teacherId)
+            SmartNotificationEngine.scheduleNextTargetedCheck(getApplication(), 5L)
+            emitMessage("Restored global defaults for tutor")
+        }
+    }
+
+    fun resetNotificationSchedulesOnly() {
+        viewModelScope.launch {
+            notificationRepo.resetSchedulesOnly()
+            SmartNotificationEngine.scheduleNextTargetedCheck(getApplication(), 5L)
+            emitMessage("Reminder schedules reset to defaults")
+        }
+    }
+
+    fun resetNotificationMessagesOnly() {
+        viewModelScope.launch {
+            notificationRepo.resetMessagesOnly()
+            emitMessage("Notification messages reset to defaults")
+        }
+    }
+
+    fun resetAllNotificationSettings() {
+        viewModelScope.launch {
+            notificationRepo.resetAllNotificationSettings()
+            SmartNotificationEngine.scheduleBackgroundChecks(getApplication(), 15L)
+            emitMessage("All notification settings reset (tutor data untouched)")
+        }
+    }
+
+    fun markNotificationHistoryRead(id: Long) {
+        viewModelScope.launch { notificationRepo.markHistoryRead(id) }
+    }
+
+    fun toggleNotificationHistoryRead(id: Long, currentlyRead: Boolean) {
+        viewModelScope.launch { notificationRepo.setHistoryRead(id, !currentlyRead) }
+    }
+
+    fun markAllNotificationHistoryRead() {
+        viewModelScope.launch {
+            notificationRepo.markAllHistoryRead()
+            emitMessage("All notifications marked read")
+        }
+    }
+
+    fun deleteNotificationHistoryItem(id: Long) {
+        viewModelScope.launch { notificationRepo.deleteHistoryItem(id) }
+    }
+
+    fun clearNotificationHistory() {
+        viewModelScope.launch {
+            notificationRepo.clearHistory()
+            emitMessage("Notification history cleared")
+        }
+    }
+
+    fun computeMissingEntriesToday(): List<MissingEntryItem> {
+        val state = uiState.value
+        return SmartReminderEvaluator.detectMissingEntries(
+            teachers = state.teachers,
+            attendanceRecords = state.attendanceRecords,
+            today = LedgerDate.today(),
+            settings = notificationSettings.value,
+            overridesByTeacherId = tutorNotificationOverrides.value,
+            dispatchStates = emptyList()
+        )
     }
 
     fun markNotificationPromptShown() {
@@ -464,23 +597,40 @@ class TutorLedgerViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun triggerImmediateReminderCheck() {
-        val state = uiState.value
-        val prefs = state.preferences
-        PaymentReminderManager.dispatchDueReminders(
-            context = getApplication(),
-            summaries = state.summariesByTeacherId.values.toList(),
-            currencySymbol = prefs.currencySymbol,
-            language = prefs.appLanguage,
-            remindersEnabled = prefs.remindersEnabled,
-            upcomingEnabled = prefs.upcomingRemindersEnabled,
-            overdueEnabled = prefs.overdueRemindersEnabled
-        )
+        viewModelScope.launch(Dispatchers.IO) {
+            SmartNotificationEngine.runEvaluationAndPost(getApplication())
+        }
     }
 
     fun sendTestReminder(): Boolean {
-        return PaymentReminderManager.sendTestNotification(
+        val state = uiState.value
+        val settings = notificationSettings.value
+        return SmartNotificationEngine.sendTestNotification(
             context = getApplication(),
-            language = uiState.value.preferences.appLanguage
+            title = if (state.preferences.appLanguage == AppLanguage.BANGLA) "টিউটর পে স্মার্ট রিমাইন্ডার সক্রিয়" else "Tutor Pay Smart Reminders Active",
+            body = if (state.preferences.appLanguage == AppLanguage.BANGLA) {
+                "বাদ পড়া ক্লাস, বেতন চক্র এবং বকেয়া পেমেন্টের সময় আপনার কাস্টম নিয়মে জানানো হবে।"
+            } else {
+                "Your custom schedule, templates, quiet hours, and grouping rules are ready."
+            },
+            category = NotificationCategory.MISSING_ENTRY,
+            settings = settings,
+            appLanguage = state.preferences.appLanguage
+        )
+    }
+
+    fun sendLivePreviewTestNotification(
+        title: String,
+        body: String,
+        category: NotificationCategory
+    ): Boolean {
+        return SmartNotificationEngine.sendTestNotification(
+            context = getApplication(),
+            title = title,
+            body = body,
+            category = category,
+            settings = notificationSettings.value,
+            appLanguage = uiState.value.preferences.appLanguage
         )
     }
 

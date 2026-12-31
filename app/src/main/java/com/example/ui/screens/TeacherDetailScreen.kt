@@ -89,6 +89,8 @@ fun TeacherDetailScreen(
     onOpenPayment: (Teacher, PaymentTransaction?) -> Unit,
     onGeneratePdf: (Teacher) -> Unit,
     onSaveSnapshot: (Teacher) -> Unit,
+    hasCustomNotificationOverride: Boolean = false,
+    onOpenTutorNotifications: (Teacher) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val summary = uiState.summariesByTeacherId[teacherId]
@@ -431,6 +433,24 @@ fun TeacherDetailScreen(
                                         Spacer(Modifier.width(6.dp))
                                         Text(if (teacher.isActive) "Archive" else "Restore")
                                     }
+                                }
+                                OutlinedButton(
+                                    onClick = { onOpenTutorNotifications(teacher) },
+                                    shape = RoundedCornerShape(999.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("detail_tutor_notifications_button")
+                                ) {
+                                    Icon(
+                                        com.example.ui.components.AppIcons.Bell,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                        tint = if (hasCustomNotificationOverride) LedgerTheme.colors.success else MaterialTheme.colorScheme.primary
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        if (hasCustomNotificationOverride) "Reminder Preferences (Custom)" else "Reminder Preferences (Global Default)"
+                                    )
                                 }
                             }
                         }

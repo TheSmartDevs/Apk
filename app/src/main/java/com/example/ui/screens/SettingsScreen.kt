@@ -76,6 +76,9 @@ fun SettingsScreen(
     onClearAllData: () -> Unit,
     onOpenProfile: () -> Unit,
     onOpenAbout: () -> Unit,
+    unreadNotificationCount: Int = 0,
+    onOpenNotificationCenter: () -> Unit = {},
+    onOpenNotificationHistory: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val strings = LocalStrings.current
@@ -261,25 +264,31 @@ fun SettingsScreen(
                 ToggleRow(
                     icon = AppIcons.Bell,
                     title = strings.enableReminders,
-                    subtitle = if (isBn) "দৈনিক স্মার্ট বেতন ও চক্রের সতর্কতা" else "Daily smart payment & cycle alerts",
+                    subtitle = if (isBn) "কাস্টম সময়সূচি, নীরব সময় ও স্মার্ট সতর্কতা" else "Custom schedules, quiet hours & smart alerts",
                     checked = prefs.remindersEnabled,
                     onCheckedChange = onSetReminders
                 )
+                SettingsRowItem(
+                    icon = AppIcons.Settings,
+                    title = if (isBn) "নোটিফিকেশন কন্ট্রোল সেন্টার" else "Notification Control Center",
+                    subtitle = if (isBn) {
+                        "সময়, বিরতি, টেমপ্লেট, ভাষা, নীরব সময়, সাউন্ড ও গ্রুপিং"
+                    } else {
+                        "Schedules, limits, templates, language, quiet hours, sound & grouping"
+                    },
+                    onClick = onOpenNotificationCenter
+                )
+                SettingsRowItem(
+                    icon = AppIcons.Clock,
+                    title = if (isBn) "নোটিফিকেশন ইতিহাস" else "Notification History",
+                    subtitle = if (unreadNotificationCount > 0) {
+                        if (isBn) "${unreadNotificationCount.toString().localizedDigits(lang)}টি অপঠিত বার্তা" else "$unreadNotificationCount unread notification(s)"
+                    } else {
+                        if (isBn) "পাঠানো রিমাইন্ডার দেখুন ও খুঁজুন" else "Search, filter, and manage past alerts"
+                    },
+                    onClick = onOpenNotificationHistory
+                )
                 if (prefs.remindersEnabled) {
-                    ToggleRow(
-                        icon = AppIcons.Clock,
-                        title = strings.upcomingReminders,
-                        subtitle = strings.upcomingRemindersSub,
-                        checked = prefs.upcomingRemindersEnabled,
-                        onCheckedChange = onSetUpcomingReminders
-                    )
-                    ToggleRow(
-                        icon = AppIcons.Banknote,
-                        title = strings.overdueReminders,
-                        subtitle = strings.overdueRemindersSub,
-                        checked = prefs.overdueRemindersEnabled,
-                        onCheckedChange = onSetOverdueReminders
-                    )
                     OutlinedButton(
                         onClick = {
                             val sent = onSendTestReminder()

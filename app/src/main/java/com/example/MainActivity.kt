@@ -77,6 +77,7 @@ import com.example.domain.ReportType
 import com.example.domain.Teacher
 import com.example.domain.ThemeMode
 import com.example.notifications.PaymentReminderManager
+import com.example.notifications.SmartNotificationEngine
 import com.example.ui.components.AppIcons
 import com.example.ui.components.AttendanceEntrySheet
 import com.example.ui.components.DockNavItem
@@ -99,6 +100,10 @@ import com.example.ui.screens.SplashScreen
 import com.example.ui.screens.TeacherDetailScreen
 import com.example.ui.screens.TeacherFormScreen
 import com.example.ui.screens.TeachersScreen
+import com.example.ui.screens.notifications.MissingEntriesScreen
+import com.example.ui.screens.notifications.NotificationControlCenterScreen
+import com.example.ui.screens.notifications.NotificationHistoryScreen
+import com.example.ui.screens.notifications.TutorNotificationSettingsScreen
 import com.example.ui.theme.LedgerTheme
 import com.example.ui.theme.TutorLedgerTheme
 import com.example.ui.viewmodel.TutorLedgerViewModel
@@ -115,6 +120,10 @@ private const val ROUTE_TEACHER_DETAIL = "teacher_detail/{teacherId}"
 private const val ROUTE_TEACHER_FORM = "teacher_form/{teacherId}"
 private const val ROUTE_ABOUT = "about"
 private const val ROUTE_PROFILE = "profile_edit"
+private const val ROUTE_NOTIFICATION_CENTER = "notification_center"
+private const val ROUTE_NOTIFICATION_HISTORY = "notification_history"
+private const val ROUTE_MISSING_ENTRIES = "missing_entries"
+private const val ROUTE_TUTOR_NOTIFICATIONS = "tutor_notifications/{teacherId}"
 
 private val TopRouteSet = setOf(
     ROUTE_DASHBOARD,
@@ -155,6 +164,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         pendingDeepLinkRoute.value = intent?.getStringExtra(PaymentReminderManager.EXTRA_OPEN_ROUTE)
         PaymentReminderManager.ensureChannels(this)
+        SmartNotificationEngine.ensureBaseChannels(this)
 
         setContent {
             val viewModel: TutorLedgerViewModel = viewModel()
@@ -250,6 +260,10 @@ private fun TutorLedgerApp(
     val strings = LocalStrings.current
     val navController = rememberNavController()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val notificationSettings by viewModel.notificationSettings.collectAsStateWithLifecycle()
+    val tutorOverrides by viewModel.tutorNotificationOverrides.collectAsStateWithLifecycle()
+    val notificationHistory by viewModel.notificationHistory.collectAsStateWithLifecycle()
+    val unreadNotifCount by viewModel.unreadNotificationCount.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -291,7 +305,7 @@ private fun TutorLedgerApp(
     ) { granted ->
         if (granted) {
             viewModel.setRemindersEnabled(true)
-            PaymentReminderManager.scheduleDailyReminderCheck(context)
+            SmartNotificationEngine.scheduleBackgroundChecks(context, 5L)
             viewModel.triggerImmediateReminderCheck()
         } else {
             viewModel.setRemindersEnabled(false)
@@ -301,10 +315,10 @@ private fun TutorLedgerApp(
     // Show first-time explanation dialog ONCE after onboarding (never nag repeatedly)
     LaunchedEffect(uiState.preferences.onboardingCompleted, uiState.preferences.notificationPromptShown) {
         if (uiState.preferences.onboardingCompleted && !uiState.preferences.notificationPromptShown) {
-            if (PaymentReminderManager.hasNotificationPermission(context)) {
+            if (SmartNotificationEngine.hasNotificationPermission(context)) {
                 viewModel.markNotificationPromptShown()
-                if (uiState.preferences.remindersEnabled) {
-                    PaymentReminderManager.scheduleDailyReminderCheck(context)
+                if (notificationSettings.masterEnabled) {
+                    SmartNotificationEngine.scheduleBackgroundChecks(context, 15L)
                 }
             } else {
                 showNotifExplainDialog = true
@@ -312,10 +326,10 @@ private fun TutorLedgerApp(
         }
     }
 
-    // Schedule/check daily reminder once data finishes loading when reminders are active
-    LaunchedEffect(uiState.preferences.remindersEnabled, uiState.teachers.size) {
-        if (uiState.preferences.remindersEnabled && PaymentReminderManager.hasNotificationPermission(context)) {
-            PaymentReminderManager.scheduleDailyReminderCheck(context)
+    // Schedule smart background checks once data finishes loading when reminders are active
+    LaunchedEffect(notificationSettings.masterEnabled, uiState.teachers.size) {
+        if (notificationSettings.masterEnabled && SmartNotificationEngine.hasNotificationPermission(context)) {
+            SmartNotificationEngine.scheduleBackgroundChecks(context, 15L)
             if (uiState.teachers.isNotEmpty()) {
                 viewModel.triggerImmediateReminderCheck()
             }
@@ -419,12 +433,12 @@ private fun TutorLedgerApp(
 
     fun requestOrEnableNotifications() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            !PaymentReminderManager.hasNotificationPermission(context)
+            !SmartNotificationEngine.hasNotificationPermission(context)
         ) {
             notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
             viewModel.setRemindersEnabled(true)
-            PaymentReminderManager.scheduleDailyReminderCheck(context)
+            SmartNotificationEngine.scheduleBackgroundChecks(context, 5L)
         }
     }
 
@@ -521,7 +535,7 @@ private fun TutorLedgerApp(
                                 onSeeAllTeachers = { navigateTop(ROUTE_TEACHERS) },
                                 onOpenAnalytics = { navigateTop(ROUTE_REPORTS) },
                                 onOpenProfile = { navController.navigate(ROUTE_PROFILE) },
-                                onOpenNotifications = { navigateTop(ROUTE_SETTINGS) },
+                                onOpenNotifications = { navController.navigate(ROUTE_NOTIFICATION_HISTORY) },
                                 onToggleTheme = {
                                     val next = when (uiState.preferences.themeMode) {
                                         ThemeMode.DARK -> ThemeMode.LIGHT
@@ -611,7 +625,10 @@ private fun TutorLedgerApp(
                                 onLoadSampleData = viewModel::reloadStarterDemoData,
                                 onClearAllData = viewModel::clearAllData,
                                 onOpenProfile = { navController.navigate(ROUTE_PROFILE) },
-                                onOpenAbout = { navController.navigate(ROUTE_ABOUT) }
+                                onOpenAbout = { navController.navigate(ROUTE_ABOUT) },
+                                unreadNotificationCount = unreadNotifCount,
+                                onOpenNotificationCenter = { navController.navigate(ROUTE_NOTIFICATION_CENTER) },
+                                onOpenNotificationHistory = { navController.navigate(ROUTE_NOTIFICATION_HISTORY) }
                             )
                         }
 
@@ -654,6 +671,10 @@ private fun TutorLedgerApp(
                                 },
                                 onSaveSnapshot = { teacher ->
                                     viewModel.saveSnapshotForTeacher(teacher)
+                                },
+                                hasCustomNotificationOverride = tutorOverrides[teacherId]?.useCustomSettings == true,
+                                onOpenTutorNotifications = { t ->
+                                    navController.navigate("tutor_notifications/${t.id}")
                                 }
                             )
                         }
@@ -701,6 +722,103 @@ private fun TutorLedgerApp(
                                 },
                                 onBack = { navController.popBackStack() }
                             )
+                        }
+
+                        composable(
+                            route = ROUTE_NOTIFICATION_CENTER,
+                            enterTransition = { MotionSystem.forwardEnter(reducedMotion) },
+                            popExitTransition = { MotionSystem.popExit(reducedMotion) }
+                        ) {
+                            val missingToday = remember(uiState.teachers, uiState.attendanceRecords, notificationSettings, tutorOverrides) {
+                                viewModel.computeMissingEntriesToday()
+                            }
+                            NotificationControlCenterScreen(
+                                settings = notificationSettings,
+                                teachers = uiState.teachers,
+                                overridesByTeacherId = tutorOverrides,
+                                unreadHistoryCount = unreadNotifCount,
+                                missingEntriesCount = missingToday.size,
+                                userProfile = uiState.preferences.userProfile,
+                                onUpdateSettings = viewModel::updateNotificationSettings,
+                                onOpenTutorOverride = { id -> navController.navigate("tutor_notifications/$id") },
+                                onOpenHistory = { navController.navigate(ROUTE_NOTIFICATION_HISTORY) },
+                                onOpenMissingEntries = { navController.navigate(ROUTE_MISSING_ENTRIES) },
+                                onSendTest = { t, b, cat -> viewModel.sendLivePreviewTestNotification(t, b, cat) },
+                                onRequestPermission = { requestOrEnableNotifications() },
+                                onResetSchedules = viewModel::resetNotificationSchedulesOnly,
+                                onResetMessages = viewModel::resetNotificationMessagesOnly,
+                                onResetAll = viewModel::resetAllNotificationSettings,
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+
+                        composable(
+                            route = ROUTE_NOTIFICATION_HISTORY,
+                            enterTransition = { MotionSystem.forwardEnter(reducedMotion) },
+                            popExitTransition = { MotionSystem.popExit(reducedMotion) }
+                        ) {
+                            NotificationHistoryScreen(
+                                history = notificationHistory,
+                                teachers = uiState.teachers,
+                                onBack = { navController.popBackStack() },
+                                onOpenEntry = { item ->
+                                    viewModel.markNotificationHistoryRead(item.id)
+                                    if (item.deepLinkRoute.isNotBlank() && item.deepLinkRoute != ROUTE_NOTIFICATION_HISTORY) {
+                                        runCatching { navController.navigate(item.deepLinkRoute) }
+                                    }
+                                },
+                                onToggleRead = { item -> viewModel.toggleNotificationHistoryRead(item.id, item.isRead) },
+                                onMarkAllRead = viewModel::markAllNotificationHistoryRead,
+                                onDeleteItem = viewModel::deleteNotificationHistoryItem,
+                                onClearAll = viewModel::clearNotificationHistory
+                            )
+                        }
+
+                        composable(
+                            route = ROUTE_MISSING_ENTRIES,
+                            enterTransition = { MotionSystem.forwardEnter(reducedMotion) },
+                            popExitTransition = { MotionSystem.popExit(reducedMotion) }
+                        ) {
+                            val missingToday = remember(uiState.teachers, uiState.attendanceRecords, notificationSettings, tutorOverrides) {
+                                viewModel.computeMissingEntriesToday()
+                            }
+                            MissingEntriesScreen(
+                                missingEntries = missingToday,
+                                onBack = { navController.popBackStack() },
+                                onLogClass = { teacher, date ->
+                                    val existing = uiState.attendanceRecords.firstOrNull {
+                                        it.teacherId == teacher.id && it.dateEpochDay == date.epochDay
+                                    }
+                                    attendanceSheet = ActiveAttendanceSheet(teacher, date, existing)
+                                },
+                                onOpenTeacher = { id -> navController.navigate("teacher_detail/$id") }
+                            )
+                        }
+
+                        composable(
+                            route = ROUTE_TUTOR_NOTIFICATIONS,
+                            arguments = listOf(navArgument("teacherId") { type = NavType.LongType }),
+                            enterTransition = { MotionSystem.forwardEnter(reducedMotion) },
+                            popExitTransition = { MotionSystem.popExit(reducedMotion) }
+                        ) { entry ->
+                            val teacherId = entry.arguments?.getLong("teacherId") ?: 0L
+                            val teacher = uiState.teachers.firstOrNull { it.id == teacherId }
+                            if (teacher != null) {
+                                TutorNotificationSettingsScreen(
+                                    teacher = teacher,
+                                    userProfile = uiState.preferences.userProfile,
+                                    globalSettings = notificationSettings,
+                                    existingOverride = tutorOverrides[teacherId],
+                                    onSave = viewModel::saveTutorNotificationOverride,
+                                    onResetToGlobal = { viewModel.resetTutorNotificationOverride(teacherId) },
+                                    onSendTest = { t, b ->
+                                        viewModel.sendLivePreviewTestNotification(t, b, com.example.domain.notifications.NotificationCategory.MISSING_ENTRY)
+                                    },
+                                    onBack = { navController.popBackStack() }
+                                )
+                            } else {
+                                LaunchedEffect(Unit) { navController.popBackStack() }
+                            }
                         }
                     }
                 }
