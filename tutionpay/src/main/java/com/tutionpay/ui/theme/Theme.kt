@@ -9,92 +9,88 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-
-// Brand palette inspired by the Tution Pay emerald & gold identity
-val EmeraldPrimary = Color(0xFF0A4A28)
-val EmeraldForest = Color(0xFF06301A)
-val EmeraldBright = Color(0xFF147542)
-val EmeraldSoftLight = Color(0xFFDCEFE2)
-val EmeraldSoftDark = Color(0xFF143825)
-val GoldAccent = Color(0xFFF5C518)
-val GoldSoftLight = Color(0xFFFFF4C7)
-val GoldSoftDark = Color(0xFF3A300B)
-val MintBackground = Color(0xFFF4FAF6)
-val NavyInk = Color(0xFF0D1B2A)
-
-// Semantic status colors (exact match to approved PDF spec)
-val StatusPaid = Color(0xFF12823F)
-val StatusPartial = Color(0xFFB96F00)
-val StatusDue = Color(0xFFC81E1E)
-val StatusUpcoming = Color(0xFF1668C4)
-val StatusInactive = Color(0xFF62686E)
 
 private val LightColorScheme = lightColorScheme(
     primary = EmeraldPrimary,
     onPrimary = Color.White,
     primaryContainer = EmeraldSoftLight,
-    onPrimaryContainer = EmeraldForest,
-    secondary = Color(0xFF9C7800),
+    onPrimaryContainer = EmeraldOnContainerLight,
+    secondary = GoldDeep,
     onSecondary = Color.White,
     secondaryContainer = GoldSoftLight,
-    onSecondaryContainer = Color(0xFF3B2E00),
+    onSecondaryContainer = GoldOnContainerLight,
     tertiary = StatusUpcoming,
     onTertiary = Color.White,
-    background = MintBackground,
-    onBackground = Color(0xFF112018),
-    surface = Color.White,
-    onSurface = Color(0xFF112018),
-    surfaceVariant = Color(0xFFE7F2EB),
-    onSurfaceVariant = Color(0xFF3B5245),
-    surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFF8FCF9),
-    surfaceContainer = Color(0xFFEDF6F0),
-    surfaceContainerHigh = Color(0xFFE2EFE7),
-    surfaceContainerHighest = Color(0xFFD6E7DC),
-    outline = Color(0xFF9AB4A4),
-    outlineVariant = Color(0xFFCADCD1),
+    tertiaryContainer = StatusUpcomingSoftLight,
+    onTertiaryContainer = Color(0xFF0F2D5E),
+    background = LightBg,
+    onBackground = LightInk,
+    surface = LightSurface,
+    onSurface = LightInk,
+    surfaceVariant = LightSurfaceMid,
+    onSurfaceVariant = LightMuted,
+    surfaceContainerLowest = LightSurface,
+    surfaceContainerLow = LightSurfaceLow,
+    surfaceContainer = LightSurfaceMid,
+    surfaceContainerHigh = LightSurfaceHigh,
+    surfaceContainerHighest = Color(0xFFC9DCD1),
+    outline = LightOutlineStrong,
+    outlineVariant = LightBorder,
     error = StatusDue,
-    onError = Color.White
+    onError = Color.White,
+    errorContainer = StatusDueSoftLight,
+    onErrorContainer = Color(0xFF7A1212)
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Color(0xFF4ADE80),
+    primary = EmeraldDarkAccent,
     onPrimary = EmeraldForest,
     primaryContainer = EmeraldSoftDark,
-    onPrimaryContainer = Color(0xFFC6F6D5),
+    onPrimaryContainer = EmeraldOnContainerDark,
     secondary = GoldAccent,
     onSecondary = Color(0xFF281F00),
     secondaryContainer = GoldSoftDark,
-    onSecondaryContainer = Color(0xFFFFE680),
-    tertiary = Color(0xFF60A5FA),
-    onTertiary = Color(0xFF0A2540),
-    background = Color(0xFF08140E),
-    onBackground = Color(0xFFEDF7F1),
-    surface = Color(0xFF0E1F16),
-    onSurface = Color(0xFFEDF7F1),
-    surfaceVariant = Color(0xFF173022),
-    onSurfaceVariant = Color(0xFFB5CFC0),
-    surfaceContainerLowest = Color(0xFF06100B),
-    surfaceContainerLow = Color(0xFF0E1F16),
-    surfaceContainer = Color(0xFF13291D),
-    surfaceContainerHigh = Color(0xFF193525),
-    surfaceContainerHighest = Color(0xFF21422F),
-    outline = Color(0xFF3D634E),
-    outlineVariant = Color(0xFF244332),
-    error = Color(0xFFF87171),
-    onError = Color(0xFF3F0808)
+    onSecondaryContainer = GoldOnContainerDark,
+    tertiary = StatusUpcomingDark,
+    onTertiary = Color(0xFF09203A),
+    tertiaryContainer = StatusUpcomingSoftDark,
+    onTertiaryContainer = Color(0xFFCDE2FF),
+    background = DarkBg,
+    onBackground = DarkInk,
+    surface = DarkSurface,
+    onSurface = DarkInk,
+    surfaceVariant = DarkSurfaceMid,
+    onSurfaceVariant = DarkMuted,
+    surfaceContainerLowest = DarkBg,
+    surfaceContainerLow = DarkSurfaceLow,
+    surfaceContainer = DarkSurfaceMid,
+    surfaceContainerHigh = DarkSurfaceHigh,
+    surfaceContainerHighest = Color(0xFF284C3B),
+    outline = DarkOutlineStrong,
+    outlineVariant = DarkBorder,
+    error = StatusDueDark,
+    onError = Color(0xFF3F0808),
+    errorContainer = StatusDueSoftDark,
+    onErrorContainer = Color(0xFFFFD0D4)
 )
 
 @Immutable
 data class TutionPayExtendedColors(
     val isDark: Boolean,
     val heroStart: Color,
+    val heroMid: Color,
     val heroEnd: Color,
     val gold: Color,
+    val goldStart: Color,
+    val goldEnd: Color,
+    val goldText: Color,
     val goldContainer: Color,
     val onGoldContainer: Color,
+    val emeraldAccent: Color,
+    val emeraldContainer: Color,
     val paid: Color,
     val paidSoft: Color,
     val partial: Color,
@@ -105,62 +101,121 @@ data class TutionPayExtendedColors(
     val upcomingSoft: Color,
     val inactive: Color,
     val inactiveSoft: Color,
+    val violet: Color,
+    val violetSoft: Color,
+    val teal: Color,
+    val tealSoft: Color,
     val cardBorder: Color,
+    val hairline: Color,
+    val mutedText: Color,
     val subtleText: Color,
-    val dockSurface: Color
-)
+    val sandSurface: Color,
+    val sandTrack: Color,
+    val dockSurface: Color,
+    val dockIcon: Color,
+    val dockRim: Color
+) {
+    val heroBrush: Brush
+        get() = Brush.linearGradient(listOf(heroStart, heroMid, heroEnd))
+
+    val emeraldCtaBrush: Brush
+        get() = Brush.linearGradient(
+            if (isDark) listOf(Color(0xFF147A46), Color(0xFF0C5A32), Color(0xFF083F22))
+            else listOf(Color(0xFF127240), EmeraldPrimary, EmeraldForest)
+        )
+
+    val goldBrush: Brush
+        get() = Brush.linearGradient(listOf(goldStart, gold, goldEnd))
+
+    val goldProgressBrush: Brush
+        get() = Brush.linearGradient(listOf(goldEnd, gold, goldStart))
+}
 
 private val LightExtendedColors = TutionPayExtendedColors(
     isDark = false,
-    heroStart = EmeraldPrimary,
-    heroEnd = EmeraldForest,
+    heroStart = LightHeroStart,
+    heroMid = LightHeroMid,
+    heroEnd = LightHeroEnd,
     gold = GoldAccent,
+    goldStart = GoldStart,
+    goldEnd = GoldEnd,
+    goldText = GoldDeep,
     goldContainer = GoldSoftLight,
-    onGoldContainer = Color(0xFF3B2E00),
+    onGoldContainer = GoldOnContainerLight,
+    emeraldAccent = EmeraldPrimary,
+    emeraldContainer = EmeraldSoftLight,
     paid = StatusPaid,
-    paidSoft = Color(0xFFE3F5EA),
+    paidSoft = StatusPaidSoftLight,
     partial = StatusPartial,
-    partialSoft = Color(0xFFFFF1DB),
+    partialSoft = StatusPartialSoftLight,
     due = StatusDue,
-    dueSoft = Color(0xFFFCE8E8),
+    dueSoft = StatusDueSoftLight,
     upcoming = StatusUpcoming,
-    upcomingSoft = Color(0xFFE4F0FC),
+    upcomingSoft = StatusUpcomingSoftLight,
     inactive = StatusInactive,
-    inactiveSoft = Color(0xFFECEFF1),
-    cardBorder = Color(0xFFCCE0D4),
-    subtleText = Color(0xFF475F52),
-    dockSurface = Color.White
+    inactiveSoft = StatusInactiveSoftLight,
+    violet = VioletAccent,
+    violetSoft = VioletSoftLight,
+    teal = TealAccent,
+    tealSoft = TealSoftLight,
+    cardBorder = LightBorder,
+    hairline = LightBorder,
+    mutedText = LightMuted,
+    subtleText = LightMuted,
+    sandSurface = LightSurfaceMid,
+    sandTrack = LightSurfaceHigh,
+    dockSurface = LightSurface,
+    dockIcon = LightMuted,
+    dockRim = LightBorder
 )
 
 private val DarkExtendedColors = TutionPayExtendedColors(
     isDark = true,
-    heroStart = Color(0xFF0E5C33),
-    heroEnd = Color(0xFF072B17),
+    heroStart = DarkHeroStart,
+    heroMid = DarkHeroMid,
+    heroEnd = DarkHeroEnd,
     gold = GoldAccent,
+    goldStart = GoldStart,
+    goldEnd = GoldEnd,
+    goldText = GoldAccent,
     goldContainer = GoldSoftDark,
-    onGoldContainer = Color(0xFFFFE680),
-    paid = Color(0xFF4ADE80),
-    paidSoft = Color(0xFF103622),
-    partial = Color(0xFFFBBF24),
-    partialSoft = Color(0xFF3A2A0A),
-    due = Color(0xFFF87171),
-    dueSoft = Color(0xFF3B1515),
-    upcoming = Color(0xFF60A5FA),
-    upcomingSoft = Color(0xFF122844),
-    inactive = Color(0xFF9CA3AF),
-    inactiveSoft = Color(0xFF1F2933),
-    cardBorder = Color(0xFF224231),
-    subtleText = Color(0xFFB5CFC0),
-    dockSurface = Color(0xFF0C1C14)
+    onGoldContainer = GoldOnContainerDark,
+    emeraldAccent = EmeraldDarkAccent,
+    emeraldContainer = EmeraldSoftDark,
+    paid = StatusPaidDark,
+    paidSoft = StatusPaidSoftDark,
+    partial = StatusPartialDark,
+    partialSoft = StatusPartialSoftDark,
+    due = StatusDueDark,
+    dueSoft = StatusDueSoftDark,
+    upcoming = StatusUpcomingDark,
+    upcomingSoft = StatusUpcomingSoftDark,
+    inactive = StatusInactiveDark,
+    inactiveSoft = StatusInactiveSoftDark,
+    violet = VioletDark,
+    violetSoft = VioletSoftDark,
+    teal = TealDark,
+    tealSoft = TealSoftDark,
+    cardBorder = DarkBorder,
+    hairline = DarkBorder,
+    mutedText = DarkMuted,
+    subtleText = DarkMuted,
+    sandSurface = DarkSurfaceMid,
+    sandTrack = DarkSurfaceHigh,
+    dockSurface = DarkDock,
+    dockIcon = Color(0xFF9AC2AE),
+    dockRim = DarkDockRim
 )
 
 val LocalTutionColors = staticCompositionLocalOf { LightExtendedColors }
 
+// Exact shape radius parity with Tutor Pay
 private val AppShapes = Shapes(
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp)
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(30.dp)
 )
 
 @Composable

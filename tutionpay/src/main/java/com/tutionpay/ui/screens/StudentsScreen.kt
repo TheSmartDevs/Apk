@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -23,26 +24,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.CameraAlt
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Group
-import androidx.compose.material.icons.rounded.Phone
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Sort
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -55,11 +43,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.tutionpay.data.db.BatchEntity
 import com.tutionpay.data.db.CategoryEntity
 import com.tutionpay.data.db.StudentEntity
@@ -75,9 +66,15 @@ import com.tutionpay.domain.StudentSortOption
 import com.tutionpay.domain.formatCurrency
 import com.tutionpay.ui.TutionUiState
 import com.tutionpay.ui.components.EmptyStatePanel
+import com.tutionpay.ui.components.GradientPrimaryButton
 import com.tutionpay.ui.components.PersonAvatar
 import com.tutionpay.ui.components.SoftCard
+import com.tutionpay.ui.components.SquircleTopButton
 import com.tutionpay.ui.components.StatusBadge
+import com.tutionpay.ui.components.TutionFilterChip
+import com.tutionpay.ui.components.TutionIcons
+import com.tutionpay.ui.components.TutionOutlineButton
+import com.tutionpay.ui.components.TutionTextField
 import com.tutionpay.ui.strings.LocalTutionStrings
 import com.tutionpay.ui.theme.TutionTheme
 
@@ -88,6 +85,7 @@ fun StudentsDirectoryScreen(
     onOpenStudent: (Long) -> Unit
 ) {
     val s = LocalTutionStrings.current
+    val c = TutionTheme.colors
     val bn = s.isBengali
     val cur = state.preferences.currencySymbol
     var query by remember { mutableStateOf("") }
@@ -134,11 +132,12 @@ fun StudentsDirectoryScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onAddStudent,
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.padding(bottom = 84.dp).testTag("fab_add_student")
+                shape = RoundedCornerShape(18.dp),
+                containerColor = c.heroStart,
+                contentColor = c.gold,
+                modifier = Modifier.padding(bottom = 86.dp).testTag("fab_add_student")
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = s.addStudent)
+                Icon(TutionIcons.Plus, contentDescription = s.addStudent, modifier = Modifier.size(24.dp))
             }
         }
     ) { innerPadding ->
@@ -149,22 +148,25 @@ fun StudentsDirectoryScreen(
                 .statusBarsPadding()
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column {
-                    Text(s.navStudents, style = MaterialTheme.typography.headlineMedium)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(s.navStudents, style = MaterialTheme.typography.displayMedium.copy(fontSize = 26.sp, lineHeight = if (bn) 36.sp else 32.sp))
                     Text(
                         text = if (bn) "${LedgerDate.toBengaliDigits(filtered.size.toString())} জন শিক্ষার্থী" else "${filtered.size} students shown",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = TutionTheme.colors.subtleText
+                        style = MaterialTheme.typography.labelMedium,
+                        color = c.mutedText
                     )
                 }
-                Row {
-                    IconButton(onClick = { showSortMenu = true }) {
-                        Icon(Icons.Rounded.Sort, contentDescription = "Sort")
-                    }
+                Box {
+                    SquircleTopButton(
+                        icon = TutionIcons.Sort,
+                        contentDescription = "Sort",
+                        onClick = { showSortMenu = true },
+                        testTag = "students_sort_button"
+                    )
                     DropdownMenu(expanded = showSortMenu, onDismissRequest = { showSortMenu = false }) {
                         DropdownMenuItem(text = { Text(if (bn) "নাম (ক-হ)" else "Name (A–Z)") }, onClick = { sort = StudentSortOption.NAME_ASC; showSortMenu = false })
                         DropdownMenuItem(text = { Text(if (bn) "নতুন ভর্তি" else "Newest Admission") }, onClick = { sort = StudentSortOption.ADMISSION_NEWEST; showSortMenu = false })
@@ -174,18 +176,18 @@ fun StudentsDirectoryScreen(
                 }
             }
 
-            OutlinedTextField(
+            TutionTextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text(s.searchHint, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                trailingIcon = {
+                placeholder = s.searchHint,
+                leadingIcon = TutionIcons.Search,
+                trailingContent = {
                     if (query.isNotEmpty()) {
-                        IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, contentDescription = "Clear") }
+                        IconButton(onClick = { query = "" }) {
+                            Icon(TutionIcons.Close, contentDescription = "Clear", modifier = Modifier.size(18.dp))
+                        }
                     }
                 },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("students_search_input")
             )
 
@@ -193,7 +195,7 @@ fun StudentsDirectoryScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 val options = listOf(
@@ -207,23 +209,23 @@ fun StudentsDirectoryScreen(
                     StudentFilterOption.ARCHIVED to (if (bn) "আর্কাইভ" else "Archived")
                 )
                 options.forEach { (opt, label) ->
-                    FilterChip(
+                    TutionFilterChip(
+                        label = label,
                         selected = filter == opt,
-                        onClick = { filter = opt },
-                        label = { Text(label) }
+                        onClick = { filter = opt }
                     )
                 }
             }
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 120.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 124.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (filtered.isEmpty()) {
                     item {
                         EmptyStatePanel(
-                            icon = Icons.Rounded.Group,
+                            icon = TutionIcons.Students,
                             title = if (state.students.isEmpty()) s.noStudentsYet else if (bn) "কোনো ফলাফল নেই" else "No matching students",
                             subtitle = if (bn) "নতুন শিক্ষার্থী যোগ করতে নিচের বোতামে ট্যাপ করুন।" else "Tap Add Student to create a full academic and fee profile.",
                             actionLabel = s.addStudent,
@@ -248,14 +250,15 @@ private fun StudentDirectoryCard(
     onClick: () -> Unit
 ) {
     val st = snap.student
+    val c = TutionTheme.colors
     SoftCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(13.dp)
         ) {
-            PersonAvatar(name = st.fullName, photoPath = st.photoPath, size = 54.dp, seed = st.studentCode)
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            PersonAvatar(name = st.fullName, photoPath = st.photoPath, size = 56.dp, seed = st.studentCode)
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -268,13 +271,13 @@ private fun StudentDirectoryCard(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(8.dp))
                     StatusBadge(snap.status, bn)
                 }
                 Text(
                     listOf(st.studentCode, st.classLevel, st.primarySubject).filter { it.isNotBlank() }.joinToString(" • "),
                     style = MaterialTheme.typography.bodySmall,
-                    color = TutionTheme.colors.subtleText,
+                    color = c.mutedText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -285,15 +288,15 @@ private fun StudentDirectoryCard(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (st.phone.isNotBlank()) {
-                            Icon(Icons.Rounded.Phone, contentDescription = null, modifier = Modifier.size(13.dp), tint = TutionTheme.colors.subtleText)
-                            Spacer(Modifier.width(4.dp))
-                            Text(PhoneUtils.formatLocalOrDisplay(st.phone), style = MaterialTheme.typography.labelSmall, color = TutionTheme.colors.subtleText)
+                            Icon(TutionIcons.Phone, contentDescription = null, modifier = Modifier.size(13.dp), tint = c.mutedText)
+                            Spacer(Modifier.width(5.dp))
+                            Text(PhoneUtils.formatLocalOrDisplay(st.phone), style = MaterialTheme.typography.labelSmall, color = c.mutedText)
                         }
                     }
                     Text(
                         "${formatCurrency(st.monthlyFee, currency, bn)}/${if (bn) "মাস" else "mo"}",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                        color = if (c.isDark) c.emeraldAccent else MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.ExtraBold
                     )
                 }
@@ -313,6 +316,7 @@ fun StudentFormScreen(
     onBack: () -> Unit,
     onSave: (StudentEntity, Boolean) -> Unit
 ) {
+    val c = TutionTheme.colors
     val today = LedgerDate.today()
     var fullName by remember(existing) { mutableStateOf(existing?.fullName.orEmpty()) }
     var photoPath by remember(existing) { mutableStateOf(existing?.photoPath.orEmpty()) }
@@ -351,11 +355,18 @@ fun StudentFormScreen(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(if (existing == null) (if (bn) "নতুন শিক্ষার্থী" else "Add Student") else (if (bn) "শিক্ষার্থী সম্পাদনা" else "Edit Student")) },
+                title = {
+                    Text(
+                        if (existing == null) (if (bn) "নতুন শিক্ষার্থী" else "Add Student")
+                        else (if (bn) "শিক্ষার্থী সম্পাদনা" else "Edit Student"),
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(TutionIcons.ArrowLeft, contentDescription = "Back") }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
@@ -367,127 +378,161 @@ fun StudentFormScreen(
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                PersonAvatar(name = fullName.ifBlank { "ST" }, photoPath = photoPath, size = 68.dp)
-                OutlinedButton(
-                    onClick = { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                    modifier = Modifier.height(48.dp)
+            // Photo Card
+            SoftCard(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Icon(Icons.Rounded.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(if (bn) "শিক্ষার্থীর ছবি" else "Student Photo")
-                }
-            }
-
-            errorMsg?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold) }
-
-            Text(if (bn) "ব্যক্তিগত তথ্য" else "Personal Details", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-            OutlinedTextField(fullName, { fullName = it; errorMsg = null }, label = { Text(if (bn) "পূর্ণ নাম *" else "Full Name *") }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("student_name_input"))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(phone, { phone = it }, label = { Text(if (bn) "ফোন (+880)" else "Phone (+880)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true, modifier = Modifier.weight(1f))
-                OutlinedTextField(guardianPhone, { guardianPhone = it }, label = { Text(if (bn) "অভিভাবকের ফোন" else "Guardian Phone") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true, modifier = Modifier.weight(1f))
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(dobIso, { dobIso = it }, label = { Text(if (bn) "জন্ম তারিখ (YYYY-MM-DD)" else "DOB (YYYY-MM-DD)") }, singleLine = true, modifier = Modifier.weight(1f))
-                OutlinedTextField(gender, { gender = it }, label = { Text(if (bn) "লিঙ্গ" else "Gender") }, singleLine = true, modifier = Modifier.weight(1f))
-            }
-            OutlinedTextField(institution, { institution = it }, label = { Text(if (bn) "স্কুল / কলেজ" else "School / College") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(address, { address = it }, label = { Text(if (bn) "ঠিকানা" else "Address") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-
-            Text(if (bn) "একাডেমিক ও ব্যাচ তথ্য" else "Academic & Batch Details", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-            if (classOptions.isNotEmpty()) {
-                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    classOptions.forEach { cName ->
-                        FilterChip(selected = classLevel == cName, onClick = { classLevel = cName }, label = { Text(cName) })
-                    }
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(classLevel, { classLevel = it }, label = { Text(if (bn) "শ্রেণি" else "Class") }, singleLine = true, modifier = Modifier.weight(1f))
-                OutlinedTextField(section, { section = it }, label = { Text(if (bn) "সেকশন" else "Section") }, singleLine = true, modifier = Modifier.weight(1f))
-            }
-            if (groupOptions.isNotEmpty()) {
-                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    groupOptions.forEach { gName ->
-                        FilterChip(selected = group == gName, onClick = { group = gName }, label = { Text(gName) })
-                    }
-                }
-            }
-            if (subjectOptions.isNotEmpty()) {
-                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    subjectOptions.forEach { subj ->
-                        FilterChip(selected = primarySubject == subj, onClick = { primarySubject = subj }, label = { Text(subj) })
-                    }
-                }
-            }
-            OutlinedTextField(primarySubject, { primarySubject = it }, label = { Text(if (bn) "প্রধান বিষয়" else "Primary Subject") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(extraSubjects, { extraSubjects = it }, label = { Text(if (bn) "অতিরিক্ত বিষয়" else "Additional Subjects") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-
-            if (batches.isNotEmpty()) {
-                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    batches.forEach { b ->
-                        FilterChip(
-                            selected = selectedBatchId == b.id,
-                            onClick = {
-                                selectedBatchId = b.id
-                                batchName = b.name
-                                batchTime = listOf(b.startTime, b.endTime).filter { it.isNotBlank() }.joinToString(" – ")
-                                batchSchedule = b.scheduleText
-                            },
-                            label = { Text(b.name) }
+                    PersonAvatar(name = fullName.ifBlank { "ST" }, photoPath = photoPath, size = 72.dp)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
+                        Text(
+                            if (bn) "শিক্ষার্থীর ছবি" else "Student Portrait",
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        TutionOutlineButton(
+                            text = if (bn) "ছবি নির্বাচন করুন" else "Choose Photo",
+                            leadingIcon = TutionIcons.Camera,
+                            height = 46.dp,
+                            onClick = { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
                         )
                     }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(batchName, { batchName = it }, label = { Text(if (bn) "ব্যাচ নাম" else "Batch Name") }, singleLine = true, modifier = Modifier.weight(1f))
-                OutlinedTextField(batchTime, { batchTime = it }, label = { Text(if (bn) "ব্যাচ সময়" else "Batch Time") }, singleLine = true, modifier = Modifier.weight(1f))
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(batchSchedule, { batchSchedule = it }, label = { Text(if (bn) "সময়সূচি" else "Schedule Days") }, singleLine = true, modifier = Modifier.weight(1f))
-                OutlinedTextField(sessionYear, { sessionYear = it }, label = { Text(if (bn) "সেশন" else "Session") }, singleLine = true, modifier = Modifier.weight(1f))
-            }
 
-            Text(if (bn) "ভর্তি ও টিউশন ফি" else "Admission & Tuition Fee", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(admissionDateIso, { admissionDateIso = it }, label = { Text(if (bn) "ভর্তির তারিখ" else "Admit Date (ISO)") }, singleLine = true, modifier = Modifier.weight(1f))
-                OutlinedTextField(admissionFee, { admissionFee = it.filter(Char::isDigit) }, label = { Text(if (bn) "ভর্তি ফি (৳)" else "Admission Fee") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.weight(1f))
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(monthlyFee, { monthlyFee = it.filter(Char::isDigit) }, label = { Text(if (bn) "মাসিক ফি (৳) *" else "Monthly Fee *") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.weight(1f).testTag("student_fee_input"))
-                OutlinedTextField(dueDay, { dueDay = it.filter(Char::isDigit) }, label = { Text(if (bn) "বকেয়া দিন (1-28)" else "Due Day (1-28)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.weight(1f))
-            }
-
-            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                PaymentMethod.entries.forEach { pm ->
-                    FilterChip(selected = preferredMethod == pm.key, onClick = { preferredMethod = pm.key }, label = { Text(pm.label(bn)) })
-                }
-            }
-
-            if (existing == null) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+            errorMsg?.let {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(c.dueSoft)
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
                 ) {
-                    Text(if (bn) "প্রথম পেমেন্ট এখনই নিবন্ধন করুন" else "Record initial tuition payment now", style = MaterialTheme.typography.bodyMedium)
-                    Switch(checked = recordInitialNow, onCheckedChange = { recordInitialNow = it })
-                }
-                if (recordInitialNow) {
-                    OutlinedTextField(initialPaid, { initialPaid = it.filter(Char::isDigit) }, label = { Text(if (bn) "জমাকৃত পরিমাণ (৳)" else "Initial Amount Paid") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Text(it, color = c.due, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
                 }
             }
 
-            OutlinedTextField(notes, { notes = it }, label = { Text(if (bn) "নোট" else "Notes") }, maxLines = 3, modifier = Modifier.fillMaxWidth())
+            // Personal Details Group
+            SoftCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FormSectionHeading(if (bn) "ব্যক্তিগত তথ্য" else "Personal Details")
+                    TutionTextField(fullName, { fullName = it; errorMsg = null }, label = if (bn) "পূর্ণ নাম *" else "Full Name *", leadingIcon = TutionIcons.User, modifier = Modifier.fillMaxWidth().testTag("student_name_input"))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        TutionTextField(phone, { phone = it }, label = if (bn) "ফোন (+880)" else "Phone (+880)", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.weight(1f))
+                        TutionTextField(guardianPhone, { guardianPhone = it }, label = if (bn) "অভিভাবক" else "Guardian", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.weight(1f))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        TutionTextField(dobIso, { dobIso = it }, label = if (bn) "জন্ম তারিখ" else "DOB (ISO)", modifier = Modifier.weight(1f))
+                        TutionTextField(gender, { gender = it }, label = if (bn) "লিঙ্গ" else "Gender", modifier = Modifier.weight(1f))
+                    }
+                    TutionTextField(institution, { institution = it }, label = if (bn) "স্কুল / কলেজ" else "School / College", modifier = Modifier.fillMaxWidth())
+                    TutionTextField(address, { address = it }, label = if (bn) "ঠিকানা" else "Address", modifier = Modifier.fillMaxWidth())
+                }
+            }
 
-            Spacer(Modifier.height(6.dp))
-            Button(
+            // Academic & Batch Group
+            SoftCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FormSectionHeading(if (bn) "একাডেমিক ও ব্যাচ তথ্য" else "Academic & Batch Details")
+                    if (classOptions.isNotEmpty()) {
+                        Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            classOptions.forEach { cName ->
+                                TutionFilterChip(cName, classLevel == cName, { classLevel = cName })
+                            }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        TutionTextField(classLevel, { classLevel = it }, label = if (bn) "শ্রেণি" else "Class", modifier = Modifier.weight(1f))
+                        TutionTextField(section, { section = it }, label = if (bn) "সেকশন" else "Section", modifier = Modifier.weight(1f))
+                    }
+                    if (groupOptions.isNotEmpty()) {
+                        Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            groupOptions.forEach { gName ->
+                                TutionFilterChip(gName, group == gName, { group = gName })
+                            }
+                        }
+                    }
+                    if (subjectOptions.isNotEmpty()) {
+                        Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            subjectOptions.forEach { subj ->
+                                TutionFilterChip(subj, primarySubject == subj, { primarySubject = subj })
+                            }
+                        }
+                    }
+                    TutionTextField(primarySubject, { primarySubject = it }, label = if (bn) "প্রধান বিষয়" else "Primary Subject", modifier = Modifier.fillMaxWidth())
+                    TutionTextField(extraSubjects, { extraSubjects = it }, label = if (bn) "অতিরিক্ত বিষয়" else "Additional Subjects", modifier = Modifier.fillMaxWidth())
+
+                    if (batches.isNotEmpty()) {
+                        Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            batches.forEach { b ->
+                                TutionFilterChip(
+                                    label = b.name,
+                                    selected = selectedBatchId == b.id,
+                                    onClick = {
+                                        selectedBatchId = b.id
+                                        batchName = b.name
+                                        batchTime = listOf(b.startTime, b.endTime).filter { it.isNotBlank() }.joinToString(" – ")
+                                        batchSchedule = b.scheduleText
+                                    }
+                                )
+                            }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        TutionTextField(batchName, { batchName = it }, label = if (bn) "ব্যাচ নাম" else "Batch Name", modifier = Modifier.weight(1f))
+                        TutionTextField(batchTime, { batchTime = it }, label = if (bn) "সময়" else "Batch Time", modifier = Modifier.weight(1f))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        TutionTextField(batchSchedule, { batchSchedule = it }, label = if (bn) "সময়সূচি" else "Schedule Days", modifier = Modifier.weight(1f))
+                        TutionTextField(sessionYear, { sessionYear = it }, label = if (bn) "সেশন" else "Session", modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+
+            // Tuition Fee Group
+            SoftCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FormSectionHeading(if (bn) "ভর্তি ও টিউশন ফি" else "Admission & Tuition Fee")
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        TutionTextField(admissionDateIso, { admissionDateIso = it }, label = if (bn) "ভর্তির তারিখ" else "Admit Date", modifier = Modifier.weight(1f))
+                        TutionTextField(admissionFee, { admissionFee = it.filter(Char::isDigit) }, label = if (bn) "ভর্তি ফি (৳)" else "Admission Fee", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        TutionTextField(monthlyFee, { monthlyFee = it.filter(Char::isDigit) }, label = if (bn) "মাসিক ফি (৳) *" else "Monthly Fee *", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f).testTag("student_fee_input"))
+                        TutionTextField(dueDay, { dueDay = it.filter(Char::isDigit) }, label = if (bn) "বকেয়া দিন (1-28)" else "Due Day (1-28)", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                    }
+                    Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        PaymentMethod.entries.forEach { pm ->
+                            TutionFilterChip(pm.label(bn), preferredMethod == pm.key, { preferredMethod = pm.key })
+                        }
+                    }
+                    if (existing == null) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(if (bn) "প্রথম পেমেন্ট এখনই নিবন্ধন করুন" else "Record initial tuition payment now", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                            Switch(checked = recordInitialNow, onCheckedChange = { recordInitialNow = it })
+                        }
+                        if (recordInitialNow) {
+                            TutionTextField(initialPaid, { initialPaid = it.filter(Char::isDigit) }, label = if (bn) "জমাকৃত পরিমাণ (৳)" else "Initial Amount Paid", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                    TutionTextField(notes, { notes = it }, label = if (bn) "নোট" else "Notes", singleLine = false, maxLines = 3, modifier = Modifier.fillMaxWidth())
+                }
+            }
+
+            GradientPrimaryButton(
+                text = if (bn) "সংরক্ষণ করুন" else "Save Student",
+                leadingIcon = TutionIcons.CheckCircle,
                 onClick = {
                     if (fullName.trim().isEmpty()) {
                         errorMsg = if (bn) "শিক্ষার্থীর নাম আবশ্যক।" else "Student full name is required."
-                        return@Button
+                        return@GradientPrimaryButton
                     }
                     val feeVal = monthlyFee.toLongOrNull() ?: 0L
                     val entity = StudentEntity(
@@ -522,12 +567,20 @@ fun StudentFormScreen(
                     )
                     onSave(entity, existing == null && recordInitialNow)
                 },
-                modifier = Modifier.fillMaxWidth().height(54.dp).testTag("student_save_button"),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Text(if (bn) "সংরক্ষণ করুন" else "Save Student", style = MaterialTheme.typography.titleMedium)
-            }
-            Spacer(Modifier.height(30.dp))
+                modifier = Modifier.fillMaxWidth(),
+                testTag = "student_save_button"
+            )
+            Spacer(Modifier.height(28.dp))
         }
     }
+}
+
+@Composable
+private fun FormSectionHeading(title: String) {
+    val c = TutionTheme.colors
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleMedium,
+        color = if (c.isDark) c.emeraldAccent else MaterialTheme.colorScheme.primary
+    )
 }

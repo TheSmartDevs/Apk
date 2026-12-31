@@ -8,28 +8,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.ArrowDownward
-import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -44,7 +35,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tutionpay.data.db.CategoryEntity
 import com.tutionpay.domain.CategoryType
+import com.tutionpay.ui.components.GradientPrimaryButton
 import com.tutionpay.ui.components.SoftCard
+import com.tutionpay.ui.components.TutionDialogShell
+import com.tutionpay.ui.components.TutionIcons
+import com.tutionpay.ui.components.TutionTextField
+import com.tutionpay.ui.theme.TutionTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,6 +53,7 @@ fun CategoriesScreen(
     onReorder: (CategoryEntity, Boolean) -> Unit,
     onDelete: (Long) -> Unit
 ) {
+    val c = TutionTheme.colors
     val types = CategoryType.entries
     var selectedTab by remember { mutableIntStateOf(0) }
     val currentType = types[selectedTab]
@@ -68,43 +65,53 @@ fun CategoriesScreen(
     var editText by remember { mutableStateOf("") }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(if (bn) "ক্যাটাগরি পরিচালনা" else "Manage Categories") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, contentDescription = "Back") } },
+                title = { Text(if (bn) "ক্যাটাগরি পরিচালনা" else "Manage Categories", style = MaterialTheme.typography.titleLarge) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(TutionIcons.ArrowLeft, contentDescription = "Back") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
         }
     ) { innerPadding ->
         Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-            ScrollableTabRow(selectedTabIndex = selectedTab, edgePadding = 16.dp, containerColor = MaterialTheme.colorScheme.background) {
+            PrimaryScrollableTabRow(
+                selectedTabIndex = selectedTab,
+                edgePadding = 16.dp,
+                containerColor = MaterialTheme.colorScheme.background
+            ) {
                 types.forEachIndexed { idx, t ->
-                    Tab(selected = selectedTab == idx, onClick = { selectedTab = idx }, text = { Text(t.label(bn)) })
+                    Tab(
+                        selected = selectedTab == idx,
+                        onClick = { selectedTab = idx },
+                        text = { Text(t.label(bn), style = MaterialTheme.typography.labelLarge) }
+                    )
                 }
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                OutlinedTextField(
+                TutionTextField(
                     value = newName,
                     onValueChange = { newName = it },
-                    placeholder = { Text(if (bn) "নতুন ${currentType.label(true)} যোগ করুন" else "Add new ${currentType.label(false)}") },
-                    singleLine = true,
+                    placeholder = if (bn) "নতুন ${currentType.label(true)} যোগ করুন" else "Add new ${currentType.label(false)}",
                     modifier = Modifier.weight(1f)
                 )
-                Button(onClick = {
-                    if (newName.isNotBlank()) {
-                        onAdd(newName, currentType.key)
-                        newName = ""
+                GradientPrimaryButton(
+                    text = if (bn) "যোগ" else "Add",
+                    leadingIcon = TutionIcons.Plus,
+                    height = 52.dp,
+                    cornerRadius = 16.dp,
+                    onClick = {
+                        if (newName.isNotBlank()) {
+                            onAdd(newName, currentType.key)
+                            newName = ""
+                        }
                     }
-                }) {
-                    Icon(Icons.Rounded.Add, contentDescription = "Add")
-                    Spacer(Modifier.width(4.dp))
-                    Text(if (bn) "যোগ" else "Add")
-                }
+                )
             }
 
             LazyColumn(
@@ -121,10 +128,10 @@ fun CategoriesScreen(
                         ) {
                             Text(cat.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                             Row {
-                                IconButton(onClick = { onReorder(cat, true) }) { Icon(Icons.Rounded.ArrowUpward, contentDescription = "Move up") }
-                                IconButton(onClick = { onReorder(cat, false) }) { Icon(Icons.Rounded.ArrowDownward, contentDescription = "Move down") }
-                                IconButton(onClick = { editing = cat; editText = cat.name }) { Icon(Icons.Rounded.Edit, contentDescription = "Rename") }
-                                IconButton(onClick = { onDelete(cat.id) }) { Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error) }
+                                IconButton(onClick = { onReorder(cat, true) }) { Icon(TutionIcons.ArrowUp, contentDescription = "Move up", modifier = Modifier.size(18.dp)) }
+                                IconButton(onClick = { onReorder(cat, false) }) { Icon(TutionIcons.ArrowDown, contentDescription = "Move down", modifier = Modifier.size(18.dp)) }
+                                IconButton(onClick = { editing = cat; editText = cat.name }) { Icon(TutionIcons.Edit, contentDescription = "Rename", modifier = Modifier.size(18.dp)) }
+                                IconButton(onClick = { onDelete(cat.id) }) { Icon(TutionIcons.Trash, contentDescription = "Delete", tint = c.due, modifier = Modifier.size(18.dp)) }
                             }
                         }
                     }
@@ -134,21 +141,22 @@ fun CategoriesScreen(
     }
 
     editing?.let { cat ->
-        AlertDialog(
-            onDismissRequest = { editing = null },
-            title = { Text(if (bn) "নাম পরিবর্তন" else "Rename Category") },
-            text = {
-                OutlinedTextField(editText, { editText = it }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            },
-            confirmButton = {
-                Button(onClick = {
-                    if (editText.isNotBlank()) onRename(cat, editText)
-                    editing = null
-                }) { Text(if (bn) "সংরক্ষণ" else "Save") }
-            },
-            dismissButton = {
-                OutlinedButton(onClick = { editing = null }) { Text(if (bn) "বাতিল" else "Cancel") }
+        TutionDialogShell(onDismissRequest = { editing = null }) {
+            Text(if (bn) "নাম পরিবর্তন" else "Rename Category", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold))
+            TutionTextField(editText, { editText = it }, label = if (bn) "নাম" else "Name", modifier = Modifier.fillMaxWidth())
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = { editing = null }) { Text(if (bn) "বাতিল" else "Cancel", color = c.mutedText) }
+                Spacer(Modifier.width(8.dp))
+                GradientPrimaryButton(
+                    text = if (bn) "সংরক্ষণ" else "Save",
+                    height = 46.dp,
+                    cornerRadius = 999.dp,
+                    onClick = {
+                        if (editText.isNotBlank()) onRename(cat, editText)
+                        editing = null
+                    }
+                )
             }
-        )
+        }
     }
 }

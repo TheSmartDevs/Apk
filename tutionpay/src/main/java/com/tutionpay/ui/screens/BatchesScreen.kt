@@ -1,5 +1,7 @@
 package com.tutionpay.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,31 +19,17 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Checklist
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Payments
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -52,7 +40,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -67,11 +56,18 @@ import com.tutionpay.domain.PaymentStatus
 import com.tutionpay.domain.StudentMonthlySnapshot
 import com.tutionpay.domain.TuitionFinanceCalculator
 import com.tutionpay.domain.formatCurrency
+import com.tutionpay.ui.components.AnimatedLinearBar
 import com.tutionpay.ui.components.EmptyStatePanel
+import com.tutionpay.ui.components.GradientPrimaryButton
 import com.tutionpay.ui.components.MonthSelectorBar
 import com.tutionpay.ui.components.PersonAvatar
+import com.tutionpay.ui.components.PremiumIconBadge
 import com.tutionpay.ui.components.SoftCard
 import com.tutionpay.ui.components.StatusBadge
+import com.tutionpay.ui.components.TutionDialogShell
+import com.tutionpay.ui.components.TutionFilterChip
+import com.tutionpay.ui.components.TutionIcons
+import com.tutionpay.ui.components.TutionTextField
 import com.tutionpay.ui.theme.TutionTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -89,7 +85,8 @@ fun BatchesScreen(
     onSaveBatch: (BatchEntity, Set<Int>) -> Unit,
     onDeleteBatch: (Long) -> Unit
 ) {
-    var viewTab by remember { mutableIntStateOf(0) } // 0=Batches, 1=Today, 2=Weekly
+    val c = TutionTheme.colors
+    var viewTab by remember { mutableIntStateOf(0) }
     var editingBatch by remember { mutableStateOf<BatchEntity?>(null) }
     var showForm by remember { mutableStateOf(false) }
 
@@ -100,21 +97,23 @@ fun BatchesScreen(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(if (bn) "ব্যাচ ও সময়সূচি" else "Batches & Schedules") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } },
+                title = { Text(if (bn) "ব্যাচ ও সময়সূচি" else "Batches & Schedules", style = MaterialTheme.typography.titleLarge) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(TutionIcons.ArrowLeft, contentDescription = "Back") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
         },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { editingBatch = null; showForm = true },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
+                shape = RoundedCornerShape(18.dp),
+                containerColor = c.heroStart,
+                contentColor = c.gold,
                 modifier = Modifier.testTag("fab_add_batch")
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = "Add Batch")
+                Icon(TutionIcons.Plus, contentDescription = "Add Batch")
             }
         }
     ) { innerPadding ->
@@ -124,26 +123,26 @@ fun BatchesScreen(
                 bengali = bn,
                 onPrevious = { onShiftMonth(-1) },
                 onNext = { onShiftMonth(1) },
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
             )
 
             PrimaryTabRow(selectedTabIndex = viewTab, containerColor = MaterialTheme.colorScheme.background) {
-                Tab(selected = viewTab == 0, onClick = { viewTab = 0 }, text = { Text(if (bn) "ব্যাচ" else "Batches") })
-                Tab(selected = viewTab == 1, onClick = { viewTab = 1 }, text = { Text(if (bn) "আজ" else "Daily") })
-                Tab(selected = viewTab == 2, onClick = { viewTab = 2 }, text = { Text(if (bn) "সাপ্তাহিক" else "Weekly") })
+                Tab(selected = viewTab == 0, onClick = { viewTab = 0 }, text = { Text(if (bn) "ব্যাচ" else "Batches", style = MaterialTheme.typography.labelLarge) })
+                Tab(selected = viewTab == 1, onClick = { viewTab = 1 }, text = { Text(if (bn) "আজ" else "Daily", style = MaterialTheme.typography.labelLarge) })
+                Tab(selected = viewTab == 2, onClick = { viewTab = 2 }, text = { Text(if (bn) "সাপ্তাহিক" else "Weekly", style = MaterialTheme.typography.labelLarge) })
             }
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 when (viewTab) {
                     0 -> {
                         if (summaries.isEmpty()) {
                             item {
                                 EmptyStatePanel(
-                                    Icons.Rounded.Schedule,
+                                    TutionIcons.GraduationCap,
                                     if (bn) "কোনো ব্যাচ তৈরি হয়নি" else "No batches yet",
                                     if (bn) "ব্যাচ তৈরি করে শিক্ষার্থী ও মাসিক আদায় এক সাথে দেখুন।" else "Create class batches to see every student, payment status, and batch collection.",
                                     if (bn) "ব্যাচ যোগ করুন" else "Add Batch"
@@ -168,7 +167,7 @@ fun BatchesScreen(
                         if (todaySlots.isEmpty()) {
                             item {
                                 EmptyStatePanel(
-                                    Icons.Rounded.Schedule,
+                                    TutionIcons.Clock,
                                     if (bn) "আজ কোনো ক্লাস নির্ধারিত নেই" else "No classes scheduled today",
                                     LedgerDate.today().localizedFullLabel(bn)
                                 )
@@ -176,16 +175,20 @@ fun BatchesScreen(
                         } else {
                             items(todaySlots, key = { it.id }) { slot ->
                                 val b = batchMap[slot.batchId]
-                                SoftCard(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    onClick = { b?.let { onOpenBatch(it.id) } }
-                                ) {
-                                    Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Column {
-                                            Text(b?.name ?: "Batch", style = MaterialTheme.typography.titleSmall)
-                                            Text(b?.subject.orEmpty(), style = MaterialTheme.typography.bodySmall, color = TutionTheme.colors.subtleText)
+                                SoftCard(modifier = Modifier.fillMaxWidth(), onClick = { b?.let { onOpenBatch(it.id) } }) {
+                                    Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                            PremiumIconBadge(icon = TutionIcons.Clock, tint = c.upcoming, containerStart = c.upcomingSoft)
+                                            Column {
+                                                Text(b?.name ?: "Batch", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                                Text(b?.subject.orEmpty(), style = MaterialTheme.typography.bodySmall, color = c.mutedText)
+                                            }
                                         }
-                                        Text("${slot.startTime} – ${slot.endTime}".trim(' ', '–'), fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+                                        Text(
+                                            "${slot.startTime} – ${slot.endTime}".trim(' ', '–'),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = if (c.isDark) c.emeraldAccent else MaterialTheme.colorScheme.primary
+                                        )
                                     }
                                 }
                             }
@@ -195,19 +198,24 @@ fun BatchesScreen(
                     else -> {
                         items((1..7).toList()) { day ->
                             val daySlots = slots.filter { it.isoDayOfWeek == day }
-                            SoftCard(modifier = Modifier.fillMaxWidth()) {
+                            val isToday = day == todayIsoDay
+                            SoftCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                borderColor = if (isToday) MaterialTheme.colorScheme.primary else c.cardBorder
+                            ) {
                                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(
-                                        LedgerDate.dayOfWeekShort(day, bn) + if (day == todayIsoDay) (if (bn) " (আজ)" else " (Today)") else "",
+                                        LedgerDate.dayOfWeekShort(day, bn) + if (isToday) (if (bn) " (আজ)" else " (Today)") else "",
                                         style = MaterialTheme.typography.titleSmall,
-                                        color = if (day == todayIsoDay) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = if (isToday) (if (c.isDark) c.emeraldAccent else MaterialTheme.colorScheme.primary) else MaterialTheme.colorScheme.onSurface
                                     )
                                     if (daySlots.isEmpty()) {
-                                        Text(if (bn) "কোনো ক্লাস নেই" else "No sessions", style = MaterialTheme.typography.labelSmall, color = TutionTheme.colors.subtleText)
+                                        Text(if (bn) "কোনো ক্লাস নেই" else "No sessions", style = MaterialTheme.typography.labelSmall, color = c.mutedText)
                                     } else {
                                         daySlots.forEach { slot ->
                                             val b = batchMap[slot.batchId]
-                                            Text("• ${b?.name ?: "Batch"} — ${slot.startTime}–${slot.endTime}", style = MaterialTheme.typography.bodySmall)
+                                            Text("• ${b?.name ?: "Batch"} — ${slot.startTime}–${slot.endTime}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
                                         }
                                     }
                                 }
@@ -215,7 +223,7 @@ fun BatchesScreen(
                         }
                     }
                 }
-                item { Spacer(Modifier.height(60.dp)) }
+                item { Spacer(Modifier.height(72.dp)) }
             }
         }
     }
@@ -232,57 +240,59 @@ fun BatchesScreen(
         var location by remember(editingBatch) { mutableStateOf(editingBatch?.location.orEmpty()) }
         var selectedDays by remember(editingBatch) { mutableStateOf(existingDays) }
 
-        AlertDialog(
-            onDismissRequest = { showForm = false },
-            title = { Text(if (editingBatch == null) (if (bn) "নতুন ব্যাচ" else "New Batch") else (if (bn) "ব্যাচ সম্পাদনা" else "Edit Batch")) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(name, { name = it }, label = { Text(if (bn) "ব্যাচের নাম *" else "Batch Name *") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(classLevel, { classLevel = it }, label = { Text(if (bn) "শ্রেণি" else "Class") }, singleLine = true, modifier = Modifier.weight(1f))
-                        OutlinedTextField(subject, { subject = it }, label = { Text(if (bn) "বিষয়" else "Subject") }, singleLine = true, modifier = Modifier.weight(1f))
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(startTime, { startTime = it }, label = { Text(if (bn) "শুরু" else "Start") }, singleLine = true, modifier = Modifier.weight(1f))
-                        OutlinedTextField(endTime, { endTime = it }, label = { Text(if (bn) "শেষ" else "End") }, singleLine = true, modifier = Modifier.weight(1f))
-                    }
-                    OutlinedTextField(location, { location = it }, label = { Text(if (bn) "স্থান" else "Location / Room") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        (1..7).forEach { day ->
-                            FilterChip(
-                                selected = day in selectedDays,
-                                onClick = {
-                                    selectedDays = if (day in selectedDays) selectedDays - day else selectedDays + day
-                                },
-                                label = { Text(LedgerDate.dayOfWeekShort(day, bn)) }
+        TutionDialogShell(onDismissRequest = { showForm = false }) {
+            Text(
+                if (editingBatch == null) (if (bn) "নতুন ব্যাচ" else "New Batch") else (if (bn) "ব্যাচ সম্পাদনা" else "Edit Batch"),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
+            )
+            TutionTextField(name, { name = it }, label = if (bn) "ব্যাচের নাম *" else "Batch Name *", modifier = Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TutionTextField(classLevel, { classLevel = it }, label = if (bn) "শ্রেণি" else "Class", modifier = Modifier.weight(1f))
+                TutionTextField(subject, { subject = it }, label = if (bn) "বিষয়" else "Subject", modifier = Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TutionTextField(startTime, { startTime = it }, label = if (bn) "শুরু" else "Start", modifier = Modifier.weight(1f))
+                TutionTextField(endTime, { endTime = it }, label = if (bn) "শেষ" else "End", modifier = Modifier.weight(1f))
+            }
+            TutionTextField(location, { location = it }, label = if (bn) "স্থান" else "Location / Room", modifier = Modifier.fillMaxWidth())
+            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                (1..7).forEach { day ->
+                    TutionFilterChip(
+                        label = LedgerDate.dayOfWeekShort(day, bn),
+                        selected = day in selectedDays,
+                        onClick = { selectedDays = if (day in selectedDays) selectedDays - day else selectedDays + day }
+                    )
+                }
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { showForm = false }) { Text(if (bn) "বাতিল" else "Cancel", color = c.mutedText) }
+                Spacer(Modifier.width(8.dp))
+                GradientPrimaryButton(
+                    text = if (bn) "সংরক্ষণ" else "Save Batch",
+                    height = 46.dp,
+                    cornerRadius = 999.dp,
+                    onClick = {
+                        if (name.isNotBlank()) {
+                            val schedLabel = selectedDays.sorted().joinToString(", ") { LedgerDate.dayOfWeekShort(it, bn) }
+                            onSaveBatch(
+                                BatchEntity(
+                                    id = editingBatch?.id ?: 0L,
+                                    name = name.trim(),
+                                    classLevel = classLevel.trim(),
+                                    subject = subject.trim(),
+                                    scheduleText = schedLabel,
+                                    startTime = startTime.trim(),
+                                    endTime = endTime.trim(),
+                                    location = location.trim()
+                                ),
+                                selectedDays
                             )
+                            showForm = false
                         }
                     }
-                }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    if (name.isNotBlank()) {
-                        val schedLabel = selectedDays.sorted().joinToString(", ") { LedgerDate.dayOfWeekShort(it, bn) }
-                        onSaveBatch(
-                            BatchEntity(
-                                id = editingBatch?.id ?: 0L,
-                                name = name.trim(),
-                                classLevel = classLevel.trim(),
-                                subject = subject.trim(),
-                                scheduleText = schedLabel,
-                                startTime = startTime.trim(),
-                                endTime = endTime.trim(),
-                                location = location.trim()
-                            ),
-                            selectedDays
-                        )
-                        showForm = false
-                    }
-                }) { Text(if (bn) "সংরক্ষণ" else "Save") }
-            },
-            dismissButton = { OutlinedButton(onClick = { showForm = false }) { Text(if (bn) "বাতিল" else "Cancel") } }
-        )
+                )
+            }
+        }
     }
 }
 
@@ -298,35 +308,48 @@ fun BatchSummaryCard(
     val c = TutionTheme.colors
     val batch = summary.batch
     SoftCard(modifier = Modifier.fillMaxWidth(), onClick = onOpen) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(batch.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        listOf(
-                            batch.classLevel,
-                            batch.subject,
-                            if (bn) "${LedgerDate.toBengaliDigits(summary.studentCount.toString())} জন" else "${summary.studentCount} students"
-                        ).filter { it.isNotBlank() }.joinToString(" • "),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = c.subtleText
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    PremiumIconBadge(
+                        icon = TutionIcons.GraduationCap,
+                        tint = if (c.isDark) c.emeraldAccent else MaterialTheme.colorScheme.primary,
+                        containerStart = c.emeraldContainer,
+                        size = 44.dp
                     )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(batch.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            listOf(
+                                batch.classLevel,
+                                batch.subject,
+                                if (bn) "${LedgerDate.toBengaliDigits(summary.studentCount.toString())} জন" else "${summary.studentCount} students"
+                            ).filter { it.isNotBlank() }.joinToString(" • "),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.mutedText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (onEdit != null) IconButton(onClick = onEdit) { Icon(Icons.Rounded.Edit, contentDescription = "Edit") }
-                    if (onDelete != null) IconButton(onClick = onDelete) { Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error) }
-                    Icon(Icons.Rounded.ChevronRight, contentDescription = "Open batch", tint = c.subtleText)
+                    if (onEdit != null) IconButton(onClick = onEdit) { Icon(TutionIcons.Edit, contentDescription = "Edit", modifier = Modifier.size(19.dp)) }
+                    if (onDelete != null) IconButton(onClick = onDelete) { Icon(TutionIcons.Trash, contentDescription = "Delete", tint = c.due, modifier = Modifier.size(19.dp)) }
+                    Icon(TutionIcons.ChevronRight, contentDescription = "Open batch", tint = c.mutedText, modifier = Modifier.size(18.dp))
                 }
             }
-            LinearProgressIndicator(
-                progress = { summary.collectionPercent / 100f },
-                modifier = Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(4.dp)),
-                color = c.paid,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant
+            AnimatedLinearBar(
+                progress = summary.collectionPercent / 100f,
+                height = 7.dp,
+                brush = Brush.horizontalGradient(listOf(c.paid, if (c.isDark) c.emeraldAccent else Color(0xFF1A9D58)))
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -334,13 +357,14 @@ fun BatchSummaryCard(
             ) {
                 Text(
                     "${if (bn) "আদায়" else "Collected"}: ${formatCurrency(summary.collectedTotal, currencySymbol, bn)} / ${formatCurrency(summary.expectedTotal, currencySymbol, bn)}",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     if (summary.outstandingTotal > 0) "${if (bn) "বকেয়া" else "Due"}: ${formatCurrency(summary.outstandingTotal, currencySymbol, bn)}"
                     else (if (bn) "সম্পূর্ণ" else "All Paid"),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                     color = if (summary.outstandingTotal > 0) c.due else c.paid,
                     fontWeight = FontWeight.ExtraBold
                 )
@@ -365,7 +389,7 @@ fun BatchDetailScreen(
 ) {
     val c = TutionTheme.colors
     var searchQuery by remember { mutableStateOf("") }
-    var statusFilter by remember { mutableStateOf<String>("all") }
+    var statusFilter by remember { mutableStateOf("all") }
     var payTarget by remember { mutableStateOf<StudentMonthlySnapshot?>(null) }
 
     val summary = remember(batch, snapshots) {
@@ -391,13 +415,14 @@ fun BatchDetailScreen(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(batch.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } },
+                title = { Text(batch.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLarge) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(TutionIcons.ArrowLeft, contentDescription = "Back") } },
                 actions = {
                     IconButton(onClick = onOpenAttendance) {
-                        Icon(Icons.Rounded.Checklist, contentDescription = "Batch Attendance")
+                        Icon(TutionIcons.Checklist, contentDescription = "Batch Attendance")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
@@ -407,7 +432,7 @@ fun BatchDetailScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
                 MonthSelectorBar(
@@ -418,52 +443,59 @@ fun BatchDetailScreen(
                 )
             }
 
+            // Emerald & Gold Batch Collection Hero Card
             item {
-                SoftCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = Color.Transparent,
+                    border = BorderStroke(1.dp, c.gold.copy(alpha = 0.45f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(c.heroBrush)
+                            .padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column {
-                                Text(if (bn) "প্রত্যাশিত" else "Expected", style = MaterialTheme.typography.labelSmall, color = c.subtleText)
-                                Text(formatCurrency(summary.expectedTotal, currencySymbol, bn), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+                                Text(if (bn) "প্রত্যাশিত" else "Expected", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.78f))
+                                Text(formatCurrency(summary.expectedTotal, currencySymbol, bn), style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"), color = Color.White, fontWeight = FontWeight.ExtraBold)
                             }
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(if (bn) "আদায়" else "Collected", style = MaterialTheme.typography.labelSmall, color = c.subtleText)
-                                Text(formatCurrency(summary.collectedTotal, currencySymbol, bn), style = MaterialTheme.typography.titleMedium, color = c.paid, fontWeight = FontWeight.ExtraBold)
+                                Text(if (bn) "আদায়" else "Collected", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.78f))
+                                Text(formatCurrency(summary.collectedTotal, currencySymbol, bn), style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"), color = c.gold, fontWeight = FontWeight.ExtraBold)
                             }
                             Column(horizontalAlignment = Alignment.End) {
-                                Text(if (bn) "বকেয়া" else "Outstanding", style = MaterialTheme.typography.labelSmall, color = c.subtleText)
-                                Text(formatCurrency(summary.outstandingTotal, currencySymbol, bn), style = MaterialTheme.typography.titleMedium, color = c.due, fontWeight = FontWeight.ExtraBold)
+                                Text(if (bn) "বকেয়া" else "Outstanding", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.78f))
+                                Text(formatCurrency(summary.outstandingTotal, currencySymbol, bn), style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"), color = Color(0xFFFFB4B4), fontWeight = FontWeight.ExtraBold)
                             }
                         }
-                        LinearProgressIndicator(
-                            progress = { summary.collectionPercent / 100f },
-                            modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
-                            color = c.paid,
-                            trackColor = MaterialTheme.colorScheme.surfaceVariant
+                        AnimatedLinearBar(
+                            progress = summary.collectionPercent / 100f,
+                            height = 8.dp,
+                            trackColor = Color.White.copy(alpha = 0.22f),
+                            brush = c.goldBrush
                         )
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(
                                 "${if (bn) "পরিশোধিত" else "Paid"}: ${summary.paidCount}  •  ${if (bn) "আংশিক" else "Partial"}: ${summary.partialCount}  •  ${if (bn) "বকেয়া" else "Due"}: ${summary.unpaidCount + summary.overdueCount}",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = c.subtleText
+                                color = Color.White.copy(alpha = 0.85f)
                             )
-                            Text("${summary.collectionPercent}%", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+                            Text("${summary.collectionPercent}%", style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.ExtraBold, color = c.gold)
                         }
                     }
                 }
             }
 
             item {
-                OutlinedTextField(
+                TutionTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text(if (bn) "এই ব্যাচে শিক্ষার্থী খুঁজুন..." else "Search student in this batch...") },
-                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
+                    placeholder = if (bn) "এই ব্যাচে শিক্ষার্থী খুঁজুন..." else "Search student in this batch...",
+                    leadingIcon = TutionIcons.Search,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -473,17 +505,17 @@ fun BatchDetailScreen(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    FilterChip(selected = statusFilter == "all", onClick = { statusFilter = "all" }, label = { Text("${if (bn) "সব" else "All"} (${summary.studentCount})") })
-                    FilterChip(selected = statusFilter == "due", onClick = { statusFilter = "due" }, label = { Text("${if (bn) "বকেয়া" else "Due"} (${summary.unpaidCount + summary.overdueCount})") })
-                    FilterChip(selected = statusFilter == "partial", onClick = { statusFilter = "partial" }, label = { Text("${if (bn) "আংশিক" else "Partial"} (${summary.partialCount})") })
-                    FilterChip(selected = statusFilter == "paid", onClick = { statusFilter = "paid" }, label = { Text("${if (bn) "পরিশোধিত" else "Paid"} (${summary.paidCount})") })
+                    TutionFilterChip("${if (bn) "সব" else "All"} (${summary.studentCount})", statusFilter == "all", { statusFilter = "all" })
+                    TutionFilterChip("${if (bn) "বকেয়া" else "Due"} (${summary.unpaidCount + summary.overdueCount})", statusFilter == "due", { statusFilter = "due" }, accent = c.due)
+                    TutionFilterChip("${if (bn) "আংশিক" else "Partial"} (${summary.partialCount})", statusFilter == "partial", { statusFilter = "partial" }, accent = c.partial)
+                    TutionFilterChip("${if (bn) "পরিশোধিত" else "Paid"} (${summary.paidCount})", statusFilter == "paid", { statusFilter = "paid" }, accent = c.paid)
                 }
             }
 
             if (batchStudents.isEmpty()) {
                 item {
                     EmptyStatePanel(
-                        Icons.Rounded.Payments,
+                        TutionIcons.Wallet,
                         if (bn) "এই ব্যাচে কোনো শিক্ষার্থী নেই" else "No matching students in this batch",
                         if (bn) "শিক্ষার্থী ফর্ম থেকে এই ব্যাচটি নির্বাচন করুন।" else "Assign students to this batch from the Add/Edit Student form."
                     )
@@ -492,27 +524,26 @@ fun BatchDetailScreen(
                 items(batchStudents, key = { it.student.id }) { snap ->
                     SoftCard(modifier = Modifier.fillMaxWidth(), onClick = { onOpenStudent(snap.student.id) }) {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(12.dp),
+                            modifier = Modifier.fillMaxWidth().padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            PersonAvatar(snap.student.fullName, snap.student.photoPath, size = 46.dp, seed = snap.student.studentCode)
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(snap.student.fullName, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            PersonAvatar(snap.student.fullName, snap.student.photoPath, size = 48.dp, seed = snap.student.studentCode)
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(snap.student.fullName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(
                                     "${if (bn) "ফি" else "Fee"}: ${formatCurrency(snap.expectedFee, currencySymbol, bn)} • ${if (bn) "বকেয়া" else "Due"}: ${formatCurrency(snap.balanceDue, currencySymbol, bn)}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = c.subtleText
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                    color = c.mutedText
                                 )
                                 StatusBadge(snap.status, bn)
                             }
-                            Button(
-                                onClick = { payTarget = snap },
-                                shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                            ) {
-                                Text(if (bn) "পেমেন্ট" else "Pay")
-                            }
+                            GradientPrimaryButton(
+                                text = if (bn) "পেমেন্ট" else "Pay",
+                                height = 42.dp,
+                                cornerRadius = 13.dp,
+                                onClick = { payTarget = snap }
+                            )
                         }
                     }
                 }
@@ -528,38 +559,45 @@ fun BatchDetailScreen(
         var method by remember(target) { mutableStateOf(PaymentMethod.fromKey(target.student.preferredMethod)) }
         var note by remember { mutableStateOf("") }
 
-        AlertDialog(
-            onDismissRequest = { payTarget = null },
-            title = { Text("${if (bn) "পেমেন্ট নিন" else "Record Payment"} • ${target.student.fullName}") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(LedgerDate.monthYearFromKey(yearMonthKey, bn), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                    OutlinedTextField(
-                        value = amtText,
-                        onValueChange = { amtText = it.filter(Char::isDigit) },
-                        label = { Text("${if (bn) "পরিমাণ" else "Amount"} ($currencySymbol)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        PaymentMethod.entries.forEach { pm ->
-                            FilterChip(selected = method == pm, onClick = { method = pm }, label = { Text(pm.label(bn)) })
+        TutionDialogShell(onDismissRequest = { payTarget = null }) {
+            Text(
+                "${if (bn) "পেমেন্ট নিন" else "Record Payment"} • ${target.student.fullName}",
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
+            )
+            Text(
+                LedgerDate.monthYearFromKey(yearMonthKey, bn),
+                style = MaterialTheme.typography.labelMedium,
+                color = if (c.isDark) c.emeraldAccent else MaterialTheme.colorScheme.primary
+            )
+            TutionTextField(
+                value = amtText,
+                onValueChange = { amtText = it.filter(Char::isDigit) },
+                label = "${if (bn) "পরিমাণ" else "Amount"} ($currencySymbol)",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                PaymentMethod.entries.forEach { pm ->
+                    TutionFilterChip(pm.label(bn), method == pm, { method = pm })
+                }
+            }
+            TutionTextField(note, { note = it }, label = if (bn) "নোট (ঐচ্ছিক)" else "Note (optional)", modifier = Modifier.fillMaxWidth())
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { payTarget = null }) { Text(if (bn) "বাতিল" else "Cancel", color = c.mutedText) }
+                Spacer(Modifier.width(8.dp))
+                GradientPrimaryButton(
+                    text = if (bn) "নিশ্চিত করুন" else "Save Payment",
+                    height = 46.dp,
+                    cornerRadius = 999.dp,
+                    onClick = {
+                        val amt = amtText.toLongOrNull() ?: 0L
+                        if (amt > 0L) {
+                            onRecordPayment(target.student.id, yearMonthKey, amt, LedgerDate.today().numericLabel(), method, false, note)
+                            payTarget = null
                         }
                     }
-                    OutlinedTextField(note, { note = it }, label = { Text(if (bn) "নোট (ঐচ্ছিক)" else "Note (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    val amt = amtText.toLongOrNull() ?: 0L
-                    if (amt > 0L) {
-                        onRecordPayment(target.student.id, yearMonthKey, amt, LedgerDate.today().numericLabel(), method, false, note)
-                        payTarget = null
-                    }
-                }) { Text(if (bn) "নিশ্চিত করুন" else "Save Payment") }
-            },
-            dismissButton = { OutlinedButton(onClick = { payTarget = null }) { Text(if (bn) "বাতিল" else "Cancel") } }
-        )
+                )
+            }
+        }
     }
 }

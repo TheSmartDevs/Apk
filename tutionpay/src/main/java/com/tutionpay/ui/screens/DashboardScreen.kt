@@ -2,7 +2,6 @@ package com.tutionpay.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,26 +17,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AccountBalance
-import androidx.compose.material.icons.rounded.Analytics
-import androidx.compose.material.icons.rounded.Badge
-import androidx.compose.material.icons.rounded.Category
-import androidx.compose.material.icons.rounded.Group
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Payments
-import androidx.compose.material.icons.rounded.PersonAdd
-import androidx.compose.material.icons.rounded.PictureAsPdf
-import androidx.compose.material.icons.rounded.School
-import androidx.compose.material.icons.rounded.TrendingUp
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -56,16 +37,25 @@ import com.tutionpay.domain.LedgerDate
 import com.tutionpay.domain.PaymentMethod
 import com.tutionpay.domain.formatCurrency
 import com.tutionpay.ui.TutionUiState
+import com.tutionpay.ui.components.AnimatedLinearBar
 import com.tutionpay.ui.components.BrandLogoImage
 import com.tutionpay.ui.components.CollectionTrendBarChart
+import com.tutionpay.ui.components.GradientPrimaryButton
 import com.tutionpay.ui.components.HorizontalDistributionList
 import com.tutionpay.ui.components.PaymentStatusDonutChart
 import com.tutionpay.ui.components.PersonAvatar
+import com.tutionpay.ui.components.PremiumIconBadge
 import com.tutionpay.ui.components.QuickActionTile
+import com.tutionpay.ui.components.SectionHeader
 import com.tutionpay.ui.components.SoftCard
+import com.tutionpay.ui.components.SquircleTopButton
+import com.tutionpay.ui.components.TutionIcons
+import com.tutionpay.ui.components.TutionProgressRing
 import com.tutionpay.ui.strings.LocalTutionStrings
+import com.tutionpay.ui.theme.AnimatedMetricText
 import com.tutionpay.ui.theme.LobsterBrandFamily
 import com.tutionpay.ui.theme.TutionTheme
+import com.tutionpay.ui.theme.staggeredEnter
 
 @Composable
 fun DashboardScreen(
@@ -81,7 +71,8 @@ fun DashboardScreen(
     onOpenNotifications: () -> Unit,
     onOpenBatches: () -> Unit,
     onOpenBatch: (Long) -> Unit,
-    onOpenAttendance: () -> Unit
+    onOpenAttendance: () -> Unit,
+    onToggleTheme: () -> Unit = {}
 ) {
     val s = LocalTutionStrings.current
     val c = TutionTheme.colors
@@ -91,84 +82,87 @@ fun DashboardScreen(
     val d = state.dashboard
     val m = d.currentMonth
     val today = LedgerDate.today()
+    val pctText = if (bn) LedgerDate.toBengaliDigits("${m.collectionPercent}%") else "${m.collectionPercent}%"
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(bottom = 110.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(bottom = 118.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Curved emerald brand header
+        // Signature Curved Emerald & Gold Teacher Hero Header
         item {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
-                    .background(Brush.linearGradient(listOf(c.heroStart, c.heroEnd)))
+                    .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
+                    .background(c.heroBrush)
                     .statusBarsPadding()
-                    .padding(horizontal = 18.dp, vertical = 16.dp)
+                    .padding(horizontal = 18.dp, vertical = 18.dp)
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    // Top brand bar with squircle theme & bell buttons + gold-ringed avatar
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            BrandLogoImage(size = 42.dp)
-                            Spacer(Modifier.width(10.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            BrandLogoImage(size = 44.dp)
+                            Spacer(Modifier.width(11.dp))
                             Column {
                                 Text(
                                     text = "Tution Pay™",
                                     fontFamily = LobsterBrandFamily,
-                                    fontSize = 23.sp,
+                                    fontSize = 24.sp,
                                     color = c.gold,
-                                    lineHeight = 25.sp
+                                    lineHeight = 26.sp
                                 )
                                 Text(
                                     text = "Manage • Teach • Earn",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color.White.copy(alpha = 0.85f)
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp),
+                                    color = Color.White.copy(alpha = 0.84f)
                                 )
                             }
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            SquircleTopButton(
+                                icon = if (c.isDark) TutionIcons.Sun else TutionIcons.Moon,
+                                contentDescription = if (bn) "থিম পরিবর্তন" else "Toggle Theme",
+                                onClick = onToggleTheme,
+                                onDarkSurface = true,
+                                tint = c.gold,
+                                testTag = "dashboard_theme_button"
+                            )
+                            SquircleTopButton(
+                                icon = TutionIcons.Bell,
+                                contentDescription = s.notifications,
                                 onClick = onOpenNotifications,
-                                modifier = Modifier.testTag("dashboard_bell_button")
-                            ) {
-                                BadgedBox(
-                                    badge = {
-                                        if (state.unreadCount > 0) {
-                                            Badge(containerColor = c.gold, contentColor = Color(0xFF1A1400)) {
-                                                Text(state.unreadCount.coerceAtMost(99).toString())
-                                            }
-                                        }
-                                    }
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.Notifications,
-                                        contentDescription = s.notifications,
-                                        tint = Color.White
-                                    )
-                                }
-                            }
-                            Spacer(Modifier.width(4.dp))
+                                onDarkSurface = true,
+                                badgeCount = state.unreadCount,
+                                testTag = "dashboard_bell_button"
+                            )
                             PersonAvatar(
                                 name = teacher.fullName.ifBlank { "T" },
                                 photoPath = teacher.photoPath,
-                                size = 40.dp,
+                                size = 44.dp,
                                 borderColor = c.gold
                             )
                         }
                     }
 
-                    // Greeting + date
-                    Column {
+                    // Authoritative greeting + date/academy
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(
                             text = s.welcomeBack(teacher.fullName),
-                            style = MaterialTheme.typography.headlineSmall,
+                            style = MaterialTheme.typography.displayMedium.copy(fontSize = 26.sp, lineHeight = if (bn) 36.sp else 32.sp),
                             color = Color.White,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -181,65 +175,76 @@ fun DashboardScreen(
                                 }
                             },
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.82f)
+                            color = Color.White.copy(alpha = 0.82f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
 
-                    // Hero Monthly Collection Panel
+                    // Hero Monthly Collection Panel with Animated Progress Ring
                     Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = Color.White.copy(alpha = 0.12f),
-                        border = BorderStroke(1.dp, c.gold.copy(alpha = 0.5f)),
+                        shape = RoundedCornerShape(24.dp),
+                        color = Color.White.copy(alpha = 0.11f),
+                        border = BorderStroke(1.dp, c.gold.copy(alpha = 0.48f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            modifier = Modifier.padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column {
+                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(
-                                        text = "${s.monthlyCollection} • ${LedgerDate.monthYearFromKey(m.yearMonthKey, bn)}",
+                                        text = "${s.monthlyCollection} • ${LedgerDate.shortMonthYearFromKey(m.yearMonthKey, bn)}",
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = Color.White.copy(alpha = 0.86f)
+                                        color = Color.White.copy(alpha = 0.86f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
-                                    Spacer(Modifier.height(2.dp))
-                                    Text(
+                                    AnimatedMetricText(
                                         text = formatCurrency(m.collectedTotal, cur, bn),
-                                        style = MaterialTheme.typography.displayMedium,
-                                        color = c.gold,
-                                        fontWeight = FontWeight.ExtraBold
+                                        style = MaterialTheme.typography.displayLarge.copy(fontSize = 36.sp),
+                                        color = c.gold
                                     )
-                                }
-                                Surface(
-                                    shape = RoundedCornerShape(999.dp),
-                                    color = c.gold
-                                ) {
                                     Text(
-                                        text = if (bn) LedgerDate.toBengaliDigits("${m.collectionPercent}%") else "${m.collectionPercent}%",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = Color(0xFF1A1400),
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                        text = if (bn) "মোট প্রত্যাশিত: ${formatCurrency(m.expectedTotal, cur, true)}"
+                                        else "of ${formatCurrency(m.expectedTotal, cur, false)} expected",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Color.White.copy(alpha = 0.78f)
                                     )
                                 }
+                                Spacer(Modifier.width(12.dp))
+                                TutionProgressRing(
+                                    progress = m.collectionPercent / 100f,
+                                    centerLabel = pctText,
+                                    centerCaption = if (bn) "আদায়" else "Collected",
+                                    size = 86.dp,
+                                    strokeWidth = 8.dp,
+                                    activeColor = c.gold
+                                )
                             }
-                            LinearProgressIndicator(
-                                progress = { m.collectionPercent / 100f },
-                                modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
-                                color = c.gold,
-                                trackColor = Color.White.copy(alpha = 0.22f)
+
+                            AnimatedLinearBar(
+                                progress = m.collectionPercent / 100f,
+                                height = 7.dp,
+                                trackColor = Color.White.copy(alpha = 0.20f),
+                                brush = c.goldBrush
                             )
+
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 HeroSubStat(s.expectedFees, formatCurrency(m.expectedTotal, cur, bn))
                                 HeroSubStat(s.outstandingDue, formatCurrency(d.totalOutstandingAllTime, cur, bn))
-                                HeroSubStat(s.totalStudents, if (bn) LedgerDate.toBengaliDigits(d.totalStudents.toString()) else d.totalStudents.toString())
+                                HeroSubStat(
+                                    s.totalStudents,
+                                    if (bn) LedgerDate.toBengaliDigits(d.totalStudents.toString()) else d.totalStudents.toString()
+                                )
                             }
                         }
                     }
@@ -247,13 +252,16 @@ fun DashboardScreen(
             }
         }
 
-        // Student status overview strip
+        // Student status overview strip (5 high-contrast KPI cards)
         item {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .staggeredEnter(1),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                MiniStatCard(s.active, d.activeStudents, MaterialTheme.colorScheme.primary, bn, Modifier.weight(1f))
+                MiniStatCard(s.active, d.activeStudents, if (c.isDark) c.emeraldAccent else MaterialTheme.colorScheme.primary, bn, Modifier.weight(1f))
                 MiniStatCard(s.paid, m.paidCount, c.paid, bn, Modifier.weight(1f))
                 MiniStatCard(s.partial, m.partialCount, c.partial, bn, Modifier.weight(1f))
                 MiniStatCard(s.due, m.unpaidCount + m.overdueCount, c.due, bn, Modifier.weight(1f))
@@ -261,70 +269,95 @@ fun DashboardScreen(
             }
         }
 
-        // 8 Quick Actions Grid (4x2)
+        // Signature Primary Action Button (+ Add Student)
+        item {
+            GradientPrimaryButton(
+                text = s.addStudent,
+                leadingIcon = TutionIcons.Plus,
+                trailingIcon = TutionIcons.ChevronRight,
+                onClick = onAddStudent,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .staggeredEnter(2),
+                testTag = "hero_add_student_cta"
+            )
+        }
+
+        // 8 Quick Actions Grid (4x2) with unified stroke icons & gradient squircle badges
         item {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .staggeredEnter(3),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(s.quickActions, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+                SectionHeader(title = s.quickActions)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    QuickActionTile(Icons.Rounded.PersonAdd, s.addStudent, MaterialTheme.colorScheme.primary, onAddStudent, Modifier.weight(1f).testTag("qa_add_student"))
-                    QuickActionTile(Icons.Rounded.Group, s.viewStudents, c.upcoming, onOpenStudents, Modifier.weight(1f).testTag("qa_students"))
-                    QuickActionTile(Icons.Rounded.Payments, s.recordPayment, c.paid, onRecordPayment, Modifier.weight(1f).testTag("qa_record_payment"))
-                    QuickActionTile(Icons.Rounded.History, s.paymentHistory, c.partial, onOpenPaymentHistory, Modifier.weight(1f))
+                    QuickActionTile(TutionIcons.UserPlus, s.addStudent, if (c.isDark) c.emeraldAccent else MaterialTheme.colorScheme.primary, onAddStudent, Modifier.weight(1f).testTag("qa_add_student"))
+                    QuickActionTile(TutionIcons.Students, s.viewStudents, c.upcoming, onOpenStudents, Modifier.weight(1f).testTag("qa_students"))
+                    QuickActionTile(TutionIcons.Wallet, s.recordPayment, c.paid, onRecordPayment, Modifier.weight(1f).testTag("qa_record_payment"))
+                    QuickActionTile(TutionIcons.History, s.paymentHistory, c.partial, onOpenPaymentHistory, Modifier.weight(1f))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    QuickActionTile(Icons.Rounded.Badge, s.studentPdf, c.due, onGenerateStudentPdf, Modifier.weight(1f).testTag("qa_student_pdf"))
-                    QuickActionTile(Icons.Rounded.PictureAsPdf, s.financialReport, Color(0xFF7C3AED), onGenerateFinancialPdf, Modifier.weight(1f))
-                    QuickActionTile(Icons.Rounded.AccountBalance, s.manageAcademy, Color(0xFF0F766E), onOpenAcademy, Modifier.weight(1f))
-                    QuickActionTile(Icons.Rounded.Category, s.manageCategories, Color(0xFF9C7800), onOpenCategories, Modifier.weight(1f))
+                    QuickActionTile(TutionIcons.Award, s.studentPdf, c.due, onGenerateStudentPdf, Modifier.weight(1f).testTag("qa_student_pdf"))
+                    QuickActionTile(TutionIcons.FilePdf, s.financialReport, c.violet, onGenerateFinancialPdf, Modifier.weight(1f))
+                    QuickActionTile(TutionIcons.Building, s.manageAcademy, c.teal, onOpenAcademy, Modifier.weight(1f))
+                    QuickActionTile(TutionIcons.Layers, s.manageCategories, c.goldText, onOpenCategories, Modifier.weight(1f))
                 }
             }
         }
 
-        // Quick jump to Batches & Attendance
+        // Quick jump cards for Batches & Attendance
         item {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .staggeredEnter(4),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                SoftCard(
-                    modifier = Modifier.weight(1f),
-                    onClick = onOpenBatches
-                ) {
+                SoftCard(modifier = Modifier.weight(1f), onClick = onOpenBatches) {
                     Row(
                         modifier = Modifier.padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(Icons.Rounded.School, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Column {
+                        PremiumIconBadge(
+                            icon = TutionIcons.GraduationCap,
+                            tint = if (c.isDark) c.emeraldAccent else MaterialTheme.colorScheme.primary,
+                            containerStart = c.emeraldContainer,
+                            containerEnd = c.emeraldContainer.copy(alpha = 0.6f)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(s.batchesAndSchedule, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
                                 text = if (bn) "${LedgerDate.toBengaliDigits(state.batches.size.toString())}টি ব্যাচ" else "${state.batches.size} batches",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = c.subtleText
+                                color = c.mutedText
                             )
                         }
                     }
                 }
-                SoftCard(
-                    modifier = Modifier.weight(1f),
-                    onClick = onOpenAttendance
-                ) {
+                SoftCard(modifier = Modifier.weight(1f), onClick = onOpenAttendance) {
                     Row(
                         modifier = Modifier.padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(Icons.Rounded.TrendingUp, contentDescription = null, tint = c.upcoming)
-                        Column {
+                        PremiumIconBadge(
+                            icon = TutionIcons.Checklist,
+                            tint = c.upcoming,
+                            containerStart = c.upcomingSoft,
+                            containerEnd = c.upcomingSoft.copy(alpha = 0.6f)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(s.attendance, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
                                 text = if (bn) "${LedgerDate.toBengaliDigits(state.attendance.size.toString())}টি রেকর্ড" else "${state.attendance.size} logs",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = c.subtleText
+                                color = c.mutedText
                             )
                         }
                     }
@@ -332,12 +365,13 @@ fun DashboardScreen(
             }
         }
 
-        // Batch-wise Collection overview (tap any batch to open roster & record payments)
+        // Batch-wise Collection overview
         if (d.batchCollections.isNotEmpty()) {
             item {
-                Text(
-                    if (bn) "ব্যাচভিত্তিক আদায়" else "Batch-wise Collection",
-                    style = MaterialTheme.typography.titleMedium,
+                SectionHeader(
+                    title = if (bn) "ব্যাচভিত্তিক আদায়" else "Batch-wise Collection",
+                    actionLabel = if (bn) "সব দেখুন" else "View All",
+                    onAction = onOpenBatches,
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
             }
@@ -356,9 +390,16 @@ fun DashboardScreen(
         // Monthly Collection Trend Chart
         item {
             SoftCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Rounded.Analytics, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        PremiumIconBadge(
+                            icon = TutionIcons.Analytics,
+                            tint = if (c.isDark) c.emeraldAccent else MaterialTheme.colorScheme.primary,
+                            containerStart = c.emeraldContainer,
+                            size = 38.dp,
+                            cornerRadius = 12.dp,
+                            iconSize = 19.dp
+                        )
                         Text(s.collectionTrend, style = MaterialTheme.typography.titleMedium)
                     }
                     CollectionTrendBarChart(trend = d.monthlyTrend, bengali = bn)
@@ -369,8 +410,18 @@ fun DashboardScreen(
         // Paid vs Unpaid Donut
         item {
             SoftCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(s.paymentBreakdown, style = MaterialTheme.typography.titleMedium)
+                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        PremiumIconBadge(
+                            icon = TutionIcons.Target,
+                            tint = c.goldText,
+                            containerStart = c.goldContainer,
+                            size = 38.dp,
+                            cornerRadius = 12.dp,
+                            iconSize = 19.dp
+                        )
+                        Text(s.paymentBreakdown, style = MaterialTheme.typography.titleMedium)
+                    }
                     PaymentStatusDonutChart(summary = m, bengali = bn)
                 }
             }
@@ -379,7 +430,7 @@ fun DashboardScreen(
         // Subject-wise & Class-wise distribution
         item {
             SoftCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Text(s.subjectDistribution, style = MaterialTheme.typography.titleMedium)
                     HorizontalDistributionList(d.subjectDistribution, bn, s.noStudentsYet)
                     Spacer(Modifier.height(4.dp))
@@ -391,21 +442,33 @@ fun DashboardScreen(
 
         // Recent Payment Activity
         item {
-            Text(
-                s.recentPayments,
-                style = MaterialTheme.typography.titleMedium,
+            SectionHeader(
+                title = s.recentPayments,
+                actionLabel = if (d.recentPayments.isNotEmpty()) (if (bn) "ইতিহাস" else "History") else null,
+                onAction = if (d.recentPayments.isNotEmpty()) onOpenPaymentHistory else null,
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
         }
         if (d.recentPayments.isEmpty()) {
             item {
                 SoftCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                    Text(
-                        s.noPaymentsYet,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = c.subtleText,
-                        modifier = Modifier.padding(16.dp)
-                    )
+                    Row(
+                        modifier = Modifier.padding(18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        PremiumIconBadge(
+                            icon = TutionIcons.Banknote,
+                            tint = c.mutedText,
+                            containerStart = c.sandSurface,
+                            size = 42.dp
+                        )
+                        Text(
+                            s.noPaymentsYet,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.mutedText
+                        )
+                    }
                 }
             }
         } else {
@@ -417,25 +480,26 @@ fun DashboardScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Box(
-                                modifier = Modifier.size(38.dp).clip(CircleShape).background(c.paidSoft),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(Icons.Rounded.Payments, contentDescription = null, tint = c.paid, modifier = Modifier.size(20.dp))
-                            }
-                            Spacer(Modifier.width(10.dp))
+                            PremiumIconBadge(
+                                icon = TutionIcons.Banknote,
+                                tint = c.paid,
+                                containerStart = c.paidSoft,
+                                size = 42.dp,
+                                cornerRadius = 13.dp
+                            )
+                            Spacer(Modifier.width(12.dp))
                             Column {
-                                Text(item.studentName, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(item.studentName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(
                                     "${PaymentMethod.fromKey(item.transaction.method).label(bn)} • ${LedgerDate.parseIso(item.transaction.paymentDateIso)?.localizedFullLabel(bn) ?: item.transaction.paymentDateIso}",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = c.subtleText
+                                    color = c.mutedText
                                 )
                             }
                         }
                         Text(
                             formatCurrency(item.transaction.amount, cur, bn),
-                            style = MaterialTheme.typography.titleSmall,
+                            style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
                             color = c.paid,
                             fontWeight = FontWeight.ExtraBold
                         )
@@ -448,37 +512,59 @@ fun DashboardScreen(
 
 @Composable
 private fun HeroSubStat(label: String, value: String) {
-    Column {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.78f))
-        Text(value, style = MaterialTheme.typography.titleSmall, color = Color.White, fontWeight = FontWeight.ExtraBold)
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp),
+            color = Color.White.copy(alpha = 0.76f),
+            maxLines = 1
+        )
+        Text(
+            value,
+            style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+            color = Color.White,
+            fontWeight = FontWeight.ExtraBold,
+            maxLines = 1
+        )
     }
 }
 
 @Composable
 private fun MiniStatCard(label: String, count: Int, accent: Color, bn: Boolean, modifier: Modifier = Modifier) {
+    val c = TutionTheme.colors
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, TutionTheme.colors.cardBorder)
+        border = BorderStroke(1.dp, c.cardBorder),
+        shadowElevation = if (c.isDark) 0.dp else 1.5.dp
     ) {
-        Column(
-            modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = if (bn) LedgerDate.toBengaliDigits(count.toString()) else count.toString(),
-                style = MaterialTheme.typography.titleLarge,
-                color = accent,
-                fontWeight = FontWeight.ExtraBold
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .background(Brush.horizontalGradient(listOf(accent.copy(alpha = 0.5f), accent)))
             )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = TutionTheme.colors.subtleText,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Column(
+                modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = if (bn) LedgerDate.toBengaliDigits(count.toString()) else count.toString(),
+                    style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                    color = accent,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                    color = c.mutedText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
