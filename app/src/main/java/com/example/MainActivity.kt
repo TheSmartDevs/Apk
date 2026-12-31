@@ -67,6 +67,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.data.export.ReportRequest
+import com.example.data.export.launchNativePdfPrint
 import com.example.data.repository.FullBackupPayload
 import com.example.domain.AttendanceRecord
 import com.example.domain.LedgerDate
@@ -80,9 +81,13 @@ import com.example.ui.components.AppIcons
 import com.example.ui.components.AttendanceEntrySheet
 import com.example.ui.components.DockNavItem
 import com.example.ui.components.PaymentEntrySheet
+import com.example.ui.components.PdfLanguageDialog
 import com.example.ui.components.ReferenceBottomDock
 import com.example.ui.i18n.LocalStrings
 import com.example.ui.i18n.localizedDigits
+import com.example.ui.motion.BrandLoadingOverlay
+import com.example.ui.motion.MotionSystem
+import com.example.ui.motion.rememberReducedMotion
 import com.example.ui.screens.AboutCreditsScreen
 import com.example.ui.screens.AttendanceScreen
 import com.example.ui.screens.DashboardScreen
@@ -134,6 +139,12 @@ private data class ActiveAttendanceSheet(
 private data class ActivePaymentSheet(
     val teacher: Teacher,
     val existingPayment: PaymentTransaction?
+)
+
+private data class PendingPdfExport(
+    val request: ReportRequest,
+    val shareImmediately: Boolean,
+    val openPrintPreview: Boolean
 )
 
 class MainActivity : ComponentActivity() {
@@ -248,9 +259,11 @@ private fun TutorLedgerApp(
     var attendanceSheet by remember { mutableStateOf<ActiveAttendanceSheet?>(null) }
     var paymentSheet by remember { mutableStateOf<ActivePaymentSheet?>(null) }
     var pendingPdfToSave by remember { mutableStateOf<File?>(null) }
+    var pendingPdfExport by remember { mutableStateOf<PendingPdfExport?>(null) }
     var pendingBackupToRestore by remember { mutableStateOf<FullBackupPayload?>(null) }
     var preselectedReportTeacherId by remember { mutableStateOf<Long?>(null) }
     var showNotifExplainDialog by remember { mutableStateOf(false) }
+    val reducedMotion = rememberReducedMotion()
 
     val railDestinations = remember(strings) {
         listOf(
@@ -372,12 +385,23 @@ private fun TutorLedgerApp(
                         }
                         context.startActivity(Intent.createChooser(shareIntent, strings.sharePdf))
                     }.onFailure {
-                        snackbarHostState.showSnackbar("Unable to share PDF: ${it.message}")
+                        snackbarHostState.showSnackbar("${strings.pdfShareError}: ${it.message}")
                     }
                 }
                 is UiEvent.PdfReadyToSave -> {
                     pendingPdfToSave = event.file
                     savePdfLauncher.launch(event.file.name)
+                }
+                is UiEvent.PdfReadyToPrint -> {
+                    val printResult = launchNativePdfPrint(
+                        context = context,
+                        pdfFile = event.file,
+                        jobName = event.jobName,
+                        pageCount = event.pageCount
+                    )
+                    printResult.onFailure {
+                        snackbarHostState.showSnackbar("${strings.pdfPrintError}: ${it.message}")
+                    }
                 }
             }
         }
@@ -476,10 +500,10 @@ private fun TutorLedgerApp(
                     NavHost(
                         navController = navController,
                         startDestination = ROUTE_DASHBOARD,
-                        enterTransition = { fadeIn(tween(220)) },
-                        exitTransition = { fadeOut(tween(180)) },
-                        popEnterTransition = { fadeIn(tween(220)) },
-                        popExitTransition = { fadeOut(tween(180)) }
+                        enterTransition = { MotionSystem.tabEnter(reducedMotion) },
+                        exitTransition = { MotionSystem.tabExit(reducedMotion) },
+                        popEnterTransition = { MotionSystem.tabEnter(reducedMotion) },
+                        popExitTransition = { MotionSystem.tabExit(reducedMotion) }
                     ) {
                         composable(ROUTE_DASHBOARD) {
                             DashboardScreen(
@@ -543,7 +567,13 @@ private fun TutorLedgerApp(
                             ReportsScreen(
                                 uiState = uiState,
                                 initialTeacherId = preselectedReportTeacherId,
-                                onGeneratePdf = { req, share -> viewModel.generatePdf(req, share) },
+                                onGeneratePdf = { req, share ->
+                                    pendingPdfExport = PendingPdfExport(
+                                        request = req,
+                                        shareImmediately = share,
+                                        openPrintPreview = !share
+                                    )
+                                },
                                 onDeleteSnapshot = { id -> viewModel.deleteSnapshot(id) }
                             )
                         }
@@ -588,12 +618,10 @@ private fun TutorLedgerApp(
                         composable(
                             route = ROUTE_TEACHER_DETAIL,
                             arguments = listOf(navArgument("teacherId") { type = NavType.LongType }),
-                            enterTransition = {
-                                slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(260)) + fadeIn()
-                            },
-                            popExitTransition = {
-                                slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(240)) + fadeOut()
-                            }
+                            enterTransition = { MotionSystem.forwardEnter(reducedMotion) },
+                            exitTransition = { MotionSystem.forwardExit(reducedMotion) },
+                            popEnterTransition = { MotionSystem.popEnter(reducedMotion) },
+                            popExitTransition = { MotionSystem.popExit(reducedMotion) }
                         ) { entry ->
                             val teacherId = entry.arguments?.getLong("teacherId") ?: 0L
                             TeacherDetailScreen(
@@ -613,14 +641,15 @@ private fun TutorLedgerApp(
                                 },
                                 onGeneratePdf = { teacher ->
                                     preselectedReportTeacherId = teacher.id
-                                    viewModel.generatePdf(
-                                        ReportRequest(
+                                    pendingPdfExport = PendingPdfExport(
+                                        request = ReportRequest(
                                             scope = ReportScope.INDIVIDUAL,
                                             type = ReportType.COMPLETE_SUMMARY,
                                             selectedTeacherId = teacher.id,
                                             currencySymbol = uiState.preferences.currencySymbol
                                         ),
-                                        shareImmediately = true
+                                        shareImmediately = false,
+                                        openPrintPreview = true
                                     )
                                 },
                                 onSaveSnapshot = { teacher ->
@@ -632,12 +661,8 @@ private fun TutorLedgerApp(
                         composable(
                             route = ROUTE_TEACHER_FORM,
                             arguments = listOf(navArgument("teacherId") { type = NavType.LongType }),
-                            enterTransition = {
-                                slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Up, tween(260)) + fadeIn()
-                            },
-                            popExitTransition = {
-                                slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Down, tween(240)) + fadeOut()
-                            }
+                            enterTransition = { MotionSystem.modalEnter(reducedMotion) },
+                            popExitTransition = { MotionSystem.modalExit(reducedMotion) }
                         ) { entry ->
                             val teacherId = entry.arguments?.getLong("teacherId") ?: 0L
                             val existing = if (teacherId > 0L) uiState.teachers.firstOrNull { it.id == teacherId } else null
@@ -655,24 +680,16 @@ private fun TutorLedgerApp(
 
                         composable(
                             route = ROUTE_ABOUT,
-                            enterTransition = {
-                                slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(260)) + fadeIn()
-                            },
-                            popExitTransition = {
-                                slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(240)) + fadeOut()
-                            }
+                            enterTransition = { MotionSystem.forwardEnter(reducedMotion) },
+                            popExitTransition = { MotionSystem.popExit(reducedMotion) }
                         ) {
                             AboutCreditsScreen(onBack = { navController.popBackStack() })
                         }
 
                         composable(
                             route = ROUTE_PROFILE,
-                            enterTransition = {
-                                slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(260)) + fadeIn()
-                            },
-                            popExitTransition = {
-                                slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(240)) + fadeOut()
-                            }
+                            enterTransition = { MotionSystem.forwardEnter(reducedMotion) },
+                            popExitTransition = { MotionSystem.popExit(reducedMotion) }
                         ) {
                             ProfileEditScreen(
                                 currentProfile = uiState.preferences.userProfile,
@@ -690,6 +707,30 @@ private fun TutorLedgerApp(
             }
         }
     }
+
+    // PDF Language Selection Dialog (shown BEFORE every PDF generation!)
+    pendingPdfExport?.let { export ->
+        PdfLanguageDialog(
+            initialLanguage = uiState.preferences.lastPdfLanguage,
+            onConfirm = { chosenLang ->
+                pendingPdfExport = null
+                viewModel.generatePdf(
+                    request = export.request,
+                    language = chosenLang,
+                    shareImmediately = export.shareImmediately,
+                    openPrintPreview = export.openPrintPreview
+                )
+            },
+            onDismiss = { pendingPdfExport = null }
+        )
+    }
+
+    // Branded Vector PDF Generation Overlay
+    BrandLoadingOverlay(
+        visible = uiState.isGeneratingPdf,
+        title = strings.generatingPdfTitle,
+        subtitle = strings.generatingPdfSub
+    )
 
     // One-Time Friendly Smart Notification Explanation Dialog
     if (showNotifExplainDialog) {

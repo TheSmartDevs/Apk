@@ -219,6 +219,7 @@ class TutorRepository(
 
     suspend fun setThemeMode(mode: ThemeMode) = preferencesRepository.setThemeMode(mode)
     suspend fun setAppLanguage(language: com.example.domain.AppLanguage) = preferencesRepository.setAppLanguage(language)
+    suspend fun setLastPdfLanguage(language: com.example.domain.AppLanguage) = preferencesRepository.setLastPdfLanguage(language)
     suspend fun setCurrencySymbol(symbol: String) = preferencesRepository.setCurrencySymbol(symbol)
     suspend fun setDefaultRequiredDays(days: Int) = preferencesRepository.setDefaultRequiredDays(days)
     suspend fun setRemindersEnabled(enabled: Boolean) = preferencesRepository.setRemindersEnabled(enabled)

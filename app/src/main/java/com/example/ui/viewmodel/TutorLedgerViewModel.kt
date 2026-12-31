@@ -55,6 +55,7 @@ sealed interface UiEvent {
     data class ShowMessage(val message: String, val isError: Boolean = false) : UiEvent
     data class PdfReadyToShare(val file: File) : UiEvent
     data class PdfReadyToSave(val file: File) : UiEvent
+    data class PdfReadyToPrint(val file: File, val pageCount: Int, val jobName: String) : UiEvent
 }
 
 class TutorLedgerViewModel(application: Application) : AndroidViewModel(application) {
@@ -277,16 +278,26 @@ class TutorLedgerViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     // --- PDF Export ---
-    fun generatePdf(request: ReportRequest, shareImmediately: Boolean) {
+    fun generatePdf(
+        request: ReportRequest,
+        language: AppLanguage = uiState.value.preferences.lastPdfLanguage,
+        shareImmediately: Boolean = false,
+        openPrintPreview: Boolean = true
+    ) {
         if (_isGeneratingPdf.value) return
         viewModelScope.launch {
             _isGeneratingPdf.value = true
+            repository.setLastPdfLanguage(language)
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     val state = uiState.value
                     PdfReportGenerator.generateReportPdf(
                         context = getApplication(),
-                        request = request.copy(currencySymbol = state.preferences.currencySymbol),
+                        request = request.copy(
+                            currencySymbol = state.preferences.currencySymbol,
+                            language = language,
+                            studentProfile = state.preferences.userProfile
+                        ),
                         teachers = state.teachers,
                         allAttendance = state.attendanceRecords,
                         allPayments = state.payments
@@ -294,11 +305,13 @@ class TutorLedgerViewModel(application: Application) : AndroidViewModel(applicat
                 }
             }
             _isGeneratingPdf.value = false
-            result.onSuccess { file ->
-                if (shareImmediately) {
-                    _events.tryEmit(UiEvent.PdfReadyToShare(file))
-                } else {
-                    _events.tryEmit(UiEvent.PdfReadyToSave(file))
+            result.onSuccess { generated ->
+                when {
+                    openPrintPreview -> _events.tryEmit(
+                        UiEvent.PdfReadyToPrint(generated.file, generated.pageCount, generated.jobName)
+                    )
+                    shareImmediately -> _events.tryEmit(UiEvent.PdfReadyToShare(generated.file))
+                    else -> _events.tryEmit(UiEvent.PdfReadyToSave(generated.file))
                 }
             }.onFailure { err ->
                 emitMessage("PDF generation failed: ${err.message}", isError = true)

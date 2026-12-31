@@ -117,25 +117,60 @@ data class AppStrings(
     val clearAllData: String,
     val loadSampleData: String,
     val aboutDeveloper: String,
-    // Onboarding & Profile
+    // Onboarding & Profile (5-step flow + Phone + Custom DOB Calendar)
     val onboardingHeading: String,
     val onboardingSub: String,
+    val stepWelcomeTitle: String,
+    val stepWelcomeSub: String,
+    val stepPersonalTitle: String,
+    val stepPersonalSub: String,
+    val stepAcademicTitle: String,
+    val stepAcademicSub: String,
+    val stepDobTitle: String,
+    val stepDobSub: String,
+    val stepReviewTitle: String,
+    val stepReviewSub: String,
     val fullNameLabel: String,
     val fullNameHint: String,
     val fullNameError: String,
+    val phoneLabel: String,
+    val phoneHint: String,
+    val phoneError: String,
+    val phoneHelper: String,
+    val notProvided: String,
     val classLabel: String,
     val classHint: String,
     val classError: String,
     val dobLabel: String,
     val dobHint: String,
     val dobError: String,
+    val yourBirthday: String,
+    val changeDate: String,
+    val confirmAndContinue: String,
+    val selectYear: String,
     val uploadPhoto: String,
     val changePhoto: String,
     val removePhoto: String,
     val photoOptional: String,
+    val skipForNow: String,
     val getStarted: String,
+    val continueBtn: String,
+    val createMyProfile: String,
+    val allSetPrefix: String,
+    val allSetSub: String,
     val saveProfile: String,
     val editProfileTitle: String,
+    val privateOnDeviceNote: String,
+    // PDF Language Picker & Print
+    val exportPdf: String,
+    val choosePdfLanguage: String,
+    val choosePdfLanguageSub: String,
+    val pdfEnglishSub: String,
+    val pdfBanglaSub: String,
+    val generatingPdfTitle: String,
+    val generatingPdfSub: String,
+    val pdfPrintError: String,
+    val pdfShareError: String,
     // Notifications Dialog
     val notifDialogTitle: String,
     val notifDialogBody: String,
@@ -254,22 +289,56 @@ val EnglishStrings = AppStrings(
     aboutDeveloper = "About & Developer",
     onboardingHeading = "Let's get you started!",
     onboardingSub = "Create your profile to personalize your Tutor Pay experience.",
+    stepWelcomeTitle = "Welcome to Tutor Pay",
+    stepWelcomeSub = "Your tutoring journey, beautifully organized.",
+    stepPersonalTitle = "First, let's get to know you.",
+    stepPersonalSub = "Add your name, contact number, and an optional photo.",
+    stepAcademicTitle = "Tell us about your studies.",
+    stepAcademicSub = "Select your current class for personalized reports.",
+    stepDobTitle = "What's your date of birth?",
+    stepDobSub = "Choose your birthdate to complete your profile.",
+    stepReviewTitle = "Review your profile",
+    stepReviewSub = "Everything looks great! You can edit any detail anytime.",
     fullNameLabel = "Full Name",
     fullNameHint = "Enter your full name",
-    fullNameError = "Please enter your full name",
+    fullNameError = "Please enter your full name (at least 2 characters)",
+    phoneLabel = "Phone Number",
+    phoneHint = "1701 234567",
+    phoneError = "Enter a valid phone number (e.g., +880 1701-234567)",
+    phoneHelper = "Bangladesh (+880) or international format supported",
+    notProvided = "Not provided",
     classLabel = "Class",
     classHint = "Select your current class",
     classError = "Please select your class",
     dobLabel = "Date of Birth",
     dobHint = "Select your date of birth",
-    dobError = "Please select a valid birth date",
+    dobError = "Please select a valid birth date (no future dates)",
+    yourBirthday = "Your birthday",
+    changeDate = "Change Date",
+    confirmAndContinue = "Confirm & Continue",
+    selectYear = "Select Year",
     uploadPhoto = "Add Photo",
     changePhoto = "Change",
     removePhoto = "Remove",
     photoOptional = "Profile photo is optional",
+    skipForNow = "Skip photo",
     getStarted = "Get Started",
+    continueBtn = "Continue",
+    createMyProfile = "Create My Profile",
+    allSetPrefix = "You're all set,",
+    allSetSub = "Taking you to your dashboard...",
     saveProfile = "Save Changes",
     editProfileTitle = "Edit Profile",
+    privateOnDeviceNote = "Your profile stays private and saved directly on this device.",
+    exportPdf = "Export PDF",
+    choosePdfLanguage = "Choose PDF Language",
+    choosePdfLanguageSub = "Select your preferred language for the financial report.",
+    pdfEnglishSub = "Professional English financial report.",
+    pdfBanglaSub = "সম্পূর্ণ বাংলা ভাষায় আর্থিক প্রতিবেদন।",
+    generatingPdfTitle = "Preparing your report…",
+    generatingPdfSub = "Building crisp A4 vector PDF with your live ledger",
+    pdfPrintError = "Unable to open print preview",
+    pdfShareError = "Unable to share PDF",
     notifDialogTitle = "Stay on top of payments",
     notifDialogBody = "Get gentle reminders when a tutor's salary cycle is almost complete or a payment is due. You can change this anytime in Settings.",
     enableNotifications = "Enable Notifications",
@@ -385,29 +454,63 @@ val BanglaStrings = AppStrings(
     aboutDeveloper = "অ্যাপ ও ডেভেলপার",
     onboardingHeading = "চলুন শুরু করা যাক!",
     onboardingSub = "আপনার টিউটর পে অভিজ্ঞতা সাজাতে প্রোফাইল তৈরি করুন।",
+    stepWelcomeTitle = "টিউটর পে-তে আপনাকে স্বাগতম",
+    stepWelcomeSub = "আপনার টিউশনের সব হিসাব থাকুক এক জায়গায়, সুন্দরভাবে গোছানো।",
+    stepPersonalTitle = "প্রথমে আপনার পরিচয় দিন",
+    stepPersonalSub = "আপনার নাম, ফোন নম্বর এবং চাইলে একটি ছবি যোগ করুন।",
+    stepAcademicTitle = "আপনার পড়াশোনা সম্পর্কে কিছু তথ্য দিন।",
+    stepAcademicSub = "রিপোর্টের জন্য আপনার বর্তমান শ্রেণি নির্বাচন করুন।",
+    stepDobTitle = "আপনার জন্মতারিখ কত?",
+    stepDobSub = "প্রোফাইল সম্পূর্ণ করতে আপনার জন্মতারিখ নির্বাচন করুন।",
+    stepReviewTitle = "প্রোফাইল যাচাই করুন",
+    stepReviewSub = "সব তথ্য ঠিক আছে কি না দেখে নিন। পরে যেকোনো সময় পরিবর্তন করতে পারবেন।",
     fullNameLabel = "পুরো নাম",
     fullNameHint = "আপনার পুরো নাম লিখুন",
-    fullNameError = "দয়া করে আপনার পুরো নাম লিখুন",
+    fullNameError = "দয়া করে আপনার পুরো নাম লিখুন (কমপক্ষে ২ অক্ষর)",
+    phoneLabel = "ফোন নম্বর",
+    phoneHint = "1701 234567",
+    phoneError = "সঠিক ফোন নম্বর লিখুন (যেমন: +880 1701-234567)",
+    phoneHelper = "বাংলাদেশ (+880) বা আন্তর্জাতিক নম্বর গ্রহণযোগ্য",
+    notProvided = "প্রদান করা হয়নি",
     classLabel = "শ্রেণি",
     classHint = "আপনার বর্তমান শ্রেণি নির্বাচন করুন",
-    classError = "দয়া করে আপনার শ্রেণি নির্বাচন করুন",
-    dobLabel = "জন্ম তারিখ",
-    dobHint = "আপনার জন্ম তারিখ নির্বাচন করুন",
-    dobError = "সঠিক জন্ম তারিখ নির্বাচন করুন",
+    classError = "দয়া করে আপনার শ্রেণি নির্বাচন করুন",
+    dobLabel = "জন্মতারিখ",
+    dobHint = "আপনার জন্মতারিখ নির্বাচন করুন",
+    dobError = "সঠিক জন্মতারিখ নির্বাচন করুন (ভবিষ্যতের তারিখ নয়)",
+    yourBirthday = "আপনার জন্মতারিখ",
+    changeDate = "তারিখ পরিবর্তন",
+    confirmAndContinue = "নিশ্চিত করে এগিয়ে যান",
+    selectYear = "সাল নির্বাচন করুন",
     uploadPhoto = "ছবি যোগ করুন",
     changePhoto = "পরিবর্তন",
     removePhoto = "মুছুন",
-    photoOptional = "প্রোফাইল ছবি বাধ্যতামূলক নয়",
+    photoOptional = "প্রোফাইল ছবি বাধ্যতামূলক নয়",
+    skipForNow = "এখন বাদ দিন",
     getStarted = "শুরু করুন",
+    continueBtn = "এগিয়ে যান",
+    createMyProfile = "আমার প্রোফাইল তৈরি করুন",
+    allSetPrefix = "সবকিছু প্রস্তুত,",
+    allSetSub = "আপনার ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে...",
     saveProfile = "পরিবর্তন সংরক্ষণ",
     editProfileTitle = "প্রোফাইল সম্পাদনা",
-    notifDialogTitle = "সময়মতো বেতন মনে রাখুন",
-    notifDialogBody = "শিক্ষকের বেতন চক্র শেষ হওয়ার আগে বা বেতন বকেয়া থাকলে আমরা সুন্দরভাবে মনে করিয়ে দেব। সেটিংস থেকে যেকোনো সময় এটি পরিবর্তন করতে পারবেন।",
+    privateOnDeviceNote = "আপনার সব তথ্য নিরাপদে শুধুমাত্র আপনার ফোনেই সংরক্ষিত থাকবে।",
+    exportPdf = "পিডিএফ এক্সপোর্ট",
+    choosePdfLanguage = "পিডিএফের ভাষা নির্বাচন করুন",
+    choosePdfLanguageSub = "আর্থিক প্রতিবেদনের জন্য আপনার পছন্দের ভাষা বেছে নিন।",
+    pdfEnglishSub = "Professional English financial report.",
+    pdfBanglaSub = "সম্পূর্ণ বাংলা ভাষায় আর্থিক প্রতিবেদন।",
+    generatingPdfTitle = "রিপোর্ট তৈরি হচ্ছে…",
+    generatingPdfSub = "আপনার সর্বশেষ হিসাবসহ A4 ভেক্টর পিডিএফ প্রস্তুত করা হচ্ছে",
+    pdfPrintError = "প্রিন্ট প্রিভিউ খোলা যায়নি",
+    pdfShareError = "পিডিএফ শেয়ার করা যায়নি",
+    notifDialogTitle = "সময়মতো বেতন মনে রাখুন",
+    notifDialogBody = "শিক্ষকের বেতন চক্র শেষ হওয়ার আগে বা বেতন বকেয়া থাকলে আমরা সুন্দরভাবে মনে করিয়ে দেব। সেটিংস থেকে যেকোনো সময় এটি পরিবর্তন করতে পারবেন।",
     enableNotifications = "নোটিফিকেশন চালু করুন",
     maybeLater = "পরে করব",
     notifPermissionDenied = "নোটিফিকেশন বন্ধ আছে। চাইলে ফোনের সেটিংস থেকে চালু করতে পারেন।",
-    notifEnabledMsg = "স্মার্ট বেতন রিমাইন্ডার চালু হয়েছে!",
-    notifTestSent = "টেস্ট রিমাইন্ডার পাঠানো হয়েছে!",
+    notifEnabledMsg = "স্মার্ট বেতন রিমাইন্ডার চালু হয়েছে!",
+    notifTestSent = "টেস্ট রিমাইন্ডার পাঠানো হয়েছে!",
     cancel = "বাতিল",
     save = "সংরক্ষণ",
     delete = "মুছুন",
@@ -607,3 +710,57 @@ fun currencyAnnotated(text: String, weight: FontWeight = FontWeight.ExtraBold): 
             }
         }
     }
+
+fun localizedMonthShortName(month: Int, language: AppLanguage): String {
+    if (language != AppLanguage.BANGLA) return LedgerDate.monthShortName(month)
+    return when (month) {
+        1 -> "জানু"
+        2 -> "ফেব্রু"
+        3 -> "মার্চ"
+        4 -> "এপ্রিল"
+        5 -> "মে"
+        6 -> "জুন"
+        7 -> "জুলাই"
+        8 -> "আগস্ট"
+        9 -> "সেপ্টে"
+        10 -> "অক্টো"
+        11 -> "নভে"
+        12 -> "ডিসে"
+        else -> ""
+    }
+}
+
+fun localizedWeekdayShort(isoDay: Int, language: AppLanguage): String {
+    if (language != AppLanguage.BANGLA) return LedgerDate.dayOfWeekShort(isoDay)
+    return when (isoDay) {
+        1 -> "সোম"
+        2 -> "মঙ্গ"
+        3 -> "বুধ"
+        4 -> "বৃহ"
+        5 -> "শুক্র"
+        6 -> "শনি"
+        7 -> "রবি"
+        else -> ""
+    }
+}
+
+/**
+ * Formats a date in natural long form, e.g., "15 August 2008" or "১৫ আগস্ট ২০০৮".
+ */
+fun localizedDateLong(date: LedgerDate, language: AppLanguage): String {
+    val dayStr = date.day.toString().localizedDigits(language)
+    val monthStr = localizedMonthName(date.month, language)
+    val yearStr = date.year.toString().localizedDigits(language)
+    return "$dayStr $monthStr $yearStr"
+}
+
+/**
+ * Formats a date with comma for formal reports, e.g., "31 December, 2026" or "৩১ ডিসেম্বর, ২০২৬".
+ */
+fun localizedReportDate(date: LedgerDate, language: AppLanguage): String {
+    val dayStr = date.day.toString().localizedDigits(language)
+    val monthStr = localizedMonthName(date.month, language)
+    val yearStr = date.year.toString().localizedDigits(language)
+    return "$dayStr $monthStr, $yearStr"
+}
+

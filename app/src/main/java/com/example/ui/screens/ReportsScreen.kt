@@ -243,20 +243,21 @@ fun ReportsScreen(
             }
         }
 
-        // Export Actions Card
+        // Export Actions Card (both trigger PDF language picker first!)
         item {
+            val strings = com.example.ui.i18n.LocalStrings.current
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Button(
-                    onClick = { onGeneratePdf(currentRequest, true) },
+                    onClick = { onGeneratePdf(currentRequest, false) },
                     enabled = !uiState.isGeneratingPdf && targetSummaries.isNotEmpty(),
                     shape = RoundedCornerShape(999.dp),
                     modifier = Modifier
-                        .weight(1f)
+                        .weight(1.2f)
                         .height(54.dp)
-                        .testTag("share_pdf_button")
+                        .testTag("export_pdf_button")
                 ) {
                     if (uiState.isGeneratingPdf) {
                         CircularProgressIndicator(
@@ -265,23 +266,23 @@ fun ReportsScreen(
                             color = MaterialTheme.colorScheme.onPrimary
                         )
                     } else {
-                        Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
                     }
                     Spacer(Modifier.width(8.dp))
-                    Text("Share PDF")
+                    Text(strings.exportPdf, fontWeight = FontWeight.Bold)
                 }
                 OutlinedButton(
-                    onClick = { onGeneratePdf(currentRequest, false) },
+                    onClick = { onGeneratePdf(currentRequest, true) },
                     enabled = !uiState.isGeneratingPdf && targetSummaries.isNotEmpty(),
                     shape = RoundedCornerShape(999.dp),
                     modifier = Modifier
-                        .weight(1f)
+                        .weight(0.9f)
                         .height(54.dp)
-                        .testTag("save_pdf_button")
+                        .testTag("share_pdf_button")
                 ) {
-                    Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Save PDF")
+                    Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(strings.sharePdf, fontWeight = FontWeight.Bold)
                 }
             }
         }

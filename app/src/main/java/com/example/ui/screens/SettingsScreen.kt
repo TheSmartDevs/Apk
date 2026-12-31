@@ -150,6 +150,13 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = LedgerTheme.colors.mutedText
                         )
+                        if (profile.formattedPhone.isNotBlank()) {
+                            Text(
+                                text = profile.formattedPhone.localizedDigits(lang),
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = LedgerTheme.colors.success
+                            )
+                        }
                     }
                     Surface(
                         shape = RoundedCornerShape(999.dp),

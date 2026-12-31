@@ -248,6 +248,7 @@ data class CalculationSnapshot(
 
 data class UserProfile(
     val fullName: String = "",
+    val phoneNumber: String = "",
     val academicClass: String = "",
     val dateOfBirthEpochDay: Long? = null,
     val avatarPath: String? = null
@@ -262,6 +263,9 @@ data class UserProfile(
             .take(2)
             .joinToString("") { it.first().uppercase() }
             .ifBlank { "TP" }
+
+    val formattedPhone: String
+        get() = PhoneUtils.formatDisplay(phoneNumber)
 
     val birthDateFormatted: String
         get() = dateOfBirthEpochDay?.let { LedgerDate.fromEpochDay(it).fullLabel() } ?: ""
@@ -287,6 +291,7 @@ enum class AppLanguage(val code: String, val nativeLabel: String, val englishLab
 data class AppPreferences(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val appLanguage: AppLanguage = AppLanguage.ENGLISH,
+    val lastPdfLanguage: AppLanguage = AppLanguage.ENGLISH,
     val currencySymbol: String = "৳",
     val defaultRequiredDays: Int = 12,
     val remindersEnabled: Boolean = true,

@@ -78,6 +78,7 @@ import com.example.ui.components.PremiumIconBadge
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.StatusPill
 import com.example.ui.components.TeacherAvatar
+import com.example.ui.motion.pressScaleClickable
 import com.example.ui.components.TeacherComparisonChart
 import com.example.ui.i18n.LocalStrings
 import com.example.ui.i18n.currencyAnnotated
@@ -206,7 +207,7 @@ fun DashboardScreen(
                         modifier = Modifier
                             .size(48.dp)
                             .clip(CircleShape)
-                            .clickable(onClick = onOpenNotifications)
+                            .pressScaleClickable(pressedScale = 0.92f, onClick = onOpenNotifications)
                             .testTag("dashboard_alerts_button"),
                         contentAlignment = Alignment.Center
                     ) {
@@ -255,7 +256,7 @@ fun DashboardScreen(
                         modifier = Modifier
                             .size(48.dp)
                             .clip(CircleShape)
-                            .clickable(onClick = onToggleTheme)
+                            .pressScaleClickable(pressedScale = 0.92f, onClick = onToggleTheme)
                             .testTag("quick_theme_toggle"),
                         contentAlignment = Alignment.Center
                     ) {
@@ -554,7 +555,7 @@ fun DashboardScreen(
                     )
                     .clip(RoundedCornerShape(999.dp))
                     .background(LedgerTheme.colors.coralBrush)
-                    .clickable(onClick = onAddTeacher)
+                    .pressScaleClickable(pressedScale = 0.97f, rippleColor = Color.White.copy(alpha = 0.25f), onClick = onAddTeacher)
                     .padding(horizontal = 20.dp)
                     .testTag("dashboard_add_teacher"),
                 contentAlignment = Alignment.Center
