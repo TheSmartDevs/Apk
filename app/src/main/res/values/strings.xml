@@ -1,3 +1,66 @@
 <resources>
-    <string name="app_name">Tutor Pay</string>
+    <string name="app_name">Lexora</string>
+    <string name="app_full_name">Lexora — The Master English–Bangla Dictionary</string>
+    <string name="app_tagline">Discover Words. Master Language.</string>
+    <string name="app_direction">English ↔ বাংলা</string>
+    <string name="developer_credit">Developed By : Abir 360</string>
+    <string name="loading_label">Loading dictionary…</string>
+
+    <string name="nav_home">Home</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_bookmarks">Saved</string>
+    <string name="nav_settings">Settings</string>
+
+    <string name="search_hint">Search English or বাংলা…</string>
+    <string name="search_clear">Clear search</string>
+    <string name="search_empty_title">No matching expressions</string>
+    <string name="search_empty_body">Try another English word, Bengali meaning, or clear your category filter.</string>
+
+    <string name="idiom_of_the_day">Expression of the Day</string>
+    <string name="explore_categories">Browse Categories</string>
+    <string name="recent_lookups">Recently Viewed</string>
+    <string name="view_all">View All</string>
+
+    <string name="filter_all">All</string>
+    <string name="filter_idiom">Idioms</string>
+    <string name="filter_phrasal_verb">Phrasal Verbs</string>
+    <string name="filter_proverb">Proverbs</string>
+    <string name="filter_phrase">Phrases</string>
+
+    <string name="bookmarks_title">Saved Expressions</string>
+    <string name="bookmarks_empty_title">Nothing saved yet</string>
+    <string name="bookmarks_empty_body">Tap the bookmark icon on any idiom, proverb, or phrasal verb to build your personal study list.</string>
+    <string name="clear_all">Clear All</string>
+    <string name="cancel">Cancel</string>
+    <string name="confirm">Confirm</string>
+
+    <string name="detail_back">Back</string>
+    <string name="detail_bookmark_add">Save expression</string>
+    <string name="detail_bookmark_remove">Remove bookmark</string>
+    <string name="detail_pronounce">Pronounce</string>
+    <string name="detail_copy">Copy</string>
+    <string name="detail_share">Share</string>
+    <string name="detail_bangla_meaning">বাংলা অর্থ (Bangla Meaning)</string>
+    <string name="detail_english_meaning">English Meaning</string>
+    <string name="detail_other_meanings">Other Meanings</string>
+    <string name="detail_examples">Usage Examples</string>
+    <string name="detail_similar">Similar Expression</string>
+    <string name="detail_source_info">Source &amp; Reference</string>
+    <string name="detail_copied_toast">Copied to clipboard</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_reading_size">Reading Text Size</string>
+    <string name="settings_size_compact">Compact</string>
+    <string name="settings_size_normal">Normal</string>
+    <string name="settings_size_large">Large</string>
+    <string name="settings_data">Study Data</string>
+    <string name="settings_clear_history">Clear Viewing History</string>
+    <string name="settings_clear_history_confirm">Remove all recently viewed entries from your history?</string>
+    <string name="settings_clear_bookmarks_confirm">Remove all saved bookmarks? This cannot be undone.</string>
+    <string name="settings_database_info">Offline Database</string>
+    <string name="settings_about">About Lexora</string>
 </resources>

@@ -22,7 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Tutor Pay"
+rootProject.name = "Lexora"
 
 include(":app")
-include(":tutionpay")

@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">Tution Pay</string>
-    <string name="app_tagline">Manage Students. Track Payments. Grow Your Teaching.</string>
-    <string name="notification_channel_payments">Tuition Payments</string>
-    <string name="notification_channel_reminders">Class &amp; Fee Reminders</string>
-    <string name="notification_channel_summary">Monthly Summary</string>
-</resources>

@@ -1,4 +1,4 @@
-name: Build & Release Android APK
+name: Build & Release Lexora APK
 
 on:
   push:
@@ -15,6 +15,14 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Validate offline SQLite database
+        run: python3 tools/validate_database.py --db app/src/main/assets/database/lexora.db
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -38,21 +46,21 @@ jobs:
         run: ./gradlew :app:assembleDebug --no-daemon
 
       - name: Rename APK for direct download
-        run: cp app/build/outputs/apk/debug/app-debug.apk TutorPay-v1.0.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk Lexora-v1.0.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: TutorPay-debug-apk
-          path: TutorPay-v1.0.apk
+          name: Lexora-debug-apk
+          path: Lexora-v1.0.apk
           retention-days: 30
 
       - name: Publish Direct APK to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0-latest
-          name: Tutor Pay v1.0 (Latest APK)
-          body: Direct installable Tutor Pay Android APK built automatically from the repository.
-          files: TutorPay-v1.0.apk
+          name: Lexora v1.0 (Latest APK)
+          body: Direct installable Lexora — The Master English–Bangla Dictionary APK built automatically with validated SQLite FTS5 database.
+          files: Lexora-v1.0.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

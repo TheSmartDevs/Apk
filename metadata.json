@@ -1,6 +1,6 @@
 {
-  "name": "Tutor Pay",
-  "description": "Offline-first tutor management and cross-month salary calculation app with interactive attendance tracking, flexible cycles, payment ledgers, PDF reports, and JSON backups.",
+  "name": "Lexora",
+  "description": "Lexora — The Master English–Bangla Dictionary. Offline-first dictionary powered by SQLite FTS5 with 932 idioms, phrasal verbs, proverbs, and phrases, Bengali and English search, bookmarks, history, pronunciation, and Light/Dark themes.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
