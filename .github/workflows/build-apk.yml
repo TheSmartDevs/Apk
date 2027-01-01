@@ -111,7 +111,7 @@ jobs:
                   info = zf.getinfo("assets/database/dictionary.db")
                   print("dictionary.db in APK:", info.file_size, "bytes uncompressed,", info.compress_size, "bytes compressed")
               else:
-                  print("NOTE: dictionary.db not present in APK (idioms-only build)")
+                  raise SystemExit("ERROR: dictionary.db is missing from APK!")
           '
 
       - name: Stage APK into releases folder
