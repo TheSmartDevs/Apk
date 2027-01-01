@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,11 +18,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material.icons.filled.TextFields
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -43,10 +42,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -54,6 +52,9 @@ import com.example.R
 import com.example.data.ReadingSize
 import com.example.data.ThemeMode
 import com.example.ui.LexoraUiState
+import com.example.ui.components.LexoraAsyncArt
+import com.example.ui.theme.LexoraPurple
+import com.example.ui.theme.LocalLexoraMeta
 
 @Composable
 fun SettingsScreen(
@@ -61,6 +62,7 @@ fun SettingsScreen(
     onSelectTheme: (ThemeMode) -> Unit,
     onSelectReadingSize: (ReadingSize) -> Unit,
     onClearHistory: () -> Unit,
+    onClearSearchHistory: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showConfirmHistory by remember { mutableStateOf(false) }
@@ -73,7 +75,7 @@ fun SettingsScreen(
     ) {
         Surface(
             color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 2.dp,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
@@ -97,11 +99,11 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // Appearance Card
+            // Appearance Card (Light / Dark / System + Reading Size)
             item {
                 SettingsSectionCard(
                     title = stringResource(R.string.settings_appearance),
-                    icon = Icons.Filled.Palette,
+                    icon = Icons.Rounded.Palette,
                     modifier = Modifier.widthIn(max = 840.dp),
                 ) {
                     val options = listOf(
@@ -115,6 +117,10 @@ fun SettingsScreen(
                                 selected = state.themeMode == mode,
                                 onClick = { onSelectTheme(mode) },
                                 shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+                                colors = SegmentedButtonDefaults.colors(
+                                    activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    activeContentColor = MaterialTheme.colorScheme.primary,
+                                ),
                                 modifier = Modifier.testTag("theme_${mode.key}"),
                             ) {
                                 Text(label, maxLines = 1)
@@ -128,7 +134,7 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.TextFields,
+                            imageVector = Icons.Rounded.TextFields,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp),
@@ -150,6 +156,10 @@ fun SettingsScreen(
                                 selected = state.readingSize == size,
                                 onClick = { onSelectReadingSize(size) },
                                 shape = SegmentedButtonDefaults.itemShape(index = index, count = sizeOptions.size),
+                                colors = SegmentedButtonDefaults.colors(
+                                    activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    activeContentColor = MaterialTheme.colorScheme.primary,
+                                ),
                                 modifier = Modifier.testTag("size_${size.key}"),
                             ) {
                                 Text(label, maxLines = 1)
@@ -163,7 +173,7 @@ fun SettingsScreen(
             item {
                 SettingsSectionCard(
                     title = stringResource(R.string.settings_data),
-                    icon = Icons.Filled.DeleteOutline,
+                    icon = Icons.Rounded.DeleteOutline,
                     modifier = Modifier.widthIn(max = 840.dp),
                 ) {
                     Row(
@@ -190,6 +200,34 @@ fun SettingsScreen(
                             Text("Clear")
                         }
                     }
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                        modifier = Modifier.padding(vertical = 10.dp),
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Recent searches",
+                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                            )
+                            Text(
+                                text = "${state.recentSearches.size} search queries saved",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = onClearSearchHistory,
+                            enabled = state.recentSearches.isNotEmpty(),
+                            modifier = Modifier.testTag("clear_search_queries_button"),
+                        ) {
+                            Text("Clear")
+                        }
+                    }
                 }
             }
 
@@ -197,18 +235,21 @@ fun SettingsScreen(
             item {
                 SettingsSectionCard(
                     title = stringResource(R.string.settings_database_info),
-                    icon = Icons.Filled.Storage,
+                    icon = Icons.Rounded.Storage,
                     modifier = Modifier.widthIn(max = 840.dp),
                 ) {
-                    InfoRow("Total Entries", state.stats.totalEntries.toString())
+                    InfoRow("Total Expressions", state.stats.totalEntries.toString())
                     InfoRow("Idioms", state.stats.idiomsCount.toString())
                     InfoRow("Phrasal Verbs", state.stats.phrasalVerbsCount.toString())
                     InfoRow("Proverbs", state.stats.proverbsCount.toString())
                     InfoRow("Phrases", state.stats.phrasesCount.toString())
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                        modifier = Modifier.padding(vertical = 8.dp),
+                    )
                     InfoRow("Schema Version", "v${state.stats.schemaVersion}")
                     InfoRow("Dataset Scope", state.stats.datasetScope)
-                    InfoRow("Search Engine", "Offline SQLite FTS5")
+                    InfoRow("Search Engine", "Live Prefix + SQLite FTS5")
                     if (state.stats.sources.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
@@ -231,17 +272,21 @@ fun SettingsScreen(
             item {
                 SettingsSectionCard(
                     title = stringResource(R.string.settings_about),
-                    icon = Icons.Filled.Info,
+                    icon = Icons.Rounded.Info,
                     modifier = Modifier.widthIn(max = 840.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Image(
-                            painter = painterResource(id = R.drawable.lexora_logo),
+                        LexoraAsyncArt(
+                            resId = R.drawable.img_lexora_purple_icon,
                             contentDescription = stringResource(R.string.app_name),
-                            contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .size(56.dp)
-                                .clip(RoundedCornerShape(14.dp)),
+                                .shadow(
+                                    elevation = 8.dp,
+                                    shape = RoundedCornerShape(16.dp),
+                                    ambientColor = LexoraPurple.copy(alpha = 0.35f),
+                                )
+                                .clip(RoundedCornerShape(16.dp)),
                         )
                         Spacer(modifier = Modifier.width(14.dp))
                         Column {
@@ -310,9 +355,17 @@ private fun SettingsSectionCard(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    val isDark = LocalLexoraMeta.current.isDark
     Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = if (isDark) 6.dp else 10.dp,
+                shape = RoundedCornerShape(22.dp),
+                ambientColor = LexoraPurple.copy(alpha = if (isDark) 0.16f else 0.08f),
+                spotColor = LexoraPurple.copy(alpha = if (isDark) 0.18f else 0.10f),
+            ),
+        shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {

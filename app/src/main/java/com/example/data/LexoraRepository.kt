@@ -87,14 +87,18 @@ class LexoraRepository(context: Context) {
         }
     }
 
+    /**
+     * Fast live-suggestion & smart prefix/partial search.
+     * Ranks exact -> headword prefix -> word-boundary prefix -> substring -> Bengali -> FTS5 body hits.
+     */
     suspend fun searchEntries(
         query: String,
         typeFilter: EntryTypeFilter = EntryTypeFilter.ALL,
         letterFilter: String? = null,
+        direction: SearchDirection = SearchDirection.BOTH,
         limit: Int = 250,
     ): SearchResult = withContext(Dispatchers.IO) {
         val startNs = System.nanoTime()
-        val db = dictHelper.getReadableDatabase()
         val bookmarks = userHelper.getBookmarkIdSet()
         val trimmed = query.trim()
 
@@ -104,55 +108,164 @@ class LexoraRepository(context: Context) {
             return@withContext SearchResult(entries, elapsedMs, usedFts = false)
         }
 
-        val ftsQuery = buildFtsQuery(trimmed)
-        var usedFts = true
-        val results = try {
-            val args = mutableListOf<String>()
-            val sql = buildString {
-                append(
-                    """
-                    SELECT e.id, e.headword, e.entry_type, e.meaning_en, e.meaning_bn, e.first_letter
-                    FROM entries_fts f
-                    JOIN entries e ON e.id = f.entry_id
-                    WHERE entries_fts MATCH ?
-                    """.trimIndent()
-                )
-                args.add(ftsQuery)
-                typeFilter.dbValue?.let {
-                    append(" AND e.entry_type = ?")
-                    args.add(it)
+        val rankedResults = LinkedHashMap<Int, DictionaryEntrySummary>(minOf(limit, 64))
+        var usedFts = false
+
+        // Stage 1: Exact, prefix, word-boundary, and partial substring matching
+        val likeHits = prefixAndPartialSearchInternal(trimmed, typeFilter, direction, limit, bookmarks)
+        likeHits.forEach { rankedResults.putIfAbsent(it.id, it) }
+
+        // Stage 2: FTS5 expansion across English definitions, examples, related terms & Bengali
+        if (rankedResults.size < limit) {
+            val remaining = limit - rankedResults.size
+            try {
+                val ftsHits = ftsSearchInternal(trimmed, typeFilter, direction, remaining + 20, bookmarks)
+                usedFts = true
+                for (item in ftsHits) {
+                    if (rankedResults.size >= limit) break
+                    rankedResults.putIfAbsent(item.id, item)
                 }
-                append(" ORDER BY CASE WHEN LOWER(e.headword) = LOWER(?) THEN 0 WHEN LOWER(e.headword) LIKE LOWER(?) THEN 1 ELSE 2 END, bm25(entries_fts), e.headword COLLATE NOCASE")
-                args.add(trimmed)
-                args.add("$trimmed%")
-                append(" LIMIT ?")
-                args.add(limit.toString())
+            } catch (_: SQLiteException) {
+                // FTS5 unavailable on older/restricted SQLite engine; Stage 1 LIKE results already populated
             }
-            val list = mutableListOf<DictionaryEntrySummary>()
-            db.rawQuery(sql, args.toTypedArray()).use { c ->
-                while (c.moveToNext()) {
-                    val id = c.getInt(0)
-                    list.add(
-                        DictionaryEntrySummary(
-                            id = id,
-                            headword = c.getString(1),
-                            entryType = c.getString(2),
-                            meaningEn = c.getString(3),
-                            meaningBn = c.getString(4),
-                            firstLetter = c.getString(5),
-                            isBookmarked = bookmarks.contains(id),
-                        )
-                    )
-                }
-            }
-            list
-        } catch (_: SQLiteException) {
-            usedFts = false
-            fallbackLikeSearchInternal(trimmed, typeFilter, limit, bookmarks)
         }
 
         val elapsedMs = (System.nanoTime() - startNs) / 1_000_000.0
-        SearchResult(results, elapsedMs, usedFts = usedFts)
+        SearchResult(rankedResults.values.toList(), elapsedMs, usedFts = usedFts)
+    }
+
+    private fun prefixAndPartialSearchInternal(
+        query: String,
+        typeFilter: EntryTypeFilter,
+        direction: SearchDirection,
+        limit: Int,
+        bookmarks: Set<Int>,
+    ): List<DictionaryEntrySummary> {
+        val db = dictHelper.getReadableDatabase()
+        val lowerQ = query.lowercase()
+        val prefixPat = "$lowerQ%"
+        val wordBoundaryPat = "% $lowerQ%"
+        val containsPat = "%$lowerQ%"
+
+        val whereParts = mutableListOf<String>()
+        val whereArgs = mutableListOf<String>()
+
+        when (direction) {
+            SearchDirection.EN_TO_BN -> {
+                whereParts.add("(LOWER(headword) LIKE ? OR LOWER(meaning_en) LIKE ?)")
+                whereArgs.add(containsPat)
+                whereArgs.add(containsPat)
+            }
+            SearchDirection.BN_TO_EN -> {
+                whereParts.add("meaning_bn LIKE ?")
+                whereArgs.add("%$query%")
+            }
+            SearchDirection.BOTH -> {
+                whereParts.add("(LOWER(headword) LIKE ? OR meaning_bn LIKE ? OR LOWER(meaning_en) LIKE ?)")
+                whereArgs.add(containsPat)
+                whereArgs.add("%$query%")
+                whereArgs.add(containsPat)
+            }
+        }
+
+        typeFilter.dbValue?.let {
+            whereParts.add("entry_type = ?")
+            whereArgs.add(it)
+        }
+
+        val orderArgs = listOf(
+            lowerQ,
+            prefixPat,
+            wordBoundaryPat,
+            containsPat,
+            "$query%",
+            "%$query%",
+        )
+
+        val sql = """
+            SELECT id, headword, entry_type, meaning_en, meaning_bn, first_letter
+            FROM entries
+            WHERE ${whereParts.joinToString(" AND ")}
+            ORDER BY
+                CASE
+                    WHEN LOWER(headword) = ? THEN 0
+                    WHEN LOWER(headword) LIKE ? THEN 1
+                    WHEN LOWER(headword) LIKE ? THEN 2
+                    WHEN LOWER(headword) LIKE ? THEN 3
+                    WHEN meaning_bn LIKE ? THEN 4
+                    WHEN meaning_bn LIKE ? THEN 5
+                    ELSE 6
+                END,
+                LENGTH(headword),
+                headword COLLATE NOCASE
+            LIMIT ?
+        """.trimIndent()
+
+        val allArgs = (whereArgs + orderArgs + limit.toString()).toTypedArray()
+        val list = mutableListOf<DictionaryEntrySummary>()
+        db.rawQuery(sql, allArgs).use { c ->
+            while (c.moveToNext()) {
+                val id = c.getInt(0)
+                list.add(
+                    DictionaryEntrySummary(
+                        id = id,
+                        headword = c.getString(1),
+                        entryType = c.getString(2),
+                        meaningEn = c.getString(3),
+                        meaningBn = c.getString(4),
+                        firstLetter = c.getString(5),
+                        isBookmarked = bookmarks.contains(id),
+                    )
+                )
+            }
+        }
+        return list
+    }
+
+    private fun ftsSearchInternal(
+        query: String,
+        typeFilter: EntryTypeFilter,
+        direction: SearchDirection,
+        limit: Int,
+        bookmarks: Set<Int>,
+    ): List<DictionaryEntrySummary> {
+        val db = dictHelper.getReadableDatabase()
+        val ftsQuery = buildFtsQuery(query, direction)
+        val args = mutableListOf(ftsQuery)
+        val sql = buildString {
+            append(
+                """
+                SELECT e.id, e.headword, e.entry_type, e.meaning_en, e.meaning_bn, e.first_letter
+                FROM entries_fts f
+                JOIN entries e ON e.id = f.entry_id
+                WHERE entries_fts MATCH ?
+                """.trimIndent()
+            )
+            typeFilter.dbValue?.let {
+                append(" AND e.entry_type = ?")
+                args.add(it)
+            }
+            append(" ORDER BY bm25(entries_fts), e.headword COLLATE NOCASE LIMIT ?")
+            args.add(limit.toString())
+        }
+        val list = mutableListOf<DictionaryEntrySummary>()
+        db.rawQuery(sql, args.toTypedArray()).use { c ->
+            while (c.moveToNext()) {
+                val id = c.getInt(0)
+                list.add(
+                    DictionaryEntrySummary(
+                        id = id,
+                        headword = c.getString(1),
+                        entryType = c.getString(2),
+                        meaningEn = c.getString(3),
+                        meaningBn = c.getString(4),
+                        firstLetter = c.getString(5),
+                        isBookmarked = bookmarks.contains(id),
+                    )
+                )
+            }
+        }
+        return list
     }
 
     private fun browseEntriesInternal(
@@ -206,61 +319,16 @@ class LexoraRepository(context: Context) {
         return list
     }
 
-    private fun fallbackLikeSearchInternal(
-        query: String,
-        typeFilter: EntryTypeFilter,
-        limit: Int,
-        bookmarks: Set<Int>,
-    ): List<DictionaryEntrySummary> {
-        val db = dictHelper.getReadableDatabase()
-        val pattern = "%$query%"
-        val args = mutableListOf(pattern, pattern, pattern, pattern)
-        val sql = buildString {
-            append(
-                """
-                SELECT DISTINCT e.id, e.headword, e.entry_type, e.meaning_en, e.meaning_bn, e.first_letter
-                FROM entries e
-                LEFT JOIN entry_examples ex ON ex.entry_id = e.id
-                WHERE (
-                    e.headword LIKE ? OR
-                    e.meaning_en LIKE ? OR
-                    e.meaning_bn LIKE ? OR
-                    ex.sentence LIKE ?
-                )
-                """.trimIndent()
-            )
-            typeFilter.dbValue?.let {
-                append(" AND e.entry_type = ?")
-                args.add(it)
-            }
-            append(" ORDER BY e.headword COLLATE NOCASE LIMIT ?")
-            args.add(limit.toString())
-        }
-        val list = mutableListOf<DictionaryEntrySummary>()
-        db.rawQuery(sql, args.toTypedArray()).use { c ->
-            while (c.moveToNext()) {
-                val id = c.getInt(0)
-                list.add(
-                    DictionaryEntrySummary(
-                        id = id,
-                        headword = c.getString(1),
-                        entryType = c.getString(2),
-                        meaningEn = c.getString(3),
-                        meaningBn = c.getString(4),
-                        firstLetter = c.getString(5),
-                        isBookmarked = bookmarks.contains(id),
-                    )
-                )
-            }
-        }
-        return list
-    }
-
-    private fun buildFtsQuery(raw: String): String {
+    private fun buildFtsQuery(raw: String, direction: SearchDirection): String {
         val cleaned = raw.replace(Regex("""["'()*^:+\-]"""), " ").trim()
         val tokens = cleaned.split(Regex("\\s+")).filter { it.isNotEmpty() }
         if (tokens.isEmpty()) return "\"\""
-        return tokens.joinToString(" ") { "\"$it\"*" }
+        val joined = tokens.joinToString(" ") { "\"$it\"*" }
+        return when (direction) {
+            SearchDirection.EN_TO_BN -> "{headword meaning_en other_meanings examples related} : ($joined)"
+            SearchDirection.BN_TO_EN -> "meaning_bn : ($joined)"
+            SearchDirection.BOTH -> joined
+        }
     }
 
     suspend fun getAvailableLetters(typeFilter: EntryTypeFilter = EntryTypeFilter.ALL): List<String> =
@@ -392,6 +460,22 @@ class LexoraRepository(context: Context) {
 
     suspend fun clearHistory() = withContext(Dispatchers.IO) {
         userHelper.clearHistory()
+    }
+
+    suspend fun recordSearchQuery(query: String) = withContext(Dispatchers.IO) {
+        userHelper.recordSearchQuery(query)
+    }
+
+    suspend fun getRecentSearchQueries(limit: Int = 10): List<String> = withContext(Dispatchers.IO) {
+        userHelper.getRecentSearchQueries(limit)
+    }
+
+    suspend fun deleteSearchQuery(query: String) = withContext(Dispatchers.IO) {
+        userHelper.deleteSearchQuery(query)
+    }
+
+    suspend fun clearSearchHistory() = withContext(Dispatchers.IO) {
+        userHelper.clearSearchHistory()
     }
 
     private fun loadSummariesByIds(

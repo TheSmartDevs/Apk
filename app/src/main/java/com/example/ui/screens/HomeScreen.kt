@@ -1,7 +1,18 @@
 package com.example.ui.screens
 
+import android.app.Activity
+import android.content.Intent
+import android.speech.RecognizerIntent
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -10,395 +21,552 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.FormatQuote
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.Translate
-import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.BookmarkBorder
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.DictionaryEntrySummary
 import com.example.data.EntryTypeFilter
+import com.example.data.SearchDirection
 import com.example.ui.LexoraUiState
-import com.example.ui.components.EntrySummaryCard
 import com.example.ui.components.EntryTypeBadge
-import com.example.ui.theme.LexoraBrightBlue
-import com.example.ui.theme.LexoraCyan
-import com.example.ui.theme.LexoraGold
-import com.example.ui.theme.LexoraNavy
-import com.example.ui.theme.LexoraNavyDeep
-import com.example.ui.theme.LexoraRoyalBlue
+import com.example.ui.components.LexoraAsyncArt
+import com.example.ui.components.LexoraCategoryIcon
+import com.example.ui.components.SearchSuggestionPanel
+import com.example.ui.theme.InterFontFamily
+import com.example.ui.theme.LexoraPurple
+import com.example.ui.theme.LexoraPurpleBright
+import com.example.ui.theme.LexoraPurpleDeep
 import com.example.ui.theme.LocalLexoraMeta
 import com.example.ui.theme.banglaTextStyle
+import java.util.Locale
 
 @Composable
 fun HomeScreen(
     state: LexoraUiState,
-    onSearchBarClick: () -> Unit,
+    onHomeQueryChange: (String) -> Unit,
+    onHomeSearchActiveChange: (Boolean) -> Unit,
+    onClearHomeSearch: () -> Unit,
+    onSubmitHomeSearch: () -> Unit,
+    onSelectSearchDirection: (SearchDirection) -> Unit,
     onCategoryClick: (EntryTypeFilter) -> Unit,
-    onEntryClick: (Int) -> Unit,
+    onEntryClick: (Int, String?) -> Unit,
     onToggleBookmark: (Int) -> Unit,
     onOpenBookmarks: () -> Unit,
+    onApplyRecentSearch: (String) -> Unit,
+    onDeleteRecentSearch: (String) -> Unit,
+    onClearRecentSearches: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val scale = LocalLexoraMeta.current.textScale
+    val meta = LocalLexoraMeta.current
+    val isDark = meta.isDark
+    val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
+    var showDirectionMenu by remember { mutableStateOf(false) }
 
-    LazyColumn(
+    val voiceLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val spoken = result.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()
+            if (!spoken.isNullOrBlank()) {
+                onHomeQueryChange(spoken)
+            }
+        }
+    }
+
+    fun launchVoiceSearch() {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(
+                RecognizerIntent.EXTRA_LANGUAGE,
+                if (state.searchDirection == SearchDirection.BN_TO_EN) "bn-BD" else Locale.getDefault().toLanguageTag(),
+            )
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak a word or idiom…")
+        }
+        runCatching { voiceLauncher.launch(intent) }
+            .onFailure {
+                Toast.makeText(context, "Voice search is unavailable on this device", Toast.LENGTH_SHORT).show()
+            }
+    }
+
+    Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(bottom = 28.dp),
+            .background(MaterialTheme.colorScheme.background)
+            .imePadding(),
     ) {
-        // Branded Royal Blue Hero Header
-        item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(LexoraNavyDeep, LexoraNavy, LexoraRoyalBlue)
-                        )
+        // Subtle sweeping translucent lavender/violet waves behind top-right corner
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(220.dp),
+        ) {
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        if (isDark) LexoraPurple.copy(alpha = 0.28f) else Color(0xFFD6C7FF).copy(alpha = 0.55f),
+                        Color.Transparent,
+                    ),
+                    center = Offset(size.width * 0.92f, size.height * 0.12f),
+                    radius = size.width * 0.65f,
+                ),
+                center = Offset(size.width * 0.92f, size.height * 0.12f),
+                radius = size.width * 0.65f,
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        if (isDark) LexoraPurpleBright.copy(alpha = 0.16f) else Color(0xFFE7DEFF).copy(alpha = 0.65f),
+                        Color.Transparent,
+                    ),
+                    center = Offset(size.width * 0.72f, size.height * 0.35f),
+                    radius = size.width * 0.38f,
+                ),
+                center = Offset(size.width * 0.72f, size.height * 0.35f),
+                radius = size.width * 0.38f,
+            )
+        }
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            // 1. Header Row
+            item {
+                Row(
+                    modifier = Modifier
+                        .statusBarsPadding()
+                        .widthIn(max = 840.dp)
+                        .fillMaxWidth()
+                        .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    LexoraAsyncArt(
+                        resId = R.drawable.img_lexora_purple_icon,
+                        contentDescription = stringResource(R.string.app_name),
+                        modifier = Modifier
+                            .size(54.dp)
+                            .shadow(
+                                elevation = if (isDark) 12.dp else 10.dp,
+                                shape = RoundedCornerShape(16.dp),
+                                ambientColor = LexoraPurple.copy(alpha = 0.45f),
+                                spotColor = LexoraPurple.copy(alpha = 0.45f),
+                            )
+                            .clip(RoundedCornerShape(16.dp)),
                     )
-                    .statusBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 20.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth()) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.lexora_logo),
-                            contentDescription = stringResource(R.string.app_name),
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(54.dp)
-                                .clip(RoundedCornerShape(14.dp)),
-                        )
-                        Spacer(modifier = Modifier.width(14.dp))
-                        Column(modifier = Modifier.weight(1f)) {
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
                             Text(
                                 text = stringResource(R.string.app_name),
-                                style = MaterialTheme.typography.headlineMedium.copy(
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold,
-                                ),
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 24.sp,
+                                color = MaterialTheme.colorScheme.onBackground,
                             )
-                            Text(
-                                text = stringResource(R.string.app_tagline),
-                                style = MaterialTheme.typography.bodySmall.copy(color = Color.White.copy(alpha = 0.82f)),
+                            Icon(
+                                imageVector = Icons.Rounded.Verified,
+                                contentDescription = "Verified offline dictionary",
+                                tint = if (isDark) Color(0xFF60A5FA) else Color(0xFF4F46E5),
+                                modifier = Modifier.size(18.dp),
                             )
                         }
+                        Text(
+                            text = stringResource(R.string.app_tagline),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+
+                    // Direction switcher pill
+                    Box {
                         Surface(
+                            modifier = Modifier
+                                .heightIn(min = 42.dp)
+                                .testTag("direction_switcher_pill")
+                                .clickable { showDirectionMenu = true },
                             shape = RoundedCornerShape(50),
-                            color = LexoraCyan.copy(alpha = 0.18f),
-                            border = BorderStroke(1.dp, LexoraCyan.copy(alpha = 0.55f)),
+                            color = if (isDark) Color(0xFF1D1A2E) else Color.White,
+                            border = BorderStroke(
+                                1.dp,
+                                if (isDark) Color(0xFF332C54) else Color(0xFFE7E2F7),
+                            ),
+                            shadowElevation = if (isDark) 2.dp else 4.dp,
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.SwapHoriz,
+                                    imageVector = Icons.Rounded.SwapHoriz,
                                     contentDescription = null,
-                                    tint = LexoraCyan,
-                                    modifier = Modifier.size(14.dp),
+                                    tint = if (isDark) Color(0xFFD5CCFF) else MaterialTheme.colorScheme.onBackground,
+                                    modifier = Modifier.size(15.dp),
                                 )
                                 Text(
-                                    text = "EN↔বাং",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        color = Color.White,
-                                        fontWeight = FontWeight.Bold,
+                                    text = state.searchDirection.pillLabel,
+                                    style = banglaTextStyle(
+                                        sizeSp = 11.5f,
+                                        weight = FontWeight.SemiBold,
+                                        scale = 1.0f,
                                     ),
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    maxLines = 1,
+                                )
+                                Icon(
+                                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                                    contentDescription = "Choose search direction",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(15.dp),
                                 )
                             }
                         }
-                    }
 
-                    Spacer(modifier = Modifier.height(18.dp))
-
-                    // Interactive Search Entry Bar
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(54.dp)
-                            .testTag("home_search_bar")
-                            .clickable(onClick = onSearchBarClick),
-                        shape = RoundedCornerShape(16.dp),
-                        color = Color.White,
-                        shadowElevation = 6.dp,
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                        DropdownMenu(
+                            expanded = showDirectionMenu,
+                            onDismissRequest = { showDirectionMenu = false },
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.Search,
-                                contentDescription = stringResource(R.string.nav_search),
-                                tint = LexoraRoyalBlue,
-                                modifier = Modifier.size(22.dp),
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(
-                                text = stringResource(R.string.search_hint),
-                                style = MaterialTheme.typography.bodyLarge.copy(color = Color(0xFF5A6B89)),
-                                modifier = Modifier.weight(1f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = Color(0xFFE8F1FF),
-                            ) {
-                                Text(
-                                    text = "OFFLINE",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        color = LexoraRoyalBlue,
-                                        fontWeight = FontWeight.Bold,
-                                        letterSpacing = 0.6.sp,
-                                    ),
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                            SearchDirection.entries.forEach { dir ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = dir.fullLabel,
+                                            fontWeight = if (dir == state.searchDirection) FontWeight.Bold else FontWeight.Normal,
+                                            color = if (dir == state.searchDirection) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurface
+                                            },
+                                        )
+                                    },
+                                    onClick = {
+                                        onSelectSearchDirection(dir)
+                                        showDirectionMenu = false
+                                    },
                                 )
                             }
                         }
                     }
                 }
             }
-        }
 
-        // Stats Strip
-        item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                contentAlignment = Alignment.Center,
-            ) {
+            // 2. Hero Search Bar + Instant Live Word Suggestions Dropdown
+            item {
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = 840.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = 18.dp),
+                ) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(58.dp)
+                            .shadow(
+                                elevation = if (isDark) 8.dp else 14.dp,
+                                shape = RoundedCornerShape(29.dp),
+                                ambientColor = LexoraPurple.copy(alpha = if (isDark) 0.25f else 0.14f),
+                                spotColor = LexoraPurple.copy(alpha = if (isDark) 0.25f else 0.18f),
+                            )
+                            .testTag("home_search_bar"),
+                        shape = RoundedCornerShape(29.dp),
+                        color = if (isDark) Color(0xFF1A172B) else Color.White,
+                        border = BorderStroke(
+                            1.dp,
+                            if (state.isHomeSearchActive || state.homeQuery.isNotEmpty()) {
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+                            } else if (isDark) {
+                                Color(0xFF332D52)
+                            } else {
+                                Color(0xFFEDE8FB)
+                            },
+                        ),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(start = 18.dp, end = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Search,
+                                contentDescription = stringResource(R.string.nav_search),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(23.dp),
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Box(
+                                modifier = Modifier.weight(1f),
+                                contentAlignment = Alignment.CenterStart,
+                            ) {
+                                if (state.homeQuery.isEmpty()) {
+                                    Text(
+                                        text = stringResource(R.string.search_hint),
+                                        style = banglaTextStyle(sizeSp = 15.5f, scale = meta.textScale),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                BasicTextField(
+                                    value = state.homeQuery,
+                                    onValueChange = onHomeQueryChange,
+                                    singleLine = true,
+                                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                    textStyle = TextStyle(
+                                        fontFamily = InterFontFamily,
+                                        fontSize = 15.5.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    ),
+                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                    keyboardActions = KeyboardActions(
+                                        onSearch = {
+                                            focusManager.clearFocus()
+                                            onSubmitHomeSearch()
+                                        }
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .onFocusChanged { focusState ->
+                                            if (focusState.isFocused) {
+                                                onHomeSearchActiveChange(true)
+                                            }
+                                        }
+                                        .testTag("home_search_input"),
+                                )
+                            }
+                            if (state.homeQuery.isNotEmpty()) {
+                                IconButton(
+                                    onClick = {
+                                        onClearHomeSearch()
+                                        focusManager.clearFocus()
+                                    },
+                                    modifier = Modifier.testTag("home_search_clear"),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = stringResource(R.string.search_clear),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("home_voice_search_button")
+                                    .clickable { launchVoiceSearch() },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .background(
+                                            brush = Brush.linearGradient(
+                                                listOf(LexoraPurpleBright, LexoraPurple, LexoraPurpleDeep)
+                                            ),
+                                            shape = CircleShape,
+                                        ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Mic,
+                                        contentDescription = "Voice search",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(21.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Dynamic Live Suggestions Dropdown right below search bar
+                    AnimatedVisibility(
+                        visible = state.isHomeSearchActive && (state.homeQuery.isNotEmpty() || state.recentSearches.isNotEmpty()),
+                        enter = expandVertically() + fadeIn(),
+                        exit = shrinkVertically() + fadeOut(),
+                    ) {
+                        Column {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            SearchSuggestionPanel(
+                                query = state.homeQuery,
+                                suggestions = state.homeSuggestions,
+                                recentSearches = state.recentSearches,
+                                isLoading = state.isFetchingHomeSuggestions,
+                                elapsedMs = state.homeSearchMs,
+                                onSuggestionClick = { item ->
+                                    focusManager.clearFocus()
+                                    onEntryClick(item.id, state.homeQuery)
+                                },
+                                onRecentClick = onApplyRecentSearch,
+                                onDeleteRecent = onDeleteRecentSearch,
+                                onClearRecent = onClearRecentSearches,
+                                onViewAllResults = {
+                                    focusManager.clearFocus()
+                                    onSubmitHomeSearch()
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 3. Three-Column Stats Strip
+            item {
                 Row(
-                    modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth(),
+                    modifier = Modifier
+                        .widthIn(max = 840.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     StatMiniCard(
                         label = "Expressions",
                         value = state.stats.totalEntries.toString(),
-                        icon = Icons.AutoMirrored.Filled.MenuBook,
+                        icon = Icons.AutoMirrored.Rounded.MenuBook,
                         onClick = { onCategoryClick(EntryTypeFilter.ALL) },
                         modifier = Modifier.weight(1f),
                     )
                     StatMiniCard(
                         label = "Saved",
                         value = state.bookmarks.size.toString(),
-                        icon = Icons.Filled.Bookmark,
+                        icon = Icons.Rounded.Bookmark,
                         onClick = onOpenBookmarks,
                         modifier = Modifier.weight(1f),
                     )
                     StatMiniCard(
                         label = "Viewed",
                         value = state.historyCount.toString(),
-                        icon = Icons.Filled.History,
+                        icon = Icons.Rounded.History,
                         onClick = { onCategoryClick(EntryTypeFilter.ALL) },
                         modifier = Modifier.weight(1f),
                     )
                 }
             }
-        }
 
-        // Expression of the Day Spotlight Card
-        state.expressionOfTheDay?.let { eotd ->
-            item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Surface(
+            // 4. Expression of the Day Card (Exact match with 3D target / glowing bulb art)
+            state.expressionOfTheDay?.let { eotd ->
+                item {
+                    ExpressionOfTheDayCard(
+                        entry = eotd,
+                        onClick = { onEntryClick(eotd.id, null) },
+                        onToggleBookmark = { onToggleBookmark(eotd.id) },
                         modifier = Modifier
                             .widthIn(max = 840.dp)
                             .fillMaxWidth()
-                            .testTag("eotd_card")
-                            .clickable { onEntryClick(eotd.id) },
-                        shape = RoundedCornerShape(22.dp),
-                        color = Color.Transparent,
-                        shadowElevation = 4.dp,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(
-                                    Brush.linearGradient(
-                                        colors = listOf(LexoraNavyDeep, LexoraBrightBlue)
-                                    )
-                                )
-                                .padding(18.dp),
-                        ) {
-                            Column {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Surface(
-                                        shape = RoundedCornerShape(50),
-                                        color = LexoraGold.copy(alpha = 0.2f),
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Filled.AutoAwesome,
-                                                contentDescription = null,
-                                                tint = LexoraGold,
-                                                modifier = Modifier.size(14.dp),
-                                            )
-                                            Text(
-                                                text = stringResource(R.string.idiom_of_the_day),
-                                                style = MaterialTheme.typography.labelSmall.copy(
-                                                    color = LexoraGold,
-                                                    fontWeight = FontWeight.Bold,
-                                                ),
-                                            )
-                                        }
-                                    }
-                                    Spacer(modifier = Modifier.weight(1f))
-                                    IconButton(
-                                        onClick = { onToggleBookmark(eotd.id) },
-                                        modifier = Modifier.testTag("eotd_bookmark_button"),
-                                    ) {
-                                        Icon(
-                                            imageVector = if (eotd.isBookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
-                                            contentDescription = if (eotd.isBookmarked) "Remove bookmark" else "Save expression",
-                                            tint = if (eotd.isBookmarked) LexoraCyan else Color.White.copy(alpha = 0.85f),
-                                        )
-                                    }
-                                }
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    text = eotd.headword,
-                                    style = MaterialTheme.typography.headlineSmall.copy(
-                                        color = Color.White,
-                                        fontWeight = FontWeight.Bold,
-                                    ),
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    text = eotd.meaningBn,
-                                    style = banglaTextStyle(sizeSp = 17f, weight = FontWeight.SemiBold, scale = scale),
-                                    color = LexoraCyan,
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = eotd.meaningEn,
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        color = Color.White.copy(alpha = 0.88f),
-                                    ),
-                                )
-                                Spacer(modifier = Modifier.height(10.dp))
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    EntryTypeBadge(entryType = eotd.entryType)
-                                    Text(
-                                        text = "Tap for examples & pronunciation →",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            color = Color.White.copy(alpha = 0.72f),
-                                        ),
-                                    )
-                                }
-                            }
-                        }
-                    }
+                            .padding(horizontal = 18.dp),
+                    )
                 }
             }
-        }
 
-        // Category Browse Grid
-        item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 10.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = stringResource(R.string.explore_categories),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth(),
+            // 5. Browse Categories Header
+            item {
+                SectionHeaderRow(
+                    icon = Icons.Rounded.GridView,
+                    title = stringResource(R.string.explore_categories),
+                    onViewAll = { onCategoryClick(EntryTypeFilter.ALL) },
+                    modifier = Modifier
+                        .widthIn(max = 840.dp)
+                        .fillMaxWidth()
+                        .padding(start = 18.dp, end = 12.dp, top = 20.dp, bottom = 10.dp),
                 )
             }
-        }
 
-        item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                contentAlignment = Alignment.Center,
-            ) {
+            // 6. 2×2 Category Cards with custom 3D icons
+            item {
                 Column(
-                    modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth(),
+                    modifier = Modifier
+                        .widthIn(max = 840.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         CategoryCard(
                             title = "Idioms",
                             subtitle = "বাগধারা",
-                            count = state.stats.idiomsCount,
-                            icon = Icons.Filled.Translate,
-                            accent = LexoraRoyalBlue,
+                            filter = EntryTypeFilter.IDIOM,
                             onClick = { onCategoryClick(EntryTypeFilter.IDIOM) },
                             modifier = Modifier.weight(1f).testTag("category_idiom"),
                         )
                         CategoryCard(
                             title = "Phrasal Verbs",
-                            subtitle = "গ্রুপ ভার্ব",
-                            count = state.stats.phrasalVerbsCount,
-                            icon = Icons.Filled.Bolt,
-                            accent = Color(0xFF0088A9),
+                            subtitle = "প্রচলিত অর্থ",
+                            filter = EntryTypeFilter.PHRASAL_VERB,
                             onClick = { onCategoryClick(EntryTypeFilter.PHRASAL_VERB) },
                             modifier = Modifier.weight(1f).testTag("category_phrasal_verb"),
                         )
@@ -407,88 +575,46 @@ fun HomeScreen(
                         CategoryCard(
                             title = "Proverbs",
                             subtitle = "প্রবাদ-প্রবচন",
-                            count = state.stats.proverbsCount,
-                            icon = Icons.Filled.FormatQuote,
-                            accent = Color(0xFFB57700),
+                            filter = EntryTypeFilter.PROVERB,
                             onClick = { onCategoryClick(EntryTypeFilter.PROVERB) },
                             modifier = Modifier.weight(1f).testTag("category_proverb"),
                         )
                         CategoryCard(
                             title = "Phrases",
-                            subtitle = "শব্দগুচ্ছ",
-                            count = state.stats.phrasesCount,
-                            icon = Icons.AutoMirrored.Filled.MenuBook,
-                            accent = Color(0xFF137333),
+                            subtitle = "বাক্যাংশ",
+                            filter = EntryTypeFilter.PHRASE,
                             onClick = { onCategoryClick(EntryTypeFilter.PHRASE) },
                             modifier = Modifier.weight(1f).testTag("category_phrase"),
                         )
                     }
                 }
             }
-        }
 
-        // Recently Viewed
-        if (state.recentHistory.isNotEmpty()) {
-            item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 8.dp, top = 22.dp, bottom = 6.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Row(
-                        modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.recent_lookups),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.weight(1f),
-                        )
-                        TextButton(onClick = { onCategoryClick(EntryTypeFilter.ALL) }) {
-                            Text(stringResource(R.string.view_all))
-                        }
-                    }
-                }
-            }
-
-            items(state.recentHistory.take(5), key = { "recent_${it.entry.id}" }) { item ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 5.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    EntrySummaryCard(
-                        entry = item.entry,
-                        onClick = { onEntryClick(item.entry.id) },
-                        onToggleBookmark = { onToggleBookmark(item.entry.id) },
-                        modifier = Modifier.widthIn(max = 840.dp),
+            // 7. Recently Viewed Section with Bird Art Card
+            state.recentSpotlightEntry?.let { spotlight ->
+                item {
+                    SectionHeaderRow(
+                        icon = Icons.Rounded.History,
+                        title = stringResource(R.string.recent_lookups),
+                        onViewAll = { onCategoryClick(EntryTypeFilter.ALL) },
+                        modifier = Modifier
+                            .widthIn(max = 840.dp)
+                            .fillMaxWidth()
+                            .padding(start = 18.dp, end = 12.dp, top = 20.dp, bottom = 10.dp),
                     )
                 }
-            }
-        }
 
-        // Subtle footer credit
-        item {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = stringResource(R.string.app_direction),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = stringResource(R.string.developer_credit),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                item {
+                    RecentlyViewedSpotlightCard(
+                        entry = spotlight,
+                        onClick = { onEntryClick(spotlight.id, null) },
+                        onToggleBookmark = { onToggleBookmark(spotlight.id) },
+                        modifier = Modifier
+                            .widthIn(max = 840.dp)
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp),
+                    )
+                }
             }
         }
     }
@@ -502,9 +628,17 @@ private fun StatMiniCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val isDark = LocalLexoraMeta.current.isDark
     Surface(
-        modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
+        modifier = modifier
+            .shadow(
+                elevation = if (isDark) 6.dp else 10.dp,
+                shape = RoundedCornerShape(18.dp),
+                ambientColor = LexoraPurple.copy(alpha = if (isDark) 0.16f else 0.08f),
+                spotColor = LexoraPurple.copy(alpha = if (isDark) 0.18f else 0.10f),
+            )
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
@@ -516,12 +650,12 @@ private fun StatMiniCard(
                 imageVector = icon,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(21.dp),
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = value,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
@@ -535,40 +669,269 @@ private fun StatMiniCard(
 }
 
 @Composable
+private fun ExpressionOfTheDayCard(
+    entry: DictionaryEntrySummary,
+    onClick: () -> Unit,
+    onToggleBookmark: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val meta = LocalLexoraMeta.current
+    val isDark = meta.isDark
+    val artRes = if (isDark) R.drawable.img_eotd_bulb_dark else R.drawable.img_eotd_target_light
+    val leftScrim = if (isDark) Color(0xFF141126) else Color(0xFFF3EEFF)
+
+    Surface(
+        modifier = modifier
+            .shadow(
+                elevation = if (isDark) 12.dp else 14.dp,
+                shape = RoundedCornerShape(24.dp),
+                ambientColor = LexoraPurple.copy(alpha = if (isDark) 0.30f else 0.14f),
+                spotColor = LexoraPurple.copy(alpha = if (isDark) 0.32f else 0.18f),
+            )
+            .testTag("eotd_card")
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(24.dp),
+        color = leftScrim,
+        border = BorderStroke(
+            1.dp,
+            if (isDark) Color(0xFF392964) else Color(0xFFE3DAFA),
+        ),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 186.dp),
+        ) {
+            // Right-aligned generated 3D illustration matching theme
+            LexoraAsyncArt(
+                resId = artRes,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .fillMaxWidth(0.76f)
+                    .height(198.dp),
+            )
+
+            // Smooth horizontal scrim so text stays crystal sharp across any headword length
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.horizontalGradient(
+                            0.0f to leftScrim,
+                            0.42f to leftScrim.copy(alpha = if (isDark) 0.90f else 0.88f),
+                            0.68f to leftScrim.copy(alpha = if (isDark) 0.25f else 0.22f),
+                            1.0f to Color.Transparent,
+                        )
+                    ),
+            )
+
+            // Top-right bookmark button
+            IconButton(
+                onClick = onToggleBookmark,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(6.dp)
+                    .testTag("eotd_bookmark_button"),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .background(
+                            color = if (isDark) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.65f),
+                            shape = CircleShape,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = if (entry.isBookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                        contentDescription = if (entry.isBookmarked) "Remove bookmark" else "Save expression",
+                        tint = if (isDark) Color.White else MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(19.dp),
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 18.dp, top = 16.dp, bottom = 16.dp, end = 64.dp),
+            ) {
+                // Pill badge
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = if (isDark) Color(0xFF2B204A).copy(alpha = 0.9f) else Color(0xFFE5DBFF),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(start = 5.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(20.dp)
+                                .background(MaterialTheme.colorScheme.primary, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Star,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(13.dp),
+                            )
+                        }
+                        Text(
+                            text = stringResource(R.string.idiom_of_the_day),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = if (isDark) Color(0xFFE8DFFF) else LexoraPurpleDeep,
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Text(
+                    text = entry.headword,
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = if (isDark) Color.White else Color(0xFF121638),
+                    ),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(modifier = Modifier.height(5.dp))
+                Text(
+                    text = entry.meaningBn,
+                    style = banglaTextStyle(sizeSp = 17f, weight = FontWeight.SemiBold, scale = meta.textScale),
+                    color = if (isDark) Color(0xFFA78BFA) else LexoraPurple,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(modifier = Modifier.height(5.dp))
+                Text(
+                    text = entry.meaningEn,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = if (isDark) Color(0xFFD5D2E8) else Color(0xFF3E4260),
+                    ),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    EntryTypeBadge(entryType = entry.entryType)
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(14.dp)
+                            .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)),
+                    )
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = "Tap for examples & audio →",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = if (isDark) Color(0xFFC4B5FD) else Color(0xFF474A68),
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionHeaderRow(
+    icon: ImageVector,
+    title: String,
+    onViewAll: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(21.dp),
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.weight(1f),
+        )
+        Row(
+            modifier = Modifier
+                .heightIn(min = 40.dp)
+                .clip(RoundedCornerShape(50))
+                .clickable(onClick = onViewAll)
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.view_all),
+                style = MaterialTheme.typography.labelLarge.copy(
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold,
+                ),
+            )
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(15.dp),
+            )
+        }
+    }
+}
+
+@Composable
 private fun CategoryCard(
     title: String,
     subtitle: String,
-    count: Int,
-    icon: ImageVector,
-    accent: Color,
+    filter: EntryTypeFilter,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val scale = LocalLexoraMeta.current.textScale
+    val meta = LocalLexoraMeta.current
+    val isDark = meta.isDark
     Surface(
-        modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
+        modifier = modifier
+            .shadow(
+                elevation = if (isDark) 6.dp else 10.dp,
+                shape = RoundedCornerShape(20.dp),
+                ambientColor = LexoraPurple.copy(alpha = if (isDark) 0.14f else 0.08f),
+                spotColor = LexoraPurple.copy(alpha = if (isDark) 0.18f else 0.10f),
+            )
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(accent.copy(alpha = 0.14f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-            Spacer(modifier = Modifier.width(10.dp))
+            LexoraCategoryIcon(filter = filter, size = 40.dp)
+            Spacer(modifier = Modifier.width(8.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
@@ -579,16 +942,145 @@ private fun CategoryCard(
                 )
                 Text(
                     text = subtitle,
-                    style = banglaTextStyle(sizeSp = 12f, scale = scale),
+                    style = banglaTextStyle(sizeSp = 12f, scale = meta.textScale),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-            Text(
-                text = count.toString(),
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = accent,
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .background(
+                        color = if (isDark) Color(0xFF252040) else Color(0xFFF1ECFF),
+                        shape = CircleShape,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.ChevronRight,
+                    contentDescription = "Browse $title",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecentlyViewedSpotlightCard(
+    entry: DictionaryEntrySummary,
+    onClick: () -> Unit,
+    onToggleBookmark: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val meta = LocalLexoraMeta.current
+    val isDark = meta.isDark
+    val artRes = if (isDark) R.drawable.img_recent_birds_dark else R.drawable.img_recent_birds_light
+    val leftScrim = if (isDark) Color(0xFF131122) else Color(0xFFFDFDFF)
+
+    Surface(
+        modifier = modifier
+            .shadow(
+                elevation = if (isDark) 8.dp else 12.dp,
+                shape = RoundedCornerShape(22.dp),
+                ambientColor = LexoraPurple.copy(alpha = if (isDark) 0.22f else 0.10f),
+                spotColor = LexoraPurple.copy(alpha = if (isDark) 0.24f else 0.12f),
             )
+            .testTag("recent_spotlight_card")
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(22.dp),
+        color = leftScrim,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 128.dp),
+        ) {
+            LexoraAsyncArt(
+                resId = artRes,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .fillMaxWidth(0.75f)
+                    .height(136.dp),
+            )
+
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.horizontalGradient(
+                            0.0f to leftScrim,
+                            0.38f to leftScrim.copy(alpha = if (isDark) 0.88f else 0.85f),
+                            0.65f to leftScrim.copy(alpha = if (isDark) 0.20f else 0.16f),
+                            1.0f to Color.Transparent,
+                        )
+                    ),
+            )
+
+            IconButton(
+                onClick = onToggleBookmark,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(4.dp)
+                    .testTag("recent_spotlight_bookmark"),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .background(
+                            color = Color.Black.copy(alpha = if (isDark) 0.35f else 0.18f),
+                            shape = CircleShape,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = if (entry.isBookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                        contentDescription = if (entry.isBookmarked) "Remove bookmark" else "Save expression",
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth(0.68f)
+                    .padding(16.dp),
+            ) {
+                EntryTypeBadge(entryType = entry.entryType)
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = entry.headword,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = if (isDark) Color.White else Color(0xFF121638),
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = entry.meaningBn,
+                    style = banglaTextStyle(sizeSp = 15f, weight = FontWeight.SemiBold, scale = meta.textScale),
+                    color = if (isDark) Color(0xFFA78BFA) else LexoraPurple,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = entry.meaningEn,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = if (isDark) Color(0xFFCBC8DF) else Color(0xFF424663),
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

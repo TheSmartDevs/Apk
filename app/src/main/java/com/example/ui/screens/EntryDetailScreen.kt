@@ -13,6 +13,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,16 +32,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.FormatListBulleted
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Lightbulb
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.BookmarkBorder
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.FormatListBulleted
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,8 +56,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -64,14 +68,14 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.DictionaryEntryDetail
 import com.example.ui.components.EntryTypeBadge
-import com.example.ui.theme.LexoraBrightBlue
-import com.example.ui.theme.LexoraCyan
-import com.example.ui.theme.LexoraNavyDeep
-import com.example.ui.theme.LexoraRoyalBlue
+import com.example.ui.theme.LexoraPurple
+import com.example.ui.theme.LexoraPurpleBright
+import com.example.ui.theme.LexoraPurpleDeep
 import com.example.ui.theme.LocalLexoraMeta
 import com.example.ui.theme.banglaTextStyle
 import java.util.Locale
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EntryDetailScreen(
     entry: DictionaryEntryDetail,
@@ -81,7 +85,8 @@ fun EntryDetailScreen(
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
-    val scale = LocalLexoraMeta.current.textScale
+    val meta = LocalLexoraMeta.current
+    val isDark = meta.isDark
     var ttsReady by remember { mutableStateOf(false) }
 
     val tts = remember(context) {
@@ -100,6 +105,19 @@ fun EntryDetailScreen(
             tts.stop()
             tts.shutdown()
         }
+    }
+
+    fun speakIn(locale: Locale, accentLabel: String) {
+        if (!ttsReady) {
+            Toast.makeText(context, "Speech engine initializing…", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val langResult = tts.setLanguage(locale)
+        if (langResult == TextToSpeech.LANG_MISSING_DATA || langResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+            tts.language = Locale.US
+            Toast.makeText(context, "$accentLabel voice unavailable; using default English", Toast.LENGTH_SHORT).show()
+        }
+        tts.speak(entry.headword, TextToSpeech.QUEUE_FLUSH, null, "lexora_${entry.id}_${locale.country}")
     }
 
     val shareText = remember(entry) {
@@ -123,13 +141,17 @@ fun EntryDetailScreen(
             .background(MaterialTheme.colorScheme.background),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // Branded Gradient Header
+        // Royal Purple Branded Gradient Header
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(LexoraNavyDeep, LexoraRoyalBlue, LexoraBrightBlue)
+                        colors = if (isDark) {
+                            listOf(Color(0xFF1A0F3B), Color(0xFF33187A), Color(0xFF141126))
+                        } else {
+                            listOf(LexoraPurpleDeep, LexoraPurple, LexoraPurpleBright)
+                        }
                     )
                 )
                 .statusBarsPadding()
@@ -146,29 +168,59 @@ fun EntryDetailScreen(
                         modifier = Modifier.testTag("detail_back_button"),
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.detail_back),
                             tint = Color.White,
                         )
                     }
                     Spacer(modifier = Modifier.weight(1f))
                     IconButton(
+                        onClick = {
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            clipboard.setPrimaryClip(ClipData.newPlainText("Lexora", shareText))
+                            Toast.makeText(context, R.string.detail_copied_toast, Toast.LENGTH_SHORT).show()
+                        },
+                        modifier = Modifier.testTag("detail_copy_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.ContentCopy,
+                            contentDescription = stringResource(R.string.detail_copy),
+                            tint = Color.White,
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, shareText)
+                            }
+                            context.startActivity(Intent.createChooser(sendIntent, "Share via"))
+                        },
+                        modifier = Modifier.testTag("detail_share_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Share,
+                            contentDescription = stringResource(R.string.detail_share),
+                            tint = Color.White,
+                        )
+                    }
+                    IconButton(
                         onClick = onToggleBookmark,
                         modifier = Modifier.testTag("detail_bookmark_button"),
                     ) {
                         Icon(
-                            imageVector = if (entry.isBookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                            imageVector = if (entry.isBookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
                             contentDescription = if (entry.isBookmarked) {
                                 stringResource(R.string.detail_bookmark_remove)
                             } else {
                                 stringResource(R.string.detail_bookmark_add)
                             },
-                            tint = if (entry.isBookmarked) LexoraCyan else Color.White,
+                            tint = if (entry.isBookmarked) Color(0xFFFFD54F) else Color.White,
                         )
                     }
                 }
 
-                Column(modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 14.dp)) {
+                Column(modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 16.dp)) {
                     EntryTypeBadge(entryType = entry.entryType)
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
@@ -180,41 +232,17 @@ fun EntryDetailScreen(
                     )
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    // Action row: Pronounce / Copy / Share
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        HeaderActionPill(
-                            icon = Icons.AutoMirrored.Filled.VolumeUp,
-                            label = stringResource(R.string.detail_pronounce),
-                            onClick = {
-                                if (ttsReady) {
-                                    tts.speak(entry.headword, TextToSpeech.QUEUE_FLUSH, null, "lexora_${entry.id}")
-                                } else {
-                                    Toast.makeText(context, "Speech engine initializing…", Toast.LENGTH_SHORT).show()
-                                }
-                            },
-                            modifier = Modifier.testTag("detail_pronounce_button"),
+                    // UK & US Audio Pronunciation Buttons
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        AudioAccentPill(
+                            label = "UK Audio",
+                            onClick = { speakIn(Locale.UK, "British English") },
+                            modifier = Modifier.testTag("detail_uk_audio_button"),
                         )
-                        HeaderActionPill(
-                            icon = Icons.Filled.ContentCopy,
-                            label = stringResource(R.string.detail_copy),
-                            onClick = {
-                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                clipboard.setPrimaryClip(ClipData.newPlainText("Lexora", shareText))
-                                Toast.makeText(context, R.string.detail_copied_toast, Toast.LENGTH_SHORT).show()
-                            },
-                            modifier = Modifier.testTag("detail_copy_button"),
-                        )
-                        HeaderActionPill(
-                            icon = Icons.Filled.Share,
-                            label = stringResource(R.string.detail_share),
-                            onClick = {
-                                val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(Intent.EXTRA_TEXT, shareText)
-                                }
-                                context.startActivity(Intent.createChooser(sendIntent, "Share via"))
-                            },
-                            modifier = Modifier.testTag("detail_share_button"),
+                        AudioAccentPill(
+                            label = "US Audio",
+                            onClick = { speakIn(Locale.US, "American English") },
+                            modifier = Modifier.testTag("detail_us_audio_button"),
                         )
                     }
                 }
@@ -239,17 +267,17 @@ fun EntryDetailScreen(
                 ) {
                     Text(
                         text = entry.meaningBn,
-                        style = banglaTextStyle(sizeSp = 22f, weight = FontWeight.Bold, scale = scale),
+                        style = banglaTextStyle(sizeSp = 22f, weight = FontWeight.Bold, scale = meta.textScale),
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
             }
 
-            // English Meaning
+            // English Definition
             item {
                 DetailCard(
                     title = stringResource(R.string.detail_english_meaning),
-                    accentColor = MaterialTheme.colorScheme.secondary,
+                    accentColor = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.widthIn(max = 840.dp),
                 ) {
                     Text(
@@ -265,7 +293,7 @@ fun EntryDetailScreen(
                 item {
                     DetailCard(
                         title = stringResource(R.string.detail_other_meanings),
-                        icon = Icons.Filled.Lightbulb,
+                        icon = Icons.Rounded.Lightbulb,
                         modifier = Modifier.widthIn(max = 840.dp),
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -281,19 +309,19 @@ fun EntryDetailScreen(
                 }
             }
 
-            // Examples
+            // Example Sentences
             if (entry.examples.isNotEmpty()) {
                 item {
                     DetailCard(
                         title = stringResource(R.string.detail_examples),
-                        icon = Icons.Filled.FormatListBulleted,
+                        icon = Icons.Rounded.FormatListBulleted,
                         modifier = Modifier.widthIn(max = 840.dp),
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             entry.examples.forEachIndexed { idx, ex ->
                                 Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     Row(
@@ -303,7 +331,7 @@ fun EntryDetailScreen(
                                         Box(
                                             modifier = Modifier
                                                 .size(24.dp)
-                                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), CircleShape),
+                                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f), CircleShape),
                                             contentAlignment = Alignment.Center,
                                         ) {
                                             Text(
@@ -328,15 +356,18 @@ fun EntryDetailScreen(
                 }
             }
 
-            // Similar Expressions
+            // Similar / Related Expressions
             if (entry.similarExpressions.isNotEmpty()) {
                 item {
                     DetailCard(
                         title = stringResource(R.string.detail_similar),
-                        icon = Icons.Filled.SwapHoriz,
+                        icon = Icons.Rounded.SwapHoriz,
                         modifier = Modifier.widthIn(max = 840.dp),
                     ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
                             entry.similarExpressions.forEach { sim ->
                                 FilledTonalButton(
                                     onClick = { onRelatedClick(sim) },
@@ -354,7 +385,7 @@ fun EntryDetailScreen(
             item {
                 DetailCard(
                     title = stringResource(R.string.detail_source_info),
-                    icon = Icons.Filled.Info,
+                    icon = Icons.Rounded.Info,
                     modifier = Modifier.widthIn(max = 840.dp),
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -385,8 +416,7 @@ fun EntryDetailScreen(
 }
 
 @Composable
-private fun HeaderActionPill(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+private fun AudioAccentPill(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -397,18 +427,18 @@ private fun HeaderActionPill(
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(50),
         color = Color.White.copy(alpha = 0.16f),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.30f)),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
         ) {
             Icon(
-                imageVector = icon,
+                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                 contentDescription = label,
                 tint = Color.White,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(19.dp),
             )
             Text(
                 text = label,
@@ -426,12 +456,20 @@ private fun DetailCard(
     title: String,
     modifier: Modifier = Modifier,
     accentColor: Color = MaterialTheme.colorScheme.primary,
-    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    icon: ImageVector? = null,
     content: @Composable () -> Unit,
 ) {
+    val isDark = LocalLexoraMeta.current.isDark
     Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = if (isDark) 6.dp else 10.dp,
+                shape = RoundedCornerShape(22.dp),
+                ambientColor = LexoraPurple.copy(alpha = if (isDark) 0.16f else 0.08f),
+                spotColor = LexoraPurple.copy(alpha = if (isDark) 0.18f else 0.10f),
+            ),
+        shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {

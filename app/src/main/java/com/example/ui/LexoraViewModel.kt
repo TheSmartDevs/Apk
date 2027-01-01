@@ -11,6 +11,7 @@ import com.example.data.HistoryItem
 import com.example.data.LexoraRepository
 import com.example.data.PreferencesManager
 import com.example.data.ReadingSize
+import com.example.data.SearchDirection
 import com.example.data.ThemeMode
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -33,11 +34,21 @@ data class LexoraUiState(
     val activeTab: LexoraTab = LexoraTab.HOME,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val readingSize: ReadingSize = ReadingSize.NORMAL,
+    val searchDirection: SearchDirection = SearchDirection.BOTH,
     val stats: DatabaseStats = DatabaseStats(),
     val expressionOfTheDay: DictionaryEntrySummary? = null,
+    val recentSpotlightEntry: DictionaryEntrySummary? = null,
     val recentHistory: List<HistoryItem> = emptyList(),
     val historyCount: Int = 0,
     val bookmarks: List<DictionaryEntrySummary> = emptyList(),
+    val recentSearches: List<String> = emptyList(),
+    // Home inline live search
+    val homeQuery: String = "",
+    val homeSuggestions: List<DictionaryEntrySummary> = emptyList(),
+    val isFetchingHomeSuggestions: Boolean = false,
+    val homeSearchMs: Double = 0.0,
+    val isHomeSearchActive: Boolean = false,
+    // Dedicated Search tab
     val searchQuery: String = "",
     val selectedTypeFilter: EntryTypeFilter = EntryTypeFilter.ALL,
     val selectedLetter: String = "All",
@@ -46,6 +57,7 @@ data class LexoraUiState(
     val lastSearchMs: Double = 0.0,
     val lastSearchUsedFts: Boolean = false,
     val isSearching: Boolean = false,
+    // Detail screen
     val selectedEntry: DictionaryEntryDetail? = null,
     val isLoadingDetail: Boolean = false,
 )
@@ -59,6 +71,7 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
     val uiState: StateFlow<LexoraUiState> = _uiState.asStateFlow()
 
     private var searchJob: Job? = null
+    private var homeSearchJob: Job? = null
 
     init {
         observePreferences()
@@ -87,12 +100,17 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
                 val bookmarks = repository.getBookmarkedEntries()
                 val history = repository.getHistoryEntries(limit = 10)
                 val historyCount = repository.getHistoryCount()
+                val recentSearches = repository.getRecentSearchQueries(limit = 10)
                 val letters = repository.getAvailableLetters(EntryTypeFilter.ALL)
                 val initialBrowse = repository.searchEntries(query = "", typeFilter = EntryTypeFilter.ALL)
 
-                // Keep branded splash visible briefly so the loading animation feels deliberate
+                // Show a real expression in the featured bottom card before any user views occur
+                val spotlight = history.firstOrNull()?.entry
+                    ?: repository.searchEntries(query = "birds of a feather", limit = 1).entries.firstOrNull()
+                    ?: initialBrowse.entries.firstOrNull()
+
                 val elapsed = System.currentTimeMillis() - startedAt
-                if (elapsed < 1100L) delay(1100L - elapsed)
+                if (elapsed < 900L) delay(900L - elapsed)
 
                 _uiState.update {
                     it.copy(
@@ -100,9 +118,11 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
                         initError = null,
                         stats = stats,
                         expressionOfTheDay = eotd,
+                        recentSpotlightEntry = spotlight,
                         bookmarks = bookmarks,
                         recentHistory = history,
                         historyCount = historyCount,
+                        recentSearches = recentSearches,
                         availableLetters = listOf("All") + letters,
                         searchResults = initialBrowse.entries,
                         lastSearchMs = initialBrowse.elapsedMs,
@@ -121,15 +141,27 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun selectTab(tab: LexoraTab) {
-        _uiState.update { it.copy(activeTab = tab) }
+        _uiState.update { it.copy(activeTab = tab, isHomeSearchActive = false) }
         if (tab == LexoraTab.BOOKMARKS) refreshBookmarks()
         if (tab == LexoraTab.HOME) refreshHomeMeta()
+    }
+
+    fun setSearchDirection(direction: SearchDirection) {
+        _uiState.update { it.copy(searchDirection = direction) }
+        val state = _uiState.value
+        if (state.homeQuery.isNotBlank()) {
+            updateHomeQuery(state.homeQuery)
+        }
+        if (state.searchQuery.isNotBlank()) {
+            runSearchNow(state.searchQuery, state.selectedTypeFilter, state.selectedLetter, direction)
+        }
     }
 
     fun openCategoryInSearch(filter: EntryTypeFilter) {
         _uiState.update {
             it.copy(
                 activeTab = LexoraTab.SEARCH,
+                isHomeSearchActive = false,
                 searchQuery = "",
                 selectedTypeFilter = filter,
                 selectedLetter = "All",
@@ -138,16 +170,83 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
         refreshLettersAndSearch(filter, "", "All")
     }
 
+    fun setHomeSearchActive(active: Boolean) {
+        _uiState.update { it.copy(isHomeSearchActive = active) }
+    }
+
+    fun updateHomeQuery(query: String) {
+        _uiState.update {
+            it.copy(
+                homeQuery = query,
+                isHomeSearchActive = true,
+                isFetchingHomeSuggestions = query.isNotBlank(),
+            )
+        }
+        homeSearchJob?.cancel()
+        if (query.isBlank()) {
+            _uiState.update {
+                it.copy(homeSuggestions = emptyList(), isFetchingHomeSuggestions = false, homeSearchMs = 0.0)
+            }
+            return
+        }
+        homeSearchJob = viewModelScope.launch {
+            delay(55L)
+            val direction = _uiState.value.searchDirection
+            val result = repository.searchEntries(
+                query = query,
+                direction = direction,
+                limit = 12,
+            )
+            _uiState.update {
+                it.copy(
+                    homeSuggestions = result.entries,
+                    homeSearchMs = result.elapsedMs,
+                    isFetchingHomeSuggestions = false,
+                )
+            }
+        }
+    }
+
+    fun clearHomeSearch() {
+        homeSearchJob?.cancel()
+        _uiState.update {
+            it.copy(
+                homeQuery = "",
+                homeSuggestions = emptyList(),
+                isFetchingHomeSuggestions = false,
+                homeSearchMs = 0.0,
+                isHomeSearchActive = false,
+            )
+        }
+    }
+
+    fun submitHomeSearchToTab() {
+        val query = _uiState.value.homeQuery.trim()
+        if (query.isEmpty()) return
+        recordSearchQuery(query)
+        _uiState.update {
+            it.copy(
+                activeTab = LexoraTab.SEARCH,
+                searchQuery = query,
+                selectedTypeFilter = EntryTypeFilter.ALL,
+                selectedLetter = "All",
+                isHomeSearchActive = false,
+            )
+        }
+        runSearchNow(query, EntryTypeFilter.ALL, "All", _uiState.value.searchDirection)
+    }
+
     fun updateSearchQuery(query: String) {
         _uiState.update { it.copy(searchQuery = query, isSearching = true) }
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
-            delay(110L)
+            delay(55L)
             val state = _uiState.value
             val result = repository.searchEntries(
                 query = query,
                 typeFilter = state.selectedTypeFilter,
                 letterFilter = if (query.isBlank()) state.selectedLetter else null,
+                direction = state.searchDirection,
             )
             _uiState.update {
                 it.copy(
@@ -169,10 +268,11 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
     fun selectLetter(letter: String) {
         _uiState.update { it.copy(selectedLetter = letter) }
         val state = _uiState.value
-        runSearchNow(state.searchQuery, state.selectedTypeFilter, letter)
+        runSearchNow(state.searchQuery, state.selectedTypeFilter, letter, state.searchDirection)
     }
 
     fun searchRelatedExpression(expression: String) {
+        recordSearchQuery(expression)
         _uiState.update {
             it.copy(
                 selectedEntry = null,
@@ -180,9 +280,44 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
                 searchQuery = expression,
                 selectedTypeFilter = EntryTypeFilter.ALL,
                 selectedLetter = "All",
+                isHomeSearchActive = false,
             )
         }
-        runSearchNow(expression, EntryTypeFilter.ALL, "All")
+        runSearchNow(expression, EntryTypeFilter.ALL, "All", SearchDirection.BOTH)
+    }
+
+    fun applyRecentSearch(query: String, onHome: Boolean = false) {
+        if (onHome) {
+            updateHomeQuery(query)
+        } else {
+            _uiState.update { it.copy(searchQuery = query) }
+            runSearchNow(query, _uiState.value.selectedTypeFilter, "All", _uiState.value.searchDirection)
+        }
+    }
+
+    fun deleteRecentSearch(query: String) {
+        viewModelScope.launch {
+            repository.deleteSearchQuery(query)
+            val updated = repository.getRecentSearchQueries(limit = 10)
+            _uiState.update { it.copy(recentSearches = updated) }
+        }
+    }
+
+    fun clearRecentSearches() {
+        viewModelScope.launch {
+            repository.clearSearchHistory()
+            _uiState.update { it.copy(recentSearches = emptyList()) }
+        }
+    }
+
+    fun recordSearchQuery(query: String) {
+        val cleaned = query.trim()
+        if (cleaned.length < 2) return
+        viewModelScope.launch {
+            repository.recordSearchQuery(cleaned)
+            val updated = repository.getRecentSearchQueries(limit = 10)
+            _uiState.update { it.copy(recentSearches = updated) }
+        }
     }
 
     private fun refreshLettersAndSearch(filter: EntryTypeFilter, query: String, letter: String) {
@@ -194,6 +329,7 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
                 query = query,
                 typeFilter = filter,
                 letterFilter = if (query.isBlank()) letter else null,
+                direction = _uiState.value.searchDirection,
             )
             _uiState.update {
                 it.copy(
@@ -207,7 +343,12 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    private fun runSearchNow(query: String, filter: EntryTypeFilter, letter: String) {
+    private fun runSearchNow(
+        query: String,
+        filter: EntryTypeFilter,
+        letter: String,
+        direction: SearchDirection,
+    ) {
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
             _uiState.update { it.copy(isSearching = true) }
@@ -215,6 +356,7 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
                 query = query,
                 typeFilter = filter,
                 letterFilter = if (query.isBlank()) letter else null,
+                direction = direction,
             )
             _uiState.update {
                 it.copy(
@@ -227,9 +369,12 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun openEntryDetail(entryId: Int) {
+    fun openEntryDetail(entryId: Int, queryToSave: String? = null) {
+        if (!queryToSave.isNullOrBlank()) {
+            recordSearchQuery(queryToSave)
+        }
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoadingDetail = true) }
+            _uiState.update { it.copy(isLoadingDetail = true, isHomeSearchActive = false) }
             val detail = repository.getEntryDetail(entryId, recordInHistory = true)
             val history = repository.getHistoryEntries(limit = 10)
             val historyCount = repository.getHistoryCount()
@@ -239,6 +384,7 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
                     isLoadingDetail = false,
                     recentHistory = history,
                     historyCount = historyCount,
+                    recentSpotlightEntry = history.firstOrNull()?.entry ?: it.recentSpotlightEntry,
                 )
             }
         }
@@ -256,6 +402,12 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
                 state.copy(
                     bookmarks = bookmarks,
                     expressionOfTheDay = state.expressionOfTheDay?.let {
+                        if (it.id == entryId) it.copy(isBookmarked = nowBookmarked) else it
+                    },
+                    recentSpotlightEntry = state.recentSpotlightEntry?.let {
+                        if (it.id == entryId) it.copy(isBookmarked = nowBookmarked) else it
+                    },
+                    homeSuggestions = state.homeSuggestions.map {
                         if (it.id == entryId) it.copy(isBookmarked = nowBookmarked) else it
                     },
                     searchResults = state.searchResults.map {
@@ -279,6 +431,8 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
                 state.copy(
                     bookmarks = emptyList(),
                     expressionOfTheDay = state.expressionOfTheDay?.copy(isBookmarked = false),
+                    recentSpotlightEntry = state.recentSpotlightEntry?.copy(isBookmarked = false),
+                    homeSuggestions = state.homeSuggestions.map { it.copy(isBookmarked = false) },
                     searchResults = state.searchResults.map { it.copy(isBookmarked = false) },
                     recentHistory = state.recentHistory.map { it.copy(entry = it.entry.copy(isBookmarked = false)) },
                     selectedEntry = state.selectedEntry?.copy(isBookmarked = false),
@@ -314,11 +468,14 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
             val history = repository.getHistoryEntries(limit = 10)
             val historyCount = repository.getHistoryCount()
             val bookmarks = repository.getBookmarkedEntries()
+            val recentSearches = repository.getRecentSearchQueries(limit = 10)
             _uiState.update {
                 it.copy(
                     recentHistory = history,
                     historyCount = historyCount,
                     bookmarks = bookmarks,
+                    recentSearches = recentSearches,
+                    recentSpotlightEntry = history.firstOrNull()?.entry ?: it.recentSpotlightEntry,
                 )
             }
         }

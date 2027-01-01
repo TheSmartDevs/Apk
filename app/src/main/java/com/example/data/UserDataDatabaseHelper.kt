@@ -6,18 +6,21 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 /**
- * Separate user-data SQLite database for bookmarks and viewing history.
- * Kept isolated from `lexora.db` so dictionary updates preserve user progress.
+ * Separate user-data SQLite database for bookmarks, viewed entry history,
+ * and recent search queries. Kept isolated from `lexora.db` so dictionary
+ * updates preserve all user progress.
  */
 class UserDataDatabaseHelper(context: Context) :
     SQLiteOpenHelper(context, DB_NAME, null, DB_VERSION) {
 
     companion object {
         private const val DB_NAME = "lexora_user.db"
-        private const val DB_VERSION = 1
+        private const val DB_VERSION = 2
         private const val TABLE_BOOKMARKS = "bookmarks"
         private const val TABLE_HISTORY = "history"
+        private const val TABLE_SEARCH_HISTORY = "search_history"
         private const val MAX_HISTORY_ROWS = 60
+        private const val MAX_SEARCH_HISTORY_ROWS = 20
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -37,10 +40,24 @@ class UserDataDatabaseHelper(context: Context) :
             )
             """.trimIndent()
         )
+        createSearchHistoryTable(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Future migrations preserve user data safely
+        if (oldVersion < 2) {
+            createSearchHistoryTable(db)
+        }
+    }
+
+    private fun createSearchHistoryTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS $TABLE_SEARCH_HISTORY (
+                query       TEXT PRIMARY KEY,
+                searched_at INTEGER NOT NULL
+            )
+            """.trimIndent()
+        )
     }
 
     fun getBookmarkIdsOrdered(): List<Int> {
@@ -120,5 +137,45 @@ class UserDataDatabaseHelper(context: Context) :
 
     fun clearHistory() {
         writableDatabase.delete(TABLE_HISTORY, null, null)
+    }
+
+    fun recordSearchQuery(rawQuery: String) {
+        val cleaned = rawQuery.trim()
+        if (cleaned.length < 2) return
+        val db = writableDatabase
+        val values = ContentValues().apply {
+            put("query", cleaned)
+            put("searched_at", System.currentTimeMillis())
+        }
+        db.insertWithOnConflict(TABLE_SEARCH_HISTORY, null, values, SQLiteDatabase.CONFLICT_REPLACE)
+        db.execSQL(
+            """
+            DELETE FROM $TABLE_SEARCH_HISTORY
+            WHERE query NOT IN (
+                SELECT query FROM $TABLE_SEARCH_HISTORY
+                ORDER BY searched_at DESC
+                LIMIT $MAX_SEARCH_HISTORY_ROWS
+            )
+            """.trimIndent()
+        )
+    }
+
+    fun getRecentSearchQueries(limit: Int = 10): List<String> {
+        val list = mutableListOf<String>()
+        readableDatabase.rawQuery(
+            "SELECT query FROM $TABLE_SEARCH_HISTORY ORDER BY searched_at DESC LIMIT ?",
+            arrayOf(limit.toString()),
+        ).use { c ->
+            while (c.moveToNext()) list.add(c.getString(0))
+        }
+        return list
+    }
+
+    fun deleteSearchQuery(query: String) {
+        writableDatabase.delete(TABLE_SEARCH_HISTORY, "query = ?", arrayOf(query))
+    }
+
+    fun clearSearchHistory() {
+        writableDatabase.delete(TABLE_SEARCH_HISTORY, null, null)
     }
 }

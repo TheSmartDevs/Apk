@@ -15,16 +15,16 @@ import androidx.compose.ui.unit.dp
 import com.example.data.ThemeMode
 
 private val LexoraLightColors = lightColorScheme(
-    primary = LexoraRoyalBlue,
+    primary = LexoraPurple,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFD9E6FF),
-    onPrimaryContainer = LexoraNavyDeep,
-    secondary = LexoraCyanDark,
+    primaryContainer = LexoraLavenderPill,
+    onPrimaryContainer = LexoraPurpleDeep,
+    secondary = LexoraPurpleBright,
     onSecondary = Color.White,
-    secondaryContainer = LexoraTealContainer,
-    onSecondaryContainer = Color(0xFF003B4A),
+    secondaryContainer = LexoraLavenderTrack,
+    onSecondaryContainer = LightOnBackground,
     tertiary = LexoraGold,
-    onTertiary = LexoraNavyDeep,
+    onTertiary = LightOnBackground,
     background = LightBackground,
     onBackground = LightOnBackground,
     surface = LightSurface,
@@ -32,20 +32,20 @@ private val LexoraLightColors = lightColorScheme(
     surfaceVariant = LightSurfaceVariant,
     onSurfaceVariant = LightOnSurfaceVariant,
     outline = LightOutline,
-    outlineVariant = Color(0xFFDCE4F2),
+    outlineVariant = LightOutlineSubtle,
 )
 
 private val LexoraDarkColors = darkColorScheme(
-    primary = LexoraCyan,
-    onPrimary = LexoraNavyDeep,
-    primaryContainer = Color(0xFF0E347A),
-    onPrimaryContainer = Color(0xFFD6E6FF),
-    secondary = Color(0xFF5CE1FF),
-    onSecondary = LexoraNavyDeep,
-    secondaryContainer = Color(0xFF073B52),
-    onSecondaryContainer = Color(0xFFBDF2FF),
-    tertiary = LexoraGoldSoft,
-    onTertiary = LexoraNavyDeep,
+    primary = LexoraPurpleBright,
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFF2B1C57),
+    onPrimaryContainer = Color(0xFFE6DCFF),
+    secondary = LexoraVioletSoft,
+    onSecondary = DarkBackground,
+    secondaryContainer = DarkSurfaceVariant,
+    onSecondaryContainer = DarkOnBackground,
+    tertiary = LexoraGold,
+    onTertiary = DarkBackground,
     background = DarkBackground,
     onBackground = DarkOnBackground,
     surface = DarkSurface,
@@ -53,13 +53,13 @@ private val LexoraDarkColors = darkColorScheme(
     surfaceVariant = DarkSurfaceVariant,
     onSurfaceVariant = DarkOnSurfaceVariant,
     outline = DarkOutline,
-    outlineVariant = Color(0xFF1A3163),
+    outlineVariant = DarkOutlineSubtle,
 )
 
 private val LexoraShapes = Shapes(
     small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
     extraLarge = RoundedCornerShape(28.dp),
 )
 

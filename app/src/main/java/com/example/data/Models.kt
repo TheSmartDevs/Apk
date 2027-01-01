@@ -20,6 +20,16 @@ enum class ReadingSize(val key: String, val scale: Float) {
     }
 }
 
+enum class SearchDirection(val key: String, val pillLabel: String, val fullLabel: String) {
+    BOTH("both", "EN ⇌ বাংলা", "English & বাংলা (Both)"),
+    EN_TO_BN("en_bn", "EN → বাংলা", "English to বাংলা"),
+    BN_TO_EN("bn_en", "বাংলা → EN", "বাংলা to English");
+
+    companion object {
+        fun fromKey(key: String?): SearchDirection = entries.firstOrNull { it.key == key } ?: BOTH
+    }
+}
+
 enum class EntryTypeFilter(val dbValue: String?, val label: String) {
     ALL(null, "All"),
     IDIOM("idiom", "Idioms"),
