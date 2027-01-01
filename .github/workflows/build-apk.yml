@@ -28,8 +28,26 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Validate offline SQLite database
-        run: python3 tools/validate_database.py --db app/src/main/assets/database/lexora.db
+      - name: Fetch unified dictionary database (if published in dictionary-data release)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ ! -f app/src/main/assets/database/dictionary.db ]; then
+            gh release download dictionary-data \
+              --repo "${{ github.repository }}" \
+              --pattern "dictionary.db*" \
+              --dir app/src/main/assets/database/ || echo "No dictionary-data release found; building with idioms database only."
+            if [ -f app/src/main/assets/database/dictionary.db.gz ] && [ ! -f app/src/main/assets/database/dictionary.db ]; then
+              gunzip -f app/src/main/assets/database/dictionary.db.gz
+            fi
+          fi
+
+      - name: Validate offline SQLite databases
+        run: |
+          python3 tools/validate_database.py --db app/src/main/assets/database/lexora.db
+          if [ -f app/src/main/assets/database/dictionary.db ]; then
+            python3 tools/validate_dictionary_db.py --db app/src/main/assets/database/dictionary.db
+          fi
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
