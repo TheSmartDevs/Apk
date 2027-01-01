@@ -1,7 +1,9 @@
 package com.example.data
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.database.sqlite.SQLiteDatabase
+import android.os.Build
 import java.io.File
 import java.io.FileOutputStream
 
@@ -10,7 +12,7 @@ import java.io.FileOutputStream
  * database (`assets/database/dictionary.db`).
  *
  * Stored separately from both `lexora.db` (existing idioms) and `lexora_user.db`
- * (user bookmarks/history) so incremental dictionary updates never erase user progress
+ * (user bookmarks/history) so dictionary updates never erase user progress
  * or affect existing idiom functionality.
  */
 class DictionaryDatabaseHelper(private val context: Context) {
@@ -20,8 +22,8 @@ class DictionaryDatabaseHelper(private val context: Context) {
         private const val DB_NAME = "dictionary.db"
         private const val PREFS_NAME = "lexora_dictionary_db_state"
         private const val KEY_BUNDLED_VERSION = "bundled_dict_db_version"
-        private const val KEY_BUNDLED_ASSET_SIZE = "bundled_dict_asset_size"
-        private const val BUNDLED_VERSION = 2 // Bump when schema changes or new parts are imported
+        private const val KEY_APK_UPDATE_TIME = "bundled_apk_last_update_time"
+        private const val BUNDLED_VERSION = 3
     }
 
     @Volatile
@@ -50,13 +52,30 @@ class DictionaryDatabaseHelper(private val context: Context) {
         }
     }
 
+    private fun getApkLastUpdateTime(): Long = runCatching {
+        val pm = context.packageManager
+        val pkgInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0L))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageInfo(context.packageName, 0)
+        }
+        pkgInfo.lastUpdateTime
+    }.getOrDefault(0L)
+
     private fun ensureDatabaseCopied(dbFile: File) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val installedVersion = prefs.getInt(KEY_BUNDLED_VERSION, 0)
-        val installedSize = prefs.getLong(KEY_BUNDLED_ASSET_SIZE, -1L)
+        val installedApkTime = prefs.getLong(KEY_APK_UPDATE_TIME, -1L)
+        val currentApkTime = getApkLastUpdateTime()
 
-        // Check actual installed file validity; use version + asset descriptor check if available
-        if (dbFile.exists() && dbFile.length() > 0L && installedVersion == BUNDLED_VERSION && installedSize == dbFile.length()) {
+        if (
+            dbFile.exists() &&
+            dbFile.length() > 0L &&
+            installedVersion == BUNDLED_VERSION &&
+            installedApkTime == currentApkTime &&
+            currentApkTime > 0L
+        ) {
             return
         }
 
@@ -89,7 +108,7 @@ class DictionaryDatabaseHelper(private val context: Context) {
 
             prefs.edit()
                 .putInt(KEY_BUNDLED_VERSION, BUNDLED_VERSION)
-                .putLong(KEY_BUNDLED_ASSET_SIZE, dbFile.length())
+                .putLong(KEY_APK_UPDATE_TIME, currentApkTime)
                 .apply()
         } catch (e: Exception) {
             if (tmpFile.exists()) tmpFile.delete()

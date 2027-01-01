@@ -33,12 +33,24 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ ! -f app/src/main/assets/database/dictionary.db ]; then
-            gh release download dictionary-data \
-              --repo "${{ github.repository }}" \
-              --pattern "dictionary.db*" \
-              --dir app/src/main/assets/database/ || echo "No dictionary-data release found; building with idioms database only."
-            if [ -f app/src/main/assets/database/dictionary.db.gz ] && [ ! -f app/src/main/assets/database/dictionary.db ]; then
-              gunzip -f app/src/main/assets/database/dictionary.db.gz
+            if gh release view dictionary-data --repo "${{ github.repository }}" >/dev/null 2>&1; then
+              echo "Found dictionary-data release; downloading dictionary asset..."
+              gh release download dictionary-data \
+                --repo "${{ github.repository }}" \
+                --pattern "dictionary.db*" \
+                --dir app/src/main/assets/database/ \
+                --clobber
+              if [ -f app/src/main/assets/database/dictionary.db.gz ] && [ ! -f app/src/main/assets/database/dictionary.db ]; then
+                echo "Decompressing dictionary.db.gz..."
+                gunzip -f app/src/main/assets/database/dictionary.db.gz
+              fi
+              if [ ! -s app/src/main/assets/database/dictionary.db ]; then
+                echo "ERROR: dictionary-data release exists but dictionary.db is missing or empty after download!"
+                exit 1
+              fi
+              ls -lh app/src/main/assets/database/dictionary.db
+            else
+              echo "No dictionary-data release found; building with idioms database only."
             fi
           fi
 
@@ -86,6 +98,22 @@ jobs:
       - name: Build Lexora Debug APK
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
+      - name: Verify databases packaged inside APK
+        run: |
+          python3 -c '
+          import zipfile, sys
+          apk = "app/build/outputs/apk/debug/app-debug.apk"
+          with zipfile.ZipFile(apk) as zf:
+              names = set(zf.namelist())
+              assert "assets/database/lexora.db" in names, "Missing lexora.db in APK"
+              print("lexora.db in APK:", zf.getinfo("assets/database/lexora.db").file_size, "bytes")
+              if "assets/database/dictionary.db" in names:
+                  info = zf.getinfo("assets/database/dictionary.db")
+                  print("dictionary.db in APK:", info.file_size, "bytes uncompressed,", info.compress_size, "bytes compressed")
+              else:
+                  print("NOTE: dictionary.db not present in APK (idioms-only build)")
+          '
+
       - name: Stage APK into releases folder
         run: |
           mkdir -p releases
@@ -100,16 +128,21 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Commit APK to releases folder in repository
+      - name: Commit APK to releases folder in repository (if under 95 MB)
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f releases/Lexora-v1.0.apk
-          if ! git diff --cached --quiet; then
-            git commit -m "chore: update releases/Lexora-v1.0.apk [skip ci]"
-            git push origin "HEAD:${{ github.ref_name }}"
+          APK_SIZE=$(wc -c < releases/Lexora-v1.0.apk)
+          if [ "$APK_SIZE" -ge 99614720 ]; then
+            echo "APK size ($APK_SIZE bytes) >= 95 MB; skipping git commit (GitHub limit is 100 MB). APK will still be published to GitHub Releases."
           else
-            echo "releases/Lexora-v1.0.apk is already up to date."
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -f releases/Lexora-v1.0.apk
+            if ! git diff --cached --quiet; then
+              git commit -m "chore: update releases/Lexora-v1.0.apk [skip ci]"
+              git push origin "HEAD:${{ github.ref_name }}"
+            else
+              echo "releases/Lexora-v1.0.apk is already up to date."
+            fi
           fi
 
       - name: Publish Direct APK to GitHub Releases
