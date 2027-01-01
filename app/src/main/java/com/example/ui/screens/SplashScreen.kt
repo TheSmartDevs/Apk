@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,7 +46,8 @@ import com.example.ui.theme.banglaTextStyle
 
 @Composable
 fun SplashScreen(errorMessage: String? = null) {
-    val isDark = LocalLexoraMeta.current.isDark
+    val meta = LocalLexoraMeta.current
+    val isDark = meta.isDark
     val transition = rememberInfiniteTransition(label = "lexora_splash_ring")
     val angle by transition.animateFloat(
         initialValue = 0f,
@@ -57,11 +59,7 @@ fun SplashScreen(errorMessage: String? = null) {
         label = "ring_angle",
     )
 
-    val bgBrush = if (isDark) {
-        Brush.verticalGradient(listOf(Color(0xFF0A0914), Color(0xFF150E2D), Color(0xFF090812)))
-    } else {
-        Brush.verticalGradient(listOf(Color(0xFFF6F4FF), Color(0xFFEDE8FF), Color(0xFFF8F7FF)))
-    }
+    val bgBrush = Brush.verticalGradient(listOf(meta.headerTop, meta.headerMid, meta.headerBottom))
 
     Box(
         modifier = Modifier
@@ -74,7 +72,7 @@ fun SplashScreen(errorMessage: String? = null) {
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        LexoraPurple.copy(alpha = if (isDark) 0.25f else 0.14f),
+                        (if (isDark) LexoraPurpleBright else LexoraPurple).copy(alpha = if (isDark) 0.25f else 0.14f),
                         Color.Transparent,
                     ),
                     center = Offset(size.width * 0.5f, size.height * 0.42f),
@@ -108,7 +106,7 @@ fun SplashScreen(errorMessage: String? = null) {
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 34.sp,
-                color = if (isDark) Color.White else Color(0xFF121638),
+                color = MaterialTheme.colorScheme.onBackground,
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
@@ -116,13 +114,13 @@ fun SplashScreen(errorMessage: String? = null) {
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 14.sp,
-                color = if (isDark) Color(0xFFB4B0CC) else Color(0xFF5A5D7A),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "English ↔ বাংলা",
                 style = banglaTextStyle(sizeSp = 14f, weight = FontWeight.SemiBold),
-                color = if (isDark) LexoraPurpleBright else LexoraPurple,
+                color = MaterialTheme.colorScheme.primary,
             )
 
             Spacer(modifier = Modifier.height(42.dp))
@@ -134,7 +132,7 @@ fun SplashScreen(errorMessage: String? = null) {
                             listOf(
                                 Color.Transparent,
                                 LexoraPurpleBright.copy(alpha = 0.3f),
-                                if (isDark) Color(0xFFB794F4) else LexoraPurple,
+                                if (isDark) LexoraPurpleBright else LexoraPurple,
                             )
                         ),
                         startAngle = 0f,
@@ -149,7 +147,7 @@ fun SplashScreen(errorMessage: String? = null) {
                 Spacer(modifier = Modifier.height(14.dp))
                 Text(
                     text = errorMessage,
-                    color = Color(0xFFE53935),
+                    color = MaterialTheme.colorScheme.error,
                     fontFamily = InterFontFamily,
                     fontSize = 13.sp,
                     modifier = Modifier.padding(horizontal = 24.dp),
@@ -162,7 +160,7 @@ fun SplashScreen(errorMessage: String? = null) {
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Medium,
             fontSize = 12.sp,
-            color = if (isDark) Color(0xFF8C88A8) else Color(0xFF6B6F8C),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()

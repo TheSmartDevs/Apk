@@ -38,6 +38,8 @@ import com.example.R
 import com.example.ui.LexoraUiState
 import com.example.ui.components.EmptyStatePanel
 import com.example.ui.components.EntrySummaryCard
+import com.example.ui.components.LexoraCompanionFooter
+import com.example.ui.theme.LocalLexoraMeta
 
 import com.example.data.EntryRef
 
@@ -50,6 +52,7 @@ fun BookmarksScreen(
     modifier: Modifier = Modifier,
 ) {
     var showConfirmClear by remember { mutableStateOf(false) }
+    val meta = LocalLexoraMeta.current
 
     Column(
         modifier = modifier
@@ -59,7 +62,7 @@ fun BookmarksScreen(
     ) {
         Surface(
             color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            border = BorderStroke(1.dp, meta.dividerColor),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Row(
@@ -118,6 +121,10 @@ fun BookmarksScreen(
                         modifier = Modifier.widthIn(max = 840.dp),
                     )
                 }
+
+                item {
+                    LexoraCompanionFooter(modifier = Modifier.widthIn(max = 840.dp))
+                }
             }
         }
     }
@@ -125,8 +132,20 @@ fun BookmarksScreen(
     if (showConfirmClear) {
         AlertDialog(
             onDismissRequest = { showConfirmClear = false },
-            title = { Text(stringResource(R.string.clear_all)) },
-            text = { Text(stringResource(R.string.settings_clear_bookmarks_confirm)) },
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = {
+                Text(
+                    text = stringResource(R.string.clear_all),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold,
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(R.string.settings_clear_bookmarks_confirm),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
             confirmButton = {
                 TextButton(
                     onClick = {

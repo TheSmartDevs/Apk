@@ -23,6 +23,13 @@ val NotoSansBengaliFontFamily = FontFamily(
 )
 
 fun buildLexoraTypography(scale: Float = 1.0f): Typography = Typography(
+    displayMedium = TextStyle(
+        fontFamily = InterFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = (34f * scale).sp,
+        lineHeight = (40f * scale).sp,
+        letterSpacing = (-0.6).sp,
+    ),
     displaySmall = TextStyle(
         fontFamily = InterFontFamily,
         fontWeight = FontWeight.Bold,

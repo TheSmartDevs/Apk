@@ -55,10 +55,11 @@ class LexoraRepository(context: Context) {
                     while (c.moveToNext()) wMeta[c.getString(0)] = c.getString(1)
                 }
             }
-            wordTotal = wMeta["imported_word_count"]?.toIntOrNull() ?: wdb.rawQuery(
-                "SELECT COUNT(*) FROM words",
-                null,
-            ).use { if (it.moveToFirst()) it.getInt(0) else 0 }
+            wordTotal = runCatching {
+                wdb.rawQuery("SELECT COUNT(*) FROM words", null).use {
+                    if (it.moveToFirst()) it.getInt(0) else 0
+                }
+            }.getOrElse { wMeta["imported_word_count"]?.toIntOrNull() ?: 0 }
             importedParts = wMeta["imported_parts_count"]?.toIntOrNull() ?: 0
             expectedTotal = wMeta["total_original_words"]?.toIntOrNull() ?: 0
         }
@@ -194,12 +195,13 @@ class LexoraRepository(context: Context) {
                         hasMore = true
                     } else if (offset == 0 && combined.size < limit) {
                         val rem = limit - combined.size
-                        combined.addAll(browseIdioms(EntryTypeFilter.ALL, letterFilter, rem, bookmarks))
+                        combined.addAll(browseIdioms(EntryTypeFilter.ALL, letterFilter, rem, 0, bookmarks))
                     }
                 }
                 else -> {
-                    val idioms = browseIdioms(typeFilter, letterFilter, limit, bookmarks)
-                    combined.addAll(idioms)
+                    val idioms = browseIdioms(typeFilter, letterFilter, fetchLimit, offset, bookmarks)
+                    if (idioms.size > limit) hasMore = true
+                    combined.addAll(idioms.take(limit))
                 }
             }
             val elapsedMs = (System.nanoTime() - startNs) / 1_000_000.0
@@ -579,6 +581,7 @@ class LexoraRepository(context: Context) {
         typeFilter: EntryTypeFilter,
         letterFilter: String?,
         limit: Int,
+        offset: Int,
         bookmarks: Set<String>,
     ): List<DictionaryEntrySummary> {
         val db = idiomHelper.getReadableDatabase()
@@ -598,6 +601,7 @@ class LexoraRepository(context: Context) {
 
         val whereClause = if (conditions.isEmpty()) "" else "WHERE ${conditions.joinToString(" AND ")}"
         args.add(limit.toString())
+        args.add(offset.toString())
 
         val list = mutableListOf<DictionaryEntrySummary>()
         db.rawQuery(
@@ -606,7 +610,7 @@ class LexoraRepository(context: Context) {
             FROM entries
             $whereClause
             ORDER BY headword COLLATE NOCASE
-            LIMIT ?
+            LIMIT ? OFFSET ?
             """.trimIndent(),
             args.toTypedArray(),
         ).use { c ->

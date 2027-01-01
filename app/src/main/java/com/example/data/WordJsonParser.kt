@@ -13,11 +13,27 @@ object WordJsonParser {
         val obj = JSONObject(rawJson)
 
         val pronObj = obj.optJSONObject("pronunciation")
+        val rawSyllablesArr = pronObj?.optJSONArray("syllables") ?: obj.optJSONArray("syllables")
+        val parsedSyllablesList = rawSyllablesArr.toNonBlankStringList()
+        val parsedSyllablesText = if (parsedSyllablesList.isNotEmpty()) {
+            parsedSyllablesList.joinToString(" · ")
+        } else {
+            pronObj.optNonBlankString("syllables") ?: obj.optNonBlankString("syllables")
+        }
+        val rawSyllableCount = when {
+            pronObj != null && pronObj.optInt("syllable_count", 0) > 0 -> pronObj.optInt("syllable_count", 0)
+            obj.optInt("syllable_count", 0) > 0 -> obj.optInt("syllable_count", 0)
+            parsedSyllablesList.isNotEmpty() -> parsedSyllablesList.size
+            else -> null
+        }
+
         val pronunciation = WordPronunciation(
             ipa = pronObj.optNonBlankString("ipa"),
             ukIpa = pronObj.optNonBlankString("uk_ipa"),
             usIpa = pronObj.optNonBlankString("us_ipa"),
             bangla = pronObj.optNonBlankString("bangla"),
+            syllables = parsedSyllablesText,
+            syllableCount = rawSyllableCount,
         )
 
         val partsOfSpeech = obj.optJSONArray("parts_of_speech").toNonBlankStringList()

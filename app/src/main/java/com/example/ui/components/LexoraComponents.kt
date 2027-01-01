@@ -192,7 +192,7 @@ fun EntrySummaryCard(
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(1.dp, meta.dividerColor),
     ) {
         Row(
             modifier = Modifier
@@ -295,7 +295,7 @@ fun SearchSuggestionPanel(
             .testTag("search_suggestion_panel"),
         shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)),
+        border = BorderStroke(1.dp, meta.dividerColor),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             if (query.isBlank()) {
@@ -339,33 +339,30 @@ fun SearchSuggestionPanel(
                         items(recentSearches, key = { it }) { item ->
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = MaterialTheme.colorScheme.surfaceVariant,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                color = meta.chipSurface,
+                                border = BorderStroke(1.dp, meta.chipBorder),
                                 modifier = Modifier
-                                    .heightIn(min = 38.dp)
+                                    .heightIn(min = 48.dp)
                                     .clickable { onRecentClick(item) },
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                                    modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {
                                     Text(
                                         text = item,
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurface,
+                                        color = meta.chipText,
                                     )
-                                    Box(
-                                        modifier = Modifier
-                                            .size(22.dp)
-                                            .clickable { onDeleteRecent(item) },
-                                        contentAlignment = Alignment.Center,
+                                    IconButton(
+                                        onClick = { onDeleteRecent(item) },
                                     ) {
                                         Icon(
                                             imageVector = Icons.Rounded.Close,
                                             contentDescription = "Remove $item",
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(14.dp),
+                                            modifier = Modifier.size(15.dp),
                                         )
                                     }
                                 }

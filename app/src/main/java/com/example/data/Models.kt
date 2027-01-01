@@ -111,9 +111,12 @@ data class WordPronunciation(
     val ukIpa: String? = null,
     val usIpa: String? = null,
     val bangla: String? = null,
+    val syllables: String? = null,
+    val syllableCount: Int? = null,
 ) {
     val hasAny: Boolean
-        get() = listOfNotNull(ipa, ukIpa, usIpa, bangla).any { it.isNotBlank() }
+        get() = listOfNotNull(ipa, ukIpa, usIpa, bangla, syllables).any { it.isNotBlank() } ||
+            (syllableCount != null && syllableCount > 0)
 }
 
 data class WordExample(

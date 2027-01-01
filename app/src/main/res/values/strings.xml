@@ -63,4 +63,32 @@
     <string name="settings_clear_bookmarks_confirm">Remove all saved bookmarks? This cannot be undone.</string>
     <string name="settings_database_info">Offline Database</string>
     <string name="settings_about">About Lexora</string>
+    <string name="settings_developer_profile">Developer Profile</string>
+
+    <string name="word_detail_dictionary_subtitle">Dictionary</string>
+    <string name="word_detail_meanings">Meanings</string>
+    <string name="word_detail_example_label">EXAMPLE</string>
+    <string name="word_detail_synonyms">Synonyms</string>
+    <string name="word_detail_antonyms">Antonyms</string>
+    <string name="word_detail_word_forms">Word Forms</string>
+    <string name="word_detail_phrasal_verbs">Phrasal Verbs</string>
+    <string name="word_detail_idioms">Idioms</string>
+    <string name="word_detail_etymology">Etymology</string>
+    <string name="word_detail_pronunciation">Pronunciation</string>
+    <string name="word_detail_explore_more">Explore More</string>
+    <string name="word_detail_explore_subtitle">Discover related words, phrases and idioms.</string>
+    <string name="word_detail_companion_footer">LEXORA  •  Your Language Companion</string>
+
+    <string name="dev_profile_title">Developer Profile</string>
+    <string name="dev_profile_subtitle">App Creator &amp; Engineering Credits</string>
+    <string name="dev_profile_name">Abir 360</string>
+    <string name="dev_profile_role_label">Creator &amp; Developer of Lexora</string>
+    <string name="dev_profile_photo_placeholder_title">Developer Photo Placeholder</string>
+    <string name="dev_profile_photo_placeholder_hint">Upload your real profile photo to replace this placeholder</string>
+    <string name="dev_profile_bio_placeholder">Developer biography not provided yet. Share your short bio to display it here.</string>
+    <string name="dev_profile_github_label">GitHub Repository</string>
+    <string name="dev_profile_github_url">https://github.com/thesmartdevs/Apk</string>
+    <string name="dev_profile_email_placeholder">Email not provided yet</string>
+    <string name="dev_profile_website_placeholder">Website not provided yet</string>
+    <string name="dev_profile_social_placeholder">Social links not provided yet</string>
 </resources>

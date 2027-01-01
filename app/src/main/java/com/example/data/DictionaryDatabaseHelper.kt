@@ -23,7 +23,7 @@ class DictionaryDatabaseHelper(private val context: Context) {
         private const val PREFS_NAME = "lexora_dictionary_db_state"
         private const val KEY_BUNDLED_VERSION = "bundled_dict_db_version"
         private const val KEY_APK_UPDATE_TIME = "bundled_apk_last_update_time"
-        private const val BUNDLED_VERSION = 3
+        private const val BUNDLED_VERSION = 4
     }
 
     @Volatile

@@ -256,32 +256,29 @@ fun HomeScreen(
                     Box {
                         Surface(
                             modifier = Modifier
-                                .heightIn(min = 42.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("direction_switcher_pill")
                                 .clickable { showDirectionMenu = true },
                             shape = RoundedCornerShape(50),
-                            color = if (isDark) Color(0xFF1D1A2E) else Color.White,
-                            border = BorderStroke(
-                                1.dp,
-                                if (isDark) Color(0xFF332C54) else Color(0xFFE7E2F7),
-                            ),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, meta.dividerColor),
                             shadowElevation = if (isDark) 2.dp else 4.dp,
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.SwapHoriz,
                                     contentDescription = null,
-                                    tint = if (isDark) Color(0xFFD5CCFF) else MaterialTheme.colorScheme.onBackground,
-                                    modifier = Modifier.size(15.dp),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp),
                                 )
                                 Text(
                                     text = state.searchDirection.pillLabel,
                                     style = banglaTextStyle(
-                                        sizeSp = 11.5f,
+                                        sizeSp = 12f,
                                         weight = FontWeight.SemiBold,
                                         scale = 1.0f,
                                     ),
@@ -292,7 +289,7 @@ fun HomeScreen(
                                     imageVector = Icons.Rounded.KeyboardArrowDown,
                                     contentDescription = "Choose search direction",
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(15.dp),
+                                    modifier = Modifier.size(16.dp),
                                 )
                             }
                         }
@@ -345,15 +342,13 @@ fun HomeScreen(
                             )
                             .testTag("home_search_bar"),
                         shape = RoundedCornerShape(29.dp),
-                        color = if (isDark) Color(0xFF1A172B) else Color.White,
+                        color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(
                             1.dp,
                             if (state.isHomeSearchActive || state.homeQuery.isNotEmpty()) {
                                 MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
-                            } else if (isDark) {
-                                Color(0xFF332D52)
                             } else {
-                                Color(0xFFEDE8FB)
+                                meta.dividerColor
                             },
                         ),
                     ) {
@@ -520,13 +515,29 @@ fun HomeScreen(
                 }
             }
 
-            // 4. Expression of the Day Card (Exact match with 3D target / glowing bulb art)
+            // 4. Expression of the Day Card
             state.expressionOfTheDay?.let { eotd ->
                 item {
                     ExpressionOfTheDayCard(
                         entry = eotd,
                         onClick = { onEntryClick(eotd.ref, null) },
                         onToggleBookmark = { onToggleBookmark(eotd.ref) },
+                        modifier = Modifier
+                            .widthIn(max = 840.dp)
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp),
+                    )
+                }
+            }
+
+            // 4b. Word of the Day Spotlight Card (full English–Bengali dictionary)
+            state.wordOfTheDay?.let { wotd ->
+                item {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    WordOfTheDayCard(
+                        entry = wotd,
+                        onClick = { onEntryClick(wotd.ref, null) },
+                        onToggleBookmark = { onToggleBookmark(wotd.ref) },
                         modifier = Modifier
                             .widthIn(max = 840.dp)
                             .fillMaxWidth()
@@ -680,7 +691,7 @@ private fun ExpressionOfTheDayCard(
     val meta = LocalLexoraMeta.current
     val isDark = meta.isDark
     val artRes = if (isDark) R.drawable.img_eotd_bulb_dark else R.drawable.img_eotd_target_light
-    val leftScrim = if (isDark) Color(0xFF141126) else Color(0xFFF3EEFF)
+    val leftScrim = if (isDark) meta.exampleSurface else meta.softLavender
 
     Surface(
         modifier = modifier
@@ -694,17 +705,13 @@ private fun ExpressionOfTheDayCard(
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(24.dp),
         color = leftScrim,
-        border = BorderStroke(
-            1.dp,
-            if (isDark) Color(0xFF392964) else Color(0xFFE3DAFA),
-        ),
+        border = BorderStroke(1.dp, meta.dividerColor),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 186.dp),
         ) {
-            // Right-aligned generated 3D illustration matching theme
             LexoraAsyncArt(
                 resId = artRes,
                 contentDescription = null,
@@ -715,7 +722,6 @@ private fun ExpressionOfTheDayCard(
                     .height(198.dp),
             )
 
-            // Smooth horizontal scrim so text stays crystal sharp across any headword length
             Box(
                 modifier = Modifier
                     .matchParentSize()
@@ -729,7 +735,6 @@ private fun ExpressionOfTheDayCard(
                     ),
             )
 
-            // Top-right bookmark button
             IconButton(
                 onClick = onToggleBookmark,
                 modifier = Modifier
@@ -741,7 +746,7 @@ private fun ExpressionOfTheDayCard(
                     modifier = Modifier
                         .size(34.dp)
                         .background(
-                            color = if (isDark) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.65f),
+                            color = if (isDark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.72f),
                             shape = CircleShape,
                         ),
                     contentAlignment = Alignment.Center,
@@ -749,7 +754,7 @@ private fun ExpressionOfTheDayCard(
                     Icon(
                         imageVector = if (entry.isBookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
                         contentDescription = if (entry.isBookmarked) "Remove bookmark" else "Save expression",
-                        tint = if (isDark) Color.White else MaterialTheme.colorScheme.onBackground,
+                        tint = if (isDark) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.size(19.dp),
                     )
                 }
@@ -760,10 +765,10 @@ private fun ExpressionOfTheDayCard(
                     .fillMaxWidth()
                     .padding(start = 18.dp, top = 16.dp, bottom = 16.dp, end = 64.dp),
             ) {
-                // Pill badge
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = if (isDark) Color(0xFF2B204A).copy(alpha = 0.9f) else Color(0xFFE5DBFF),
+                    color = meta.chipSurface.copy(alpha = 0.95f),
+                    border = BorderStroke(1.dp, meta.chipBorder),
                 ) {
                     Row(
                         modifier = Modifier.padding(start = 5.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
@@ -786,7 +791,7 @@ private fun ExpressionOfTheDayCard(
                         Text(
                             text = stringResource(R.string.idiom_of_the_day),
                             style = MaterialTheme.typography.labelSmall.copy(
-                                color = if (isDark) Color(0xFFE8DFFF) else LexoraPurpleDeep,
+                                color = meta.chipText,
                                 fontWeight = FontWeight.SemiBold,
                             ),
                         )
@@ -799,7 +804,7 @@ private fun ExpressionOfTheDayCard(
                     text = entry.headword,
                     style = MaterialTheme.typography.headlineSmall.copy(
                         fontWeight = FontWeight.Bold,
-                        color = if (isDark) Color.White else Color(0xFF121638),
+                        color = MaterialTheme.colorScheme.onBackground,
                     ),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -808,7 +813,7 @@ private fun ExpressionOfTheDayCard(
                 Text(
                     text = entry.meaningBn,
                     style = banglaTextStyle(sizeSp = 17f, weight = FontWeight.SemiBold, scale = meta.textScale),
-                    color = if (isDark) Color(0xFFA78BFA) else LexoraPurple,
+                    color = MaterialTheme.colorScheme.primary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -816,7 +821,7 @@ private fun ExpressionOfTheDayCard(
                 Text(
                     text = entry.meaningEn,
                     style = MaterialTheme.typography.bodySmall.copy(
-                        color = if (isDark) Color(0xFFD5D2E8) else Color(0xFF3E4260),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     ),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -833,7 +838,7 @@ private fun ExpressionOfTheDayCard(
                         modifier = Modifier
                             .width(1.dp)
                             .height(14.dp)
-                            .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)),
+                            .background(meta.dividerColor),
                     )
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
@@ -844,12 +849,110 @@ private fun ExpressionOfTheDayCard(
                     Text(
                         text = "Tap for examples & audio →",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            color = if (isDark) Color(0xFFC4B5FD) else Color(0xFF474A68),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WordOfTheDayCard(
+    entry: DictionaryEntrySummary,
+    onClick: () -> Unit,
+    onToggleBookmark: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val meta = LocalLexoraMeta.current
+    Surface(
+        modifier = modifier
+            .shadow(
+                elevation = if (meta.isDark) 8.dp else 10.dp,
+                shape = RoundedCornerShape(22.dp),
+                ambientColor = LexoraPurple.copy(alpha = if (meta.isDark) 0.22f else 0.10f),
+                spotColor = LexoraPurple.copy(alpha = if (meta.isDark) 0.24f else 0.12f),
+            )
+            .testTag("wotd_card")
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, meta.dividerColor),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 6.dp, top = 14.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = meta.chipSurface,
+                        border = BorderStroke(1.dp, meta.chipBorder),
+                    ) {
+                        Text(
+                            text = "Word Spotlight",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = meta.chipText,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                    if (entry.posLabel.isNotBlank()) {
+                        Text(
+                            text = entry.posLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = entry.headword,
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (entry.meaningBn.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = entry.meaningBn,
+                        style = banglaTextStyle(sizeSp = 15.5f, weight = FontWeight.SemiBold, scale = meta.textScale),
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (entry.meaningEn.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = entry.meaningEn,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            IconButton(
+                onClick = onToggleBookmark,
+                modifier = Modifier.testTag("wotd_bookmark_button"),
+            ) {
+                Icon(
+                    imageVector = if (entry.isBookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                    contentDescription = if (entry.isBookmarked) "Remove bookmark" else "Save word",
+                    tint = if (entry.isBookmarked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(21.dp),
+                )
             }
         }
     }
@@ -881,10 +984,10 @@ private fun SectionHeaderRow(
         )
         Row(
             modifier = Modifier
-                .heightIn(min = 40.dp)
+                .heightIn(min = 48.dp)
                 .clip(RoundedCornerShape(50))
                 .clickable(onClick = onViewAll)
-                .padding(horizontal = 8.dp, vertical = 6.dp),
+                .padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
@@ -926,7 +1029,7 @@ private fun CategoryCard(
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(1.dp, meta.dividerColor),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
@@ -954,7 +1057,7 @@ private fun CategoryCard(
                 modifier = Modifier
                     .size(28.dp)
                     .background(
-                        color = if (isDark) Color(0xFF252040) else Color(0xFFF1ECFF),
+                        color = meta.chipSurface,
                         shape = CircleShape,
                     ),
                 contentAlignment = Alignment.Center,
@@ -980,7 +1083,7 @@ private fun RecentlyViewedSpotlightCard(
     val meta = LocalLexoraMeta.current
     val isDark = meta.isDark
     val artRes = if (isDark) R.drawable.img_recent_birds_dark else R.drawable.img_recent_birds_light
-    val leftScrim = if (isDark) Color(0xFF131122) else Color(0xFFFDFDFF)
+    val leftScrim = MaterialTheme.colorScheme.surface
 
     Surface(
         modifier = modifier
@@ -994,7 +1097,7 @@ private fun RecentlyViewedSpotlightCard(
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(22.dp),
         color = leftScrim,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(1.dp, meta.dividerColor),
     ) {
         Box(
             modifier = Modifier
@@ -1060,7 +1163,7 @@ private fun RecentlyViewedSpotlightCard(
                     text = entry.headword,
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = FontWeight.Bold,
-                        color = if (isDark) Color.White else Color(0xFF121638),
+                        color = MaterialTheme.colorScheme.onBackground,
                     ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1069,7 +1172,7 @@ private fun RecentlyViewedSpotlightCard(
                 Text(
                     text = entry.meaningBn,
                     style = banglaTextStyle(sizeSp = 15f, weight = FontWeight.SemiBold, scale = meta.textScale),
-                    color = if (isDark) Color(0xFFA78BFA) else LexoraPurple,
+                    color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1078,7 +1181,7 @@ private fun RecentlyViewedSpotlightCard(
                     Text(
                         text = entry.meaningEn,
                         style = MaterialTheme.typography.bodySmall.copy(
-                            color = if (isDark) Color(0xFFCBC8DF) else Color(0xFF424663),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

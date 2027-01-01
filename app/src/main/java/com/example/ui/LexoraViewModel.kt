@@ -67,6 +67,7 @@ data class LexoraUiState(
     // Detail navigation back stack (supports Word -> Synonym -> Idiom -> Back!)
     val detailStack: List<ActiveDetail> = emptyList(),
     val isLoadingDetail: Boolean = false,
+    val showDeveloperProfile: Boolean = false,
     val showExitConfirm: Boolean = false,
 ) {
     val activeDetail: ActiveDetail? get() = detailStack.lastOrNull()
@@ -165,9 +166,45 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun selectTab(tab: LexoraTab) {
-        _uiState.update { it.copy(activeTab = tab, isHomeSearchActive = false) }
+        _uiState.update {
+            it.copy(
+                activeTab = tab,
+                isHomeSearchActive = false,
+                showDeveloperProfile = false,
+            )
+        }
         if (tab == LexoraTab.BOOKMARKS) refreshBookmarks()
         if (tab == LexoraTab.HOME) refreshHomeMeta()
+    }
+
+    fun openDeveloperProfile() {
+        _uiState.update { it.copy(showDeveloperProfile = true) }
+    }
+
+    fun closeDeveloperProfile() {
+        _uiState.update { it.copy(showDeveloperProfile = false) }
+    }
+
+    fun exploreMoreFromDetail() {
+        val currentWord = when (val active = _uiState.value.activeDetail) {
+            is ActiveDetail.Word -> active.detail.normalizedWord
+            is ActiveDetail.Idiom -> active.detail.headword
+            null -> ""
+        }
+        _uiState.update {
+            it.copy(
+                detailStack = emptyList(),
+                showDeveloperProfile = false,
+                activeTab = LexoraTab.SEARCH,
+                searchQuery = currentWord,
+                selectedTypeFilter = EntryTypeFilter.ALL,
+                selectedLetter = "All",
+                isHomeSearchActive = false,
+            )
+        }
+        if (currentWord.isNotBlank()) {
+            runSearchNow(currentWord, EntryTypeFilter.ALL, "All", SearchDirection.BOTH)
+        }
     }
 
     fun requestExitConfirm(show: Boolean) {

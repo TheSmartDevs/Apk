@@ -140,7 +140,7 @@ fun SearchScreen(
         Surface(
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 1.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            border = BorderStroke(1.dp, meta.dividerColor),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
@@ -161,7 +161,7 @@ fun SearchScreen(
                             spotColor = LexoraPurple.copy(alpha = 0.18f),
                         ),
                     shape = RoundedCornerShape(27.dp),
-                    color = if (isDark) Color(0xFF1A172B) else Color(0xFFFAF9FF),
+                    color = if (isDark) meta.softLavender else MaterialTheme.colorScheme.background,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
                 ) {
                     Row(
@@ -222,7 +222,7 @@ fun SearchScreen(
                         }
                         Box(
                             modifier = Modifier
-                                .size(44.dp)
+                                .size(48.dp)
                                 .clickable { launchVoiceSearch() },
                             contentAlignment = Alignment.Center,
                         ) {
@@ -265,8 +265,14 @@ fun SearchScreen(
                                 )
                             },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                selectedLabelColor = MaterialTheme.colorScheme.primary,
+                                selectedContainerColor = meta.chipSurface,
+                                selectedLabelColor = meta.chipText,
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = selected,
+                                borderColor = meta.dividerColor,
+                                selectedBorderColor = meta.chipBorder,
                             ),
                             shape = RoundedCornerShape(50),
                         )
@@ -366,29 +372,30 @@ fun SearchScreen(
                     items(state.recentSearches, key = { it }) { item ->
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            color = meta.chipSurface,
+                            border = BorderStroke(1.dp, meta.chipBorder),
                             modifier = Modifier
-                                .heightIn(min = 38.dp)
+                                .heightIn(min = 48.dp)
                                 .clickable { onApplyRecentSearch(item) },
                         ) {
                             Row(
-                                modifier = Modifier.padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                                modifier = Modifier.padding(start = 14.dp, end = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
                             ) {
-                                Text(item, style = MaterialTheme.typography.labelMedium)
-                                Box(
-                                    modifier = Modifier
-                                        .size(22.dp)
-                                        .clickable { onDeleteRecentSearch(item) },
-                                    contentAlignment = Alignment.Center,
+                                Text(
+                                    text = item,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = meta.chipText,
+                                )
+                                IconButton(
+                                    onClick = { onDeleteRecentSearch(item) },
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.Close,
                                         contentDescription = "Remove $item",
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(14.dp),
+                                        modifier = Modifier.size(15.dp),
                                     )
                                 }
                             }

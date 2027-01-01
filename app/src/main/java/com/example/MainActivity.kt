@@ -1,7 +1,11 @@
 package com.example
 
+import android.app.Activity
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
@@ -35,6 +39,7 @@ import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
@@ -42,7 +47,9 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -52,23 +59,20 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.activity.compose.BackHandler
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.TextButton
-import androidx.compose.ui.platform.LocalContext
-import android.app.Activity
 import com.example.data.ActiveDetail
 import com.example.data.EntrySource
 import com.example.ui.LexoraTab
 import com.example.ui.LexoraUiState
 import com.example.ui.LexoraViewModel
 import com.example.ui.screens.BookmarksScreen
+import com.example.ui.screens.DeveloperProfileScreen
 import com.example.ui.screens.EntryDetailScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.SearchScreen
@@ -113,6 +117,22 @@ private fun LexoraApp(viewModel: LexoraViewModel = viewModel()) {
         themeMode = state.themeMode,
         textScale = state.readingSize.scale,
     ) {
+        val meta = LocalLexoraMeta.current
+        SideEffect {
+            val activity = context as? ComponentActivity ?: return@SideEffect
+            if (meta.isDark) {
+                activity.enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+                    navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+                )
+            } else {
+                activity.enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT),
+                    navigationBarStyle = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT),
+                )
+            }
+        }
+
         when {
             state.isLoadingSplash || state.initError != null -> {
                 SplashScreen(errorMessage = state.initError)
@@ -128,23 +148,29 @@ private fun LexoraApp(viewModel: LexoraViewModel = viewModel()) {
                         onRelatedClick = { related ->
                             viewModel.resolveAndOpenRelated(related, EntrySource.WORD)
                         },
+                        onExploreMore = viewModel::exploreMoreFromDetail,
                     )
                     is ActiveDetail.Idiom -> EntryDetailScreen(
                         entry = active.detail,
+                        defaultAccent = state.audioAccent,
                         onBack = viewModel::navigateBackFromDetail,
                         onToggleBookmark = { viewModel.toggleBookmark(active.ref) },
                         onRelatedClick = { related ->
                             viewModel.resolveAndOpenRelated(related, EntrySource.IDIOM)
                         },
+                        onExploreMore = viewModel::exploreMoreFromDetail,
                     )
                 }
             }
 
+            state.showDeveloperProfile -> {
+                DeveloperProfileScreen(
+                    stats = state.stats,
+                    onBack = viewModel::closeDeveloperProfile,
+                )
+            }
+
             else -> {
-                // Proper Android system Back navigation:
-                // 1. Close active Home inline search first
-                // 2. Return from Search / Saved / Settings tabs back to Home
-                // 3. Only root Home screen prompts exit confirmation
                 BackHandler {
                     when {
                         state.activeTab == LexoraTab.HOME && state.isHomeSearchActive -> {
@@ -213,8 +239,20 @@ private fun LexoraApp(viewModel: LexoraViewModel = viewModel()) {
                 if (state.showExitConfirm) {
                     AlertDialog(
                         onDismissRequest = { viewModel.requestExitConfirm(false) },
-                        title = { Text("Exit Lexora?") },
-                        text = { Text("Are you sure you want to close Lexora?") },
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        title = {
+                            Text(
+                                text = "Exit Lexora?",
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        },
+                        text = {
+                            Text(
+                                text = "Are you sure you want to close Lexora?",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        },
                         confirmButton = {
                             TextButton(
                                 onClick = {
@@ -223,12 +261,12 @@ private fun LexoraApp(viewModel: LexoraViewModel = viewModel()) {
                                 },
                                 modifier = Modifier.testTag("confirm_exit_app"),
                             ) {
-                                Text("Exit", color = MaterialTheme.colorScheme.primary)
+                                Text("Exit", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                             }
                         },
                         dismissButton = {
                             TextButton(onClick = { viewModel.requestExitConfirm(false) }) {
-                                Text("Stay")
+                                Text("Stay", color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         },
                     )
@@ -238,17 +276,14 @@ private fun LexoraApp(viewModel: LexoraViewModel = viewModel()) {
     }
 }
 
-/**
- * Custom rounded-top bottom navigation bar reproducing both Light & Dark Mode
- * reference screenshots (soft lavender pill halo in Light, glowing violet capsule in Dark).
- */
 @Composable
 private fun LexoraRoundedBottomBar(
     activeTab: LexoraTab,
     onSelectTab: (LexoraTab) -> Unit,
 ) {
-    val isDark = LocalLexoraMeta.current.isDark
-    val barShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    val meta = LocalLexoraMeta.current
+    val isDark = meta.isDark
+    val barShape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
 
     Surface(
         modifier = Modifier
@@ -256,14 +291,14 @@ private fun LexoraRoundedBottomBar(
             .shadow(
                 elevation = if (isDark) 18.dp else 14.dp,
                 shape = barShape,
-                ambientColor = LexoraPurple.copy(alpha = if (isDark) 0.30f else 0.14f),
-                spotColor = LexoraPurple.copy(alpha = if (isDark) 0.32f else 0.16f),
+                ambientColor = LexoraPurple.copy(alpha = if (isDark) 0.28f else 0.14f),
+                spotColor = LexoraPurple.copy(alpha = if (isDark) 0.30f else 0.16f),
             ),
         shape = barShape,
-        color = if (isDark) Color(0xFF100E1B) else Color.White,
+        color = meta.bottomBarBg,
         border = BorderStroke(
             width = 1.dp,
-            color = if (isDark) Color(0xFF282142) else Color(0xFFEDE8FB),
+            color = meta.dividerColor,
         ),
     ) {
         Row(
@@ -279,18 +314,17 @@ private fun LexoraRoundedBottomBar(
                 val interactionSource = remember { MutableInteractionSource() }
                 val activeBrush = if (isDark) {
                     Brush.verticalGradient(
-                        listOf(LexoraPurpleBright.copy(alpha = 0.58f), Color(0xFF2E1769).copy(alpha = 0.72f))
+                        listOf(LexoraPurpleBright.copy(alpha = 0.42f), Color(0xFF2D1963).copy(alpha = 0.78f))
                     )
                 } else {
                     Brush.verticalGradient(
-                        listOf(Color(0xFFE7DDFF), Color(0xFFF0E9FF))
+                        listOf(meta.softLavender, Color(0xFFE5DAFA))
                     )
                 }
                 val contentColor = when {
-                    selected && isDark -> Color.White
-                    selected && !isDark -> LexoraPurple
-                    isDark -> Color(0xFF9F9CB8)
-                    else -> Color(0xFF454865)
+                    selected && isDark -> MaterialTheme.colorScheme.onBackground
+                    selected && !isDark -> MaterialTheme.colorScheme.primary
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
                 }
 
                 Box(
@@ -394,6 +428,7 @@ private fun LexoraTabContent(
                 onSelectAudioAccent = viewModel::setAudioAccent,
                 onClearHistory = viewModel::clearHistory,
                 onClearSearchHistory = viewModel::clearRecentSearches,
+                onOpenDeveloperProfile = viewModel::openDeveloperProfile,
             )
         }
     }

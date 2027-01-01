@@ -1,8 +1,15 @@
 package com.example.ui.screens
 
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,14 +23,21 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +48,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,21 +58,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
 import com.example.R
+import com.example.data.AudioAccent
 import com.example.data.ReadingSize
 import com.example.data.ThemeMode
 import com.example.ui.LexoraUiState
 import com.example.ui.components.LexoraAsyncArt
+import com.example.ui.components.LexoraCompanionFooter
 import com.example.ui.theme.LexoraPurple
+import com.example.ui.theme.LexoraPurpleBright
 import com.example.ui.theme.LocalLexoraMeta
-
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import com.example.data.AudioAccent
 
 @Composable
 fun SettingsScreen(
@@ -67,9 +88,13 @@ fun SettingsScreen(
     onSelectAudioAccent: (AudioAccent) -> Unit,
     onClearHistory: () -> Unit,
     onClearSearchHistory: () -> Unit,
+    onOpenDeveloperProfile: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var showConfirmHistory by remember { mutableStateOf(false) }
+    val meta = LocalLexoraMeta.current
+    val context = LocalContext.current
+    val githubUrl = stringResource(R.string.dev_profile_github_url)
 
     Column(
         modifier = modifier
@@ -79,7 +104,7 @@ fun SettingsScreen(
     ) {
         Surface(
             color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            border = BorderStroke(1.dp, meta.dividerColor),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
@@ -103,7 +128,7 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // Appearance Card (Light / Dark / System + Reading Size)
+            // Appearance Card (Light / Dark / System + Reading Size + Accent)
             item {
                 SettingsSectionCard(
                     title = stringResource(R.string.settings_appearance),
@@ -122,8 +147,10 @@ fun SettingsScreen(
                                 onClick = { onSelectTheme(mode) },
                                 shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
                                 colors = SegmentedButtonDefaults.colors(
-                                    activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    activeContentColor = MaterialTheme.colorScheme.primary,
+                                    activeContainerColor = meta.chipSurface,
+                                    activeContentColor = meta.chipText,
+                                    inactiveContainerColor = MaterialTheme.colorScheme.surface,
+                                    inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                 ),
                                 modifier = Modifier.testTag("theme_${mode.key}"),
                             ) {
@@ -161,8 +188,10 @@ fun SettingsScreen(
                                 onClick = { onSelectReadingSize(size) },
                                 shape = SegmentedButtonDefaults.itemShape(index = index, count = sizeOptions.size),
                                 colors = SegmentedButtonDefaults.colors(
-                                    activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    activeContentColor = MaterialTheme.colorScheme.primary,
+                                    activeContainerColor = meta.chipSurface,
+                                    activeContentColor = meta.chipText,
+                                    inactiveContainerColor = MaterialTheme.colorScheme.surface,
+                                    inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                 ),
                                 modifier = Modifier.testTag("size_${size.key}"),
                             ) {
@@ -199,8 +228,10 @@ fun SettingsScreen(
                                 onClick = { onSelectAudioAccent(accent) },
                                 shape = SegmentedButtonDefaults.itemShape(index = index, count = accentOptions.size),
                                 colors = SegmentedButtonDefaults.colors(
-                                    activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    activeContentColor = MaterialTheme.colorScheme.primary,
+                                    activeContainerColor = meta.chipSurface,
+                                    activeContentColor = meta.chipText,
+                                    inactiveContainerColor = MaterialTheme.colorScheme.surface,
+                                    inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                 ),
                                 modifier = Modifier.testTag("accent_${accent.key}"),
                             ) {
@@ -243,7 +274,7 @@ fun SettingsScreen(
                         }
                     }
                     HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant,
+                        color = meta.dividerColor,
                         modifier = Modifier.padding(vertical = 10.dp),
                     )
                     Row(
@@ -273,7 +304,7 @@ fun SettingsScreen(
                 }
             }
 
-            // Offline Library Summary Card (user-friendly, no internal DB details)
+            // Offline Library Summary Card
             item {
                 SettingsSectionCard(
                     title = "Offline Library",
@@ -286,11 +317,130 @@ fun SettingsScreen(
                     InfoRow("Proverbs", String.format("%,d", state.stats.proverbsCount))
                     InfoRow("Phrases", String.format("%,d", state.stats.phrasesCount))
                     HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant,
+                        color = meta.dividerColor,
                         modifier = Modifier.padding(vertical = 8.dp),
                     )
                     InfoRow("Saved Bookmarks", String.format("%,d", state.bookmarks.size))
                     InfoRow("Offline Access", "Ready")
+                }
+            }
+
+            // Developer Profile Preview Card (with real developer photo + verified repo link)
+            item {
+                SettingsSectionCard(
+                    title = stringResource(R.string.settings_developer_profile),
+                    icon = Icons.Rounded.Person,
+                    modifier = Modifier.widthIn(max = 840.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(66.dp)
+                                .border(
+                                    width = 2.dp,
+                                    brush = Brush.linearGradient(
+                                        listOf(MaterialTheme.colorScheme.primary, LexoraPurpleBright)
+                                    ),
+                                    shape = CircleShape,
+                                )
+                                .padding(3.dp)
+                                .clip(CircleShape),
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.dev_profile_photo),
+                                contentDescription = "${stringResource(R.string.dev_profile_name)} photograph",
+                                contentScale = ContentScale.Crop,
+                                alignment = Alignment.TopCenter,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(CircleShape),
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(14.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.dev_profile_name),
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Icon(
+                                    imageVector = Icons.Rounded.Verified,
+                                    contentDescription = "App creator",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+                            Text(
+                                text = stringResource(R.string.dev_profile_role_label),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Box(
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable {
+                                        runCatching {
+                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(githubUrl)))
+                                        }.onFailure {
+                                            Toast.makeText(context, "Unable to open GitHub", Toast.LENGTH_SHORT).show()
+                                        }
+                                    },
+                                contentAlignment = Alignment.CenterStart,
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = meta.chipSurface,
+                                    border = BorderStroke(1.dp, meta.chipBorder),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Code,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(13.dp),
+                                        )
+                                        Text(
+                                            text = "github.com/thesmartdevs/Apk",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                            color = meta.chipText,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    FilledTonalButton(
+                        onClick = onOpenDeveloperProfile,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("open_developer_profile_button"),
+                    ) {
+                        Text("Open Full Developer Profile")
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = null,
+                            modifier = Modifier.size(17.dp),
+                        )
+                    }
                 }
             }
 
@@ -317,7 +467,7 @@ fun SettingsScreen(
                         Spacer(modifier = Modifier.width(14.dp))
                         Column {
                             Text(
-                                text = stringResource(R.string.app_name),
+                                text = "${stringResource(R.string.app_name)} v${BuildConfig.VERSION_NAME}",
                                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                             )
                             Text(
@@ -346,14 +496,30 @@ fun SettingsScreen(
                     )
                 }
             }
+
+            item {
+                LexoraCompanionFooter(modifier = Modifier.widthIn(max = 840.dp))
+            }
         }
     }
 
     if (showConfirmHistory) {
         AlertDialog(
             onDismissRequest = { showConfirmHistory = false },
-            title = { Text(stringResource(R.string.settings_clear_history)) },
-            text = { Text(stringResource(R.string.settings_clear_history_confirm)) },
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = {
+                Text(
+                    text = stringResource(R.string.settings_clear_history),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold,
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(R.string.settings_clear_history_confirm),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -381,7 +547,8 @@ private fun SettingsSectionCard(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val isDark = LocalLexoraMeta.current.isDark
+    val meta = LocalLexoraMeta.current
+    val isDark = meta.isDark
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -393,7 +560,7 @@ private fun SettingsSectionCard(
             ),
         shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(1.dp, meta.dividerColor),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
