@@ -6,6 +6,7 @@ import com.tutionpay.data.db.PaymentTransactionEntity
 import com.tutionpay.data.db.ScheduleSlotEntity
 import com.tutionpay.data.db.StudentEntity
 import com.tutionpay.domain.AppLanguage
+import com.tutionpay.domain.BatchTimeValue
 import com.tutionpay.domain.LedgerDate
 import com.tutionpay.domain.NotificationPreferences
 import com.tutionpay.domain.PaymentStatus
@@ -46,16 +47,8 @@ object SmartReminderEngine {
         }
     }
 
-    fun formatTime(hour: Int, minute: Int, bn: Boolean): String {
-        val h12 = when {
-            hour == 0 -> 12
-            hour > 12 -> hour - 12
-            else -> hour
-        }
-        val period = if (hour < 12) (if (bn) "সকাল/পূর্বাহ্ণ" else "AM") else (if (bn) "বিকাল/অপরাহ্ণ" else "PM")
-        val raw = "%d:%02d".format(h12, minute)
-        return if (bn) "${LedgerDate.toBengaliDigits(raw)} $period" else "$raw $period"
-    }
+    fun formatTime(hour: Int, minute: Int, bn: Boolean): String =
+        BatchTimeValue(hour.coerceIn(0, 23), minute.coerceIn(0, 59)).format(bn)
 
     fun evaluate(
         students: List<StudentEntity>,
@@ -233,7 +226,7 @@ object SmartReminderEngine {
             val sessionCount = todayBatches.size
             val n = if (bn) LedgerDate.toBengaliDigits(sessionCount.toString()) else sessionCount.toString()
             val timeSnippet = todayBatches.firstOrNull { it.startTime.isNotBlank() }?.let { b ->
-                if (b.endTime.isNotBlank()) "${b.startTime} – ${b.endTime}" else b.startTime
+                BatchTimeValue.formatRange(b.startTime, b.endTime, bn)
             }
             addIfFresh(
                 category = "schedule",

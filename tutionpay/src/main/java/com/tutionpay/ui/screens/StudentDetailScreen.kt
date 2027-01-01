@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tutionpay.data.db.PaymentReceiptEntity
 import com.tutionpay.domain.AttendanceStatus
+import com.tutionpay.domain.BatchTimeValue
 import com.tutionpay.domain.LedgerDate
 import com.tutionpay.domain.PaymentMethod
 import com.tutionpay.domain.PhoneUtils
@@ -317,7 +318,15 @@ fun StudentDetailScreen(
                     SoftCard(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             DetailRow(if (bn) "ব্যাচ নাম" else "Batch Name", st.batchNameSnapshot.ifBlank { snap.batch?.name ?: "—" })
-                            DetailRow(if (bn) "ব্যাচ সময়" else "Batch Time", st.batchTimeSnapshot.ifBlank { "—" })
+                            DetailRow(
+                                if (bn) "ব্যাচ সময়" else "Batch Time",
+                                BatchTimeValue.displayRangeString(
+                                    st.batchTimeSnapshot.ifBlank {
+                                        snap.batch?.let { BatchTimeValue.formatRange(it.startTime, it.endTime, false) }.orEmpty()
+                                    },
+                                    bn
+                                ).ifBlank { "—" }
+                            )
                             DetailRow(if (bn) "সময়সূচি" else "Schedule Days", st.batchScheduleSnapshot.ifBlank { "—" })
                             DetailRow(if (bn) "বকেয়ার দিন" else "Monthly Due Day", st.dueDayOfMonth.toString(), tabular = true)
                         }

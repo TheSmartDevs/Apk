@@ -301,6 +301,7 @@ data class NotificationPreferences(
 
 data class AppPreferences(
     val onboardingComplete: Boolean = false,
+    val onboardingStep: Int = 0,
     val language: AppLanguage = AppLanguage.ENGLISH,
     val lastPdfLanguage: AppLanguage = AppLanguage.ENGLISH,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,

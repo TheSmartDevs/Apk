@@ -20,6 +20,7 @@ import com.tutionpay.domain.AcademyProfile
 import com.tutionpay.domain.AppLanguage
 import com.tutionpay.domain.AppPreferences
 import com.tutionpay.domain.AttendanceStatus
+import com.tutionpay.domain.BatchTimeValue
 import com.tutionpay.domain.LedgerDate
 import com.tutionpay.domain.NotificationPreferences
 import com.tutionpay.domain.PaymentMethod
@@ -54,6 +55,10 @@ class TutionPayRepository(
 
     suspend fun saveAcademyProfile(academy: AcademyProfile) {
         prefs.saveAcademyProfile(academy)
+    }
+
+    suspend fun saveOnboardingDraft(step: Int, teacher: TeacherProfile, academy: AcademyProfile?) {
+        prefs.saveOnboardingDraft(step, teacher, academy)
     }
 
     suspend fun setLanguage(language: AppLanguage) = prefs.setLanguage(language)
@@ -104,12 +109,15 @@ class TutionPayRepository(
 
     // --- Batches & Schedule Slots ---
     suspend fun saveBatchWithSlots(batch: BatchEntity, daysOfWeek: Set<Int>): Long {
+        val cleanStart = BatchTimeValue.normalize(batch.startTime)
+        val cleanEnd = BatchTimeValue.normalize(batch.endTime)
+        val normalizedBatch = batch.copy(startTime = cleanStart, endTime = cleanEnd)
         return db.withTransaction {
-            val id = if (batch.id == 0L) {
-                db.batchDao().insert(batch)
+            val id = if (normalizedBatch.id == 0L) {
+                db.batchDao().insert(normalizedBatch)
             } else {
-                db.batchDao().update(batch)
-                batch.id
+                db.batchDao().update(normalizedBatch)
+                normalizedBatch.id
             }
             db.batchDao().deleteSlotsForBatch(id)
             daysOfWeek.sorted().forEach { isoDay ->
@@ -117,9 +125,9 @@ class TutionPayRepository(
                     ScheduleSlotEntity(
                         batchId = id,
                         isoDayOfWeek = isoDay,
-                        startTime = batch.startTime,
-                        endTime = batch.endTime,
-                        roomOrLocation = batch.location
+                        startTime = cleanStart,
+                        endTime = cleanEnd,
+                        roomOrLocation = normalizedBatch.location
                     )
                 )
             }
@@ -141,8 +149,10 @@ class TutionPayRepository(
             val entity = input.copy(
                 studentCode = studentCode,
                 batchNameSnapshot = input.batchNameSnapshot.ifBlank { batch?.name.orEmpty() },
-                batchTimeSnapshot = input.batchTimeSnapshot.ifBlank {
-                    if (batch != null && batch.startTime.isNotBlank()) "${batch.startTime} – ${batch.endTime}" else ""
+                batchTimeSnapshot = input.batchTimeSnapshot.trim().let { raw ->
+                    if (raw.isNotBlank()) BatchTimeValue.displayRangeString(raw, false)
+                    else if (batch != null && batch.startTime.isNotBlank()) BatchTimeValue.formatRange(batch.startTime, batch.endTime, false)
+                    else ""
                 },
                 batchScheduleSnapshot = input.batchScheduleSnapshot.ifBlank { batch?.scheduleText.orEmpty() },
                 updatedAtEpochMs = System.currentTimeMillis()

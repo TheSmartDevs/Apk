@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import com.tutionpay.data.db.BatchEntity
 import com.tutionpay.data.db.ScheduleSlotEntity
 import com.tutionpay.domain.BatchCollectionSummary
+import com.tutionpay.domain.BatchTimeValue
 import com.tutionpay.domain.LedgerDate
 import com.tutionpay.domain.PaymentMethod
 import com.tutionpay.domain.PaymentStatus
@@ -68,6 +69,7 @@ import com.tutionpay.ui.components.TutionDialogShell
 import com.tutionpay.ui.components.TutionFilterChip
 import com.tutionpay.ui.components.TutionIcons
 import com.tutionpay.ui.components.TutionTextField
+import com.tutionpay.ui.components.TutionTimePickerField
 import com.tutionpay.ui.theme.TutionTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -163,7 +165,9 @@ fun BatchesScreen(
                     }
 
                     1 -> {
-                        val todaySlots = slots.filter { it.isoDayOfWeek == todayIsoDay }
+                        val todaySlots = slots
+                            .filter { it.isoDayOfWeek == todayIsoDay }
+                            .sortedBy { BatchTimeValue.sortKey(it.startTime) }
                         if (todaySlots.isEmpty()) {
                             item {
                                 EmptyStatePanel(
@@ -177,7 +181,7 @@ fun BatchesScreen(
                                 val b = batchMap[slot.batchId]
                                 SoftCard(modifier = Modifier.fillMaxWidth(), onClick = { b?.let { onOpenBatch(it.id) } }) {
                                     Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.weight(1f)) {
                                             PremiumIconBadge(icon = TutionIcons.Clock, tint = c.upcoming, containerStart = c.upcomingSoft)
                                             Column {
                                                 Text(b?.name ?: "Batch", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
@@ -185,8 +189,9 @@ fun BatchesScreen(
                                             }
                                         }
                                         Text(
-                                            "${slot.startTime} – ${slot.endTime}".trim(' ', '–'),
-                                            style = MaterialTheme.typography.labelLarge,
+                                            BatchTimeValue.formatRange(slot.startTime, slot.endTime, bn),
+                                            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                                            fontWeight = FontWeight.ExtraBold,
                                             color = if (c.isDark) c.emeraldAccent else MaterialTheme.colorScheme.primary
                                         )
                                     }
@@ -197,7 +202,9 @@ fun BatchesScreen(
 
                     else -> {
                         items((1..7).toList()) { day ->
-                            val daySlots = slots.filter { it.isoDayOfWeek == day }
+                            val daySlots = slots
+                                .filter { it.isoDayOfWeek == day }
+                                .sortedBy { BatchTimeValue.sortKey(it.startTime) }
                             val isToday = day == todayIsoDay
                             SoftCard(
                                 modifier = Modifier.fillMaxWidth(),
@@ -215,7 +222,11 @@ fun BatchesScreen(
                                     } else {
                                         daySlots.forEach { slot ->
                                             val b = batchMap[slot.batchId]
-                                            Text("• ${b?.name ?: "Batch"} — ${slot.startTime}–${slot.endTime}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+                                            Text(
+                                                "• ${b?.name ?: "Batch"} — ${BatchTimeValue.formatRange(slot.startTime, slot.endTime, bn)}",
+                                                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
                                         }
                                     }
                                 }
@@ -235,26 +246,71 @@ fun BatchesScreen(
         var name by remember(editingBatch) { mutableStateOf(editingBatch?.name.orEmpty()) }
         var classLevel by remember(editingBatch) { mutableStateOf(editingBatch?.classLevel.orEmpty()) }
         var subject by remember(editingBatch) { mutableStateOf(editingBatch?.subject.orEmpty()) }
-        var startTime by remember(editingBatch) { mutableStateOf(editingBatch?.startTime ?: "5:00 PM") }
-        var endTime by remember(editingBatch) { mutableStateOf(editingBatch?.endTime ?: "7:00 PM") }
+        var startTime by remember(editingBatch) {
+            mutableStateOf(editingBatch?.startTime?.let { BatchTimeValue.normalize(it) } ?: "5:00 PM")
+        }
+        var endTime by remember(editingBatch) {
+            mutableStateOf(editingBatch?.endTime?.let { BatchTimeValue.normalize(it) } ?: "7:00 PM")
+        }
         var location by remember(editingBatch) { mutableStateOf(editingBatch?.location.orEmpty()) }
         var selectedDays by remember(editingBatch) { mutableStateOf(existingDays) }
+        var nameError by remember(editingBatch) { mutableStateOf<String?>(null) }
+        var timeError by remember(editingBatch) { mutableStateOf<String?>(null) }
 
         TutionDialogShell(onDismissRequest = { showForm = false }) {
             Text(
                 if (editingBatch == null) (if (bn) "নতুন ব্যাচ" else "New Batch") else (if (bn) "ব্যাচ সম্পাদনা" else "Edit Batch"),
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
             )
-            TutionTextField(name, { name = it }, label = if (bn) "ব্যাচের নাম *" else "Batch Name *", modifier = Modifier.fillMaxWidth())
+            TutionTextField(
+                value = name,
+                onValueChange = { name = it; nameError = null },
+                label = if (bn) "ব্যাচের নাম *" else "Batch Name *",
+                leadingIcon = TutionIcons.GraduationCap,
+                errorText = nameError,
+                modifier = Modifier.fillMaxWidth().testTag("batch_name_input")
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TutionTextField(classLevel, { classLevel = it }, label = if (bn) "শ্রেণি" else "Class", modifier = Modifier.weight(1f))
                 TutionTextField(subject, { subject = it }, label = if (bn) "বিষয়" else "Subject", modifier = Modifier.weight(1f))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TutionTextField(startTime, { startTime = it }, label = if (bn) "শুরু" else "Start", modifier = Modifier.weight(1f))
-                TutionTextField(endTime, { endTime = it }, label = if (bn) "শেষ" else "End", modifier = Modifier.weight(1f))
+                TutionTimePickerField(
+                    label = if (bn) "শুরু (AM/PM)" else "Start Time",
+                    value = startTime,
+                    bn = bn,
+                    onTimePicked = {
+                        startTime = it.formatCanonicalEn()
+                        timeError = null
+                    },
+                    modifier = Modifier.weight(1f),
+                    testTag = "batch_start_time_picker"
+                )
+                TutionTimePickerField(
+                    label = if (bn) "শেষ (AM/PM)" else "End Time",
+                    value = endTime,
+                    bn = bn,
+                    onTimePicked = {
+                        endTime = it.formatCanonicalEn()
+                        timeError = null
+                    },
+                    errorText = timeError,
+                    modifier = Modifier.weight(1f),
+                    testTag = "batch_end_time_picker"
+                )
             }
-            TutionTextField(location, { location = it }, label = if (bn) "স্থান" else "Location / Room", modifier = Modifier.fillMaxWidth())
+            TutionTextField(
+                location,
+                { location = it },
+                label = if (bn) "স্থান / রুম (ঐচ্ছিক)" else "Location / Room (Optional)",
+                leadingIcon = TutionIcons.MapPin,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text(
+                text = if (bn) "সপ্তাহের দিনসমূহ" else "Class Days",
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = c.mutedText
+            )
             Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 (1..7).forEach { day ->
                     TutionFilterChip(
@@ -271,24 +327,33 @@ fun BatchesScreen(
                     text = if (bn) "সংরক্ষণ" else "Save Batch",
                     height = 46.dp,
                     cornerRadius = 999.dp,
+                    testTag = "batch_save_button",
                     onClick = {
-                        if (name.isNotBlank()) {
-                            val schedLabel = selectedDays.sorted().joinToString(", ") { LedgerDate.dayOfWeekShort(it, bn) }
-                            onSaveBatch(
-                                BatchEntity(
-                                    id = editingBatch?.id ?: 0L,
-                                    name = name.trim(),
-                                    classLevel = classLevel.trim(),
-                                    subject = subject.trim(),
-                                    scheduleText = schedLabel,
-                                    startTime = startTime.trim(),
-                                    endTime = endTime.trim(),
-                                    location = location.trim()
-                                ),
-                                selectedDays
-                            )
-                            showForm = false
+                        if (name.trim().isEmpty()) {
+                            nameError = if (bn) "ব্যাচের নাম আবশ্যক।" else "Batch name is required."
+                            return@GradientPrimaryButton
                         }
+                        val sVal = BatchTimeValue.parse(startTime)
+                        val eVal = BatchTimeValue.parse(endTime)
+                        if (sVal != null && eVal != null && eVal.totalMinutes <= sVal.totalMinutes) {
+                            timeError = if (bn) "শেষের সময় শুরুর পরে দিন" else "Must be after start"
+                            return@GradientPrimaryButton
+                        }
+                        val schedLabel = selectedDays.sorted().joinToString(", ") { LedgerDate.dayOfWeekShort(it, bn) }
+                        onSaveBatch(
+                            BatchEntity(
+                                id = editingBatch?.id ?: 0L,
+                                name = name.trim(),
+                                classLevel = classLevel.trim(),
+                                subject = subject.trim(),
+                                scheduleText = schedLabel,
+                                startTime = BatchTimeValue.normalize(startTime),
+                                endTime = BatchTimeValue.normalize(endTime),
+                                location = location.trim()
+                            ),
+                            selectedDays
+                        )
+                        showForm = false
                     }
                 )
             }
@@ -338,6 +403,19 @@ fun BatchSummaryCard(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                        val timeRange = BatchTimeValue.formatRange(batch.startTime, batch.endTime, bn)
+                        if (timeRange.isNotBlank()) {
+                            Text(
+                                text = timeRange + (if (batch.scheduleText.isNotBlank()) " • ${batch.scheduleText}" else ""),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                color = if (c.isDark) c.emeraldAccent else MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {

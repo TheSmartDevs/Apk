@@ -492,4 +492,38 @@ object TutionIcons {
             s(sw) { moveTo(12f, 2.5f); lineTo(14.5f, 8.5f); lineTo(20.5f, 11f); lineTo(14.5f, 13.5f); lineTo(12f, 19.5f); lineTo(9.5f, 13.5f); lineTo(3.5f, 11f); lineTo(9.5f, 8.5f); close() }
         }
     }
+
+    val MapPin: ImageVector by lazy {
+        multiStroke("TpMapPin") { sw ->
+            s(sw) { moveTo(12f, 21.5f); curveTo(12f, 21.5f, 5f, 15.2f, 5f, 10f); arcTo(7f, 7f, 0f, true, true, 19f, 10f); curveTo(19f, 15.2f, 12f, 21.5f, 12f, 21.5f); close() }
+            s(sw) { moveTo(12f, 12.6f); arcTo(2.6f, 2.6f, 0f, true, false, 12f, 7.4f); arcTo(2.6f, 2.6f, 0f, true, false, 12f, 12.6f); close() }
+        }
+    }
+
+    val ShieldCheck: ImageVector by lazy {
+        multiStroke("TpShieldCheck") { sw ->
+            s(sw) { moveTo(12f, 2.8f); lineTo(19.5f, 5.8f); verticalLineTo(11.4f); curveTo(19.5f, 16.4f, 16.2f, 19.8f, 12f, 21.3f); curveTo(7.8f, 19.8f, 4.5f, 16.4f, 4.5f, 11.4f); verticalLineTo(5.8f); close() }
+            s(sw) { moveTo(8.8f, 12f); lineTo(11.1f, 14.3f); lineTo(15.5f, 9.7f) }
+        }
+    }
+
+    val BookOpen: ImageVector by lazy {
+        multiStroke("TpBookOpen") { sw ->
+            s(sw) { moveTo(12f, 6.2f); curveTo(10f, 4.6f, 6.6f, 4.2f, 3f, 5.2f); verticalLineTo(18.5f); curveTo(6.6f, 17.5f, 10f, 17.9f, 12f, 19.5f) }
+            s(sw) { moveTo(12f, 6.2f); curveTo(14f, 4.6f, 17.4f, 4.2f, 21f, 5.2f); verticalLineTo(18.5f); curveTo(17.4f, 17.5f, 14f, 17.9f, 12f, 19.5f) }
+            s(sw) { moveTo(12f, 6.2f); verticalLineTo(19.5f) }
+        }
+    }
+
+    val Mail: ImageVector by lazy {
+        multiStroke("TpMail") { sw ->
+            s(sw) {
+                moveTo(4f, 5.5f); horizontalLineTo(20f); arcTo(2f, 2f, 0f, false, true, 22f, 7.5f)
+                verticalLineTo(16.5f); arcTo(2f, 2f, 0f, false, true, 20f, 18.5f)
+                horizontalLineTo(4f); arcTo(2f, 2f, 0f, false, true, 2f, 16.5f)
+                verticalLineTo(7.5f); arcTo(2f, 2f, 0f, false, true, 4f, 5.5f); close()
+            }
+            s(sw) { moveTo(2.8f, 6.8f); lineTo(12f, 13.2f); lineTo(21.2f, 6.8f) }
+        }
+    }
 }

@@ -15,6 +15,7 @@ import com.tutionpay.data.export.TutionPayPdfEngine
 import com.tutionpay.data.notifications.SmartReminderEngine
 import com.tutionpay.domain.AcademyProfile
 import com.tutionpay.domain.AppLanguage
+import com.tutionpay.domain.BatchTimeValue
 import com.tutionpay.domain.LedgerDate
 import com.tutionpay.domain.NotificationLanguageMode
 import com.tutionpay.domain.NotificationPreferences
@@ -351,5 +352,37 @@ class TutionPayCoreTest {
             sentKeys = sentKeys
         )
         assertTrue(secondRun.isEmpty())
+    }
+
+    @Test
+    fun batchTimeValuePreservesAmPmSortsChronologicallyAndFormatsBengali() {
+        val sevenAm = BatchTimeValue.parse("7:00 AM")!!
+        val sevenPm = BatchTimeValue.parse("7:00 PM")!!
+        assertFalse(sevenAm.isPm)
+        assertTrue(sevenPm.isPm)
+        assertEquals(420, sevenAm.totalMinutes)
+        assertEquals(1140, sevenPm.totalMinutes)
+        assertEquals("7:00 AM", sevenAm.format(false))
+        assertEquals("7:00 PM", sevenPm.format(false))
+        assertEquals("৭:০০ PM", sevenPm.format(true))
+
+        // 24-hour and boundary values
+        assertEquals("7:00 PM", BatchTimeValue.parse("19:00")!!.formatCanonicalEn())
+        assertEquals("12:30 AM", BatchTimeValue.parse("00:30")!!.formatCanonicalEn())
+        assertEquals("12:00 PM", BatchTimeValue.parse("12:00")!!.formatCanonicalEn())
+        assertEquals("12:00 AM", BatchTimeValue.parse("12:00 AM")!!.formatCanonicalEn())
+
+        // Bengali period parsing & range display
+        assertEquals("7:00 PM", BatchTimeValue.parse("সন্ধ্যা ৭:০০")!!.formatCanonicalEn())
+        assertEquals("5:00 PM – 7:00 PM", BatchTimeValue.formatRange("17:00", "19:00", false))
+        assertEquals("৫:০০ PM – ৭:০০ PM", BatchTimeValue.displayRangeString("5 PM - 7 PM", true))
+
+        // Chronological sort places AM strictly before PM (never alphabetical)
+        val unsorted = listOf("7:00 PM", "10:00 AM", "5:00 PM", "7:00 AM", "12:15 PM")
+        val sorted = unsorted.sortedBy { BatchTimeValue.sortKey(it) }
+        assertEquals(
+            listOf("7:00 AM", "10:00 AM", "12:15 PM", "5:00 PM", "7:00 PM"),
+            sorted
+        )
     }
 }

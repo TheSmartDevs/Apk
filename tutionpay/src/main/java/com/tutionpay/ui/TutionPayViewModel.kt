@@ -265,6 +265,12 @@ class TutionPayViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    fun saveOnboardingDraft(step: Int, teacher: TeacherProfile, academy: AcademyProfile?) {
+        viewModelScope.launch {
+            repository.saveOnboardingDraft(step, teacher, academy)
+        }
+    }
+
     fun setLanguage(language: AppLanguage) {
         viewModelScope.launch { repository.setLanguage(language) }
     }

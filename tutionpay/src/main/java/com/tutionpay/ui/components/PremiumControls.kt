@@ -325,35 +325,94 @@ fun TutionTextField(
     singleLine: Boolean = true,
     maxLines: Int = if (singleLine) 1 else 4,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    isError: Boolean = false
+    keyboardActions: androidx.compose.foundation.text.KeyboardActions = androidx.compose.foundation.text.KeyboardActions.Default,
+    enabled: Boolean = true,
+    isError: Boolean = false,
+    errorText: String? = null,
+    supportingText: String? = null
 ) {
     val c = TutionTheme.colors
+    val hasError = isError || !errorText.isNullOrBlank()
+    val hasText = value.isNotBlank()
+    val activeAccent = if (c.isDark) c.emeraldAccent else MaterialTheme.colorScheme.primary
+    val containerUnfocused = when {
+        !enabled -> if (c.isDark) c.sandSurface.copy(alpha = 0.28f) else c.sandSurface.copy(alpha = 0.55f)
+        hasText -> MaterialTheme.colorScheme.surface
+        else -> if (c.isDark) c.sandSurface.copy(alpha = 0.65f) else MaterialTheme.colorScheme.surfaceContainerLow
+    }
+
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        label = label?.let { { Text(it, style = MaterialTheme.typography.bodySmall) } },
-        placeholder = placeholder?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis, color = c.mutedText.copy(alpha = 0.72f)) } },
+        enabled = enabled,
+        label = label?.let {
+            {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        },
+        placeholder = placeholder?.let {
+            {
+                Text(
+                    it,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = c.mutedText.copy(alpha = 0.68f)
+                )
+            }
+        },
         leadingIcon = leadingIcon?.let {
-            { Icon(it, contentDescription = null, tint = c.mutedText, modifier = Modifier.size(20.dp)) }
+            {
+                Icon(
+                    it,
+                    contentDescription = null,
+                    tint = when {
+                        hasError -> c.due
+                        !enabled -> c.mutedText.copy(alpha = 0.45f)
+                        hasText -> activeAccent
+                        else -> c.mutedText
+                    },
+                    modifier = Modifier.size(20.dp)
+                )
+            }
         },
         trailingIcon = trailingContent,
+        supportingText = when {
+            !errorText.isNullOrBlank() -> {
+                { Text(errorText, color = c.due, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold)) }
+            }
+            !supportingText.isNullOrBlank() -> {
+                { Text(supportingText, color = c.mutedText, style = MaterialTheme.typography.labelSmall) }
+            }
+            else -> null
+        },
         singleLine = singleLine,
         maxLines = maxLines,
         keyboardOptions = keyboardOptions,
-        isError = isError,
+        keyboardActions = keyboardActions,
+        isError = hasError,
         shape = RoundedCornerShape(16.dp),
         textStyle = MaterialTheme.typography.bodyMedium.copy(
-            color = MaterialTheme.colorScheme.onSurface,
+            color = if (enabled) MaterialTheme.colorScheme.onSurface else c.mutedText,
             fontWeight = FontWeight.SemiBold
         ),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = c.cardBorder,
+            focusedBorderColor = activeAccent,
+            unfocusedBorderColor = if (hasText) activeAccent.copy(alpha = 0.42f) else c.cardBorder,
+            errorBorderColor = c.due,
+            disabledBorderColor = c.cardBorder.copy(alpha = 0.45f),
             focusedContainerColor = MaterialTheme.colorScheme.surface,
-            unfocusedContainerColor = if (c.isDark) c.sandSurface.copy(alpha = 0.65f) else MaterialTheme.colorScheme.surfaceContainerLow,
-            focusedLabelColor = MaterialTheme.colorScheme.primary,
+            unfocusedContainerColor = containerUnfocused,
+            errorContainerColor = if (c.isDark) c.due.copy(alpha = 0.08f) else c.dueSoft.copy(alpha = 0.45f),
+            disabledContainerColor = containerUnfocused,
+            focusedLabelColor = activeAccent,
             unfocusedLabelColor = c.mutedText,
-            cursorColor = MaterialTheme.colorScheme.primary
+            errorLabelColor = c.due,
+            cursorColor = activeAccent
         ),
         modifier = modifier
     )

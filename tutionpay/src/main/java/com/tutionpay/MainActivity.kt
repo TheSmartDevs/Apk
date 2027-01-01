@@ -75,6 +75,7 @@ import com.tutionpay.ui.screens.BatchDetailScreen
 import com.tutionpay.ui.screens.BatchesScreen
 import com.tutionpay.ui.screens.CategoriesScreen
 import com.tutionpay.ui.screens.DashboardScreen
+import com.tutionpay.ui.screens.LoadingSplashScreen
 import com.tutionpay.ui.screens.NotificationsScreen
 import com.tutionpay.ui.screens.OnboardingScreen
 import com.tutionpay.ui.screens.PaymentsScreen
@@ -150,32 +151,30 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    if (!state.isReady) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(c.heroBrush),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(18.dp)
-                            ) {
-                                BrandLogoImage(size = 82.dp)
-                                CircularProgressIndicator(
-                                    color = c.gold,
-                                    trackColor = Color.White.copy(alpha = 0.22f),
-                                    strokeWidth = 3.5.dp,
-                                    strokeCap = StrokeCap.Round,
-                                    modifier = Modifier.size(30.dp)
-                                )
-                            }
-                        }
-                    } else if (!state.preferences.onboardingComplete) {
+                    val launchPhase = when {
+                        !state.isReady -> 0
+                        !state.preferences.onboardingComplete -> 1
+                        else -> 2
+                    }
+
+                    AnimatedContent(
+                        targetState = launchPhase,
+                        transitionSpec = { fadeIn() togetherWith fadeOut() },
+                        label = "app_launch_phase"
+                    ) { phase ->
+                    if (phase == 0) {
+                        LoadingSplashScreen()
+                    } else if (phase == 1) {
                         OnboardingScreen(
                             initialLanguage = state.preferences.language,
+                            initialStep = state.preferences.onboardingStep,
+                            initialTeacher = state.preferences.teacherProfile,
+                            initialAcademy = state.preferences.academyProfile,
                             onLanguageChange = { viewModel.setLanguage(it) },
                             onPickPhoto = { uri, prefix, onSaved -> viewModel.savePickedPhoto(context, uri, prefix, onSaved) },
+                            onSaveDraft = { draftStep, teacher, academy ->
+                                viewModel.saveOnboardingDraft(draftStep, teacher, academy)
+                            },
                             onComplete = { teacher, academy ->
                                 if (academy != null) viewModel.saveAcademyProfile(academy)
                                 viewModel.saveTeacherProfile(teacher, completeOnboarding = true)
@@ -540,6 +539,7 @@ class MainActivity : ComponentActivity() {
                                 onConfirm = { chosenLang -> viewModel.executePdfExport(context, chosenLang) }
                             )
                         }
+                    }
                     }
                 }
             }

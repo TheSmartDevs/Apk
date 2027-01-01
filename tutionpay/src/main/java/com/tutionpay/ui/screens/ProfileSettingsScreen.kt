@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -43,10 +44,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tutionpay.domain.AcademyProfile
 import com.tutionpay.domain.AppLanguage
+import com.tutionpay.domain.BatchTimeValue
 import com.tutionpay.domain.PaymentMethod
 import com.tutionpay.domain.PhoneUtils
 import com.tutionpay.domain.TeacherProfile
@@ -62,6 +67,7 @@ import com.tutionpay.ui.components.TutionFilterChip
 import com.tutionpay.ui.components.TutionIcons
 import com.tutionpay.ui.components.TutionOutlineButton
 import com.tutionpay.ui.components.TutionTextField
+import com.tutionpay.ui.components.TutionTimePickerField
 import com.tutionpay.ui.strings.LocalTutionStrings
 import com.tutionpay.ui.theme.TutionTheme
 
@@ -174,12 +180,7 @@ fun ProfileSettingsScreen(
         }
         item {
             val n = prefs.notifications
-            val timeLabel = java.lang.String.format(
-                java.util.Locale.US,
-                "%02d:%02d",
-                n.reminderHour,
-                n.reminderMinute
-            )
+            val timeLabel = BatchTimeValue(n.reminderHour.coerceIn(0, 23), n.reminderMinute.coerceIn(0, 59)).format(bn)
             SettingsRow(
                 icon = TutionIcons.Bell,
                 tint = c.upcoming,
@@ -377,13 +378,23 @@ fun TeacherEditorScreen(
     var section by remember { mutableStateOf(initial.teachingSection) }
     var phone by remember { mutableStateOf(initial.phone) }
     var batchName by remember { mutableStateOf(initial.batchName) }
-    var batchTime by remember { mutableStateOf(initial.batchTime) }
+    val initialTimeParts = remember(initial.batchTime) {
+        val parts = initial.batchTime.split(Regex("""\s*[–—-]\s*""")).filter { it.isNotBlank() }
+        val s = parts.getOrNull(0)?.let { BatchTimeValue.parse(it)?.formatCanonicalEn() } ?: "5:00 PM"
+        val e = parts.getOrNull(1)?.let { BatchTimeValue.parse(it)?.formatCanonicalEn() } ?: "7:00 PM"
+        s to e
+    }
+    var batchStartTime by remember { mutableStateOf(initialTimeParts.first) }
+    var batchEndTime by remember { mutableStateOf(initialTimeParts.second) }
     var batchSchedule by remember { mutableStateOf(initial.batchSchedule) }
     var email by remember { mutableStateOf(initial.email) }
     var address by remember { mutableStateOf(initial.address) }
     var experience by remember { mutableStateOf(initial.experience) }
     var designation by remember { mutableStateOf(initial.designation) }
     var notes by remember { mutableStateOf(initial.notes) }
+    var phoneError by remember { mutableStateOf<String?>(null) }
+    var emailError by remember { mutableStateOf<String?>(null) }
+    var timeError by remember { mutableStateOf<String?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) onPickPhoto(uri, "teacher") { photo = it }
@@ -420,23 +431,85 @@ fun TeacherEditorScreen(
             }
             SoftCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    TutionTextField(name, { name = it }, label = if (bn) "পূর্ণ নাম" else "Full Name", modifier = Modifier.fillMaxWidth())
-                    TutionTextField(qual, { qual = it }, label = if (bn) "যোগ্যতা" else "Qualification", modifier = Modifier.fillMaxWidth())
-                    TutionTextField(subject, { subject = it }, label = if (bn) "প্রধান বিষয়" else "Primary Subject", modifier = Modifier.fillMaxWidth())
-                    TutionTextField(addSubj, { addSubj = it }, label = if (bn) "অতিরিক্ত বিষয়" else "Additional Subjects", modifier = Modifier.fillMaxWidth())
+                    TutionTextField(
+                        name, { name = it },
+                        label = if (bn) "পূর্ণ নাম" else "Full Name",
+                        leadingIcon = TutionIcons.User,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    TutionTextField(
+                        qual, { qual = it },
+                        label = if (bn) "যোগ্যতা" else "Qualification",
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    TutionTextField(
+                        subject, { subject = it },
+                        label = if (bn) "প্রধান বিষয়" else "Primary Subject",
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    TutionTextField(
+                        addSubj, { addSubj = it },
+                        label = if (bn) "অতিরিক্ত বিষয়" else "Additional Subjects",
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TutionTextField(section, { section = it }, label = if (bn) "সেকশন" else "Section", modifier = Modifier.weight(1f))
-                        TutionTextField(designation, { designation = it }, label = if (bn) "পদবী" else "Designation", modifier = Modifier.weight(1f))
+                        TutionTextField(section, { section = it }, label = if (bn) "সেকশন" else "Section", keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), modifier = Modifier.weight(1f))
+                        TutionTextField(designation, { designation = it }, label = if (bn) "পদবী" else "Designation", keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next), modifier = Modifier.weight(1f))
                     }
-                    TutionTextField(phone, { phone = it }, label = if (bn) "ফোন (+880)" else "Phone (+880)", modifier = Modifier.fillMaxWidth())
-                    TutionTextField(batchName, { batchName = it }, label = if (bn) "ব্যাচ নাম" else "Batch Name", modifier = Modifier.fillMaxWidth())
+                    TutionTextField(
+                        phone, { phone = it; phoneError = null },
+                        label = if (bn) "ফোন (+880)" else "Phone (+880)",
+                        leadingIcon = TutionIcons.Phone,
+                        errorText = phoneError,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    TutionTextField(
+                        batchName, { batchName = it },
+                        label = if (bn) "ব্যাচ নাম" else "Batch Name",
+                        leadingIcon = TutionIcons.GraduationCap,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TutionTextField(batchTime, { batchTime = it }, label = if (bn) "ব্যাচ সময়" else "Batch Time", modifier = Modifier.weight(1f))
-                        TutionTextField(batchSchedule, { batchSchedule = it }, label = if (bn) "সময়সূচি" else "Schedule", modifier = Modifier.weight(1f))
+                        TutionTimePickerField(
+                            label = if (bn) "শুরুর সময়" else "Start Time",
+                            value = batchStartTime,
+                            bn = bn,
+                            onTimePicked = { batchStartTime = it.formatCanonicalEn(); timeError = null },
+                            modifier = Modifier.weight(1f),
+                            testTag = "teacher_batch_start_time"
+                        )
+                        TutionTimePickerField(
+                            label = if (bn) "শেষের সময়" else "End Time",
+                            value = batchEndTime,
+                            bn = bn,
+                            onTimePicked = { batchEndTime = it.formatCanonicalEn(); timeError = null },
+                            errorText = timeError,
+                            modifier = Modifier.weight(1f),
+                            testTag = "teacher_batch_end_time"
+                        )
                     }
-                    TutionTextField(email, { email = it }, label = if (bn) "ইমেইল" else "Email", modifier = Modifier.fillMaxWidth())
-                    TutionTextField(address, { address = it }, label = if (bn) "ঠিকানা" else "Address", modifier = Modifier.fillMaxWidth())
-                    TutionTextField(experience, { experience = it }, label = if (bn) "অভিজ্ঞতা" else "Experience", modifier = Modifier.fillMaxWidth())
+                    TutionTextField(
+                        batchSchedule, { batchSchedule = it },
+                        label = if (bn) "সময়সূচি (বার)" else "Schedule Days",
+                        placeholder = if (bn) "যেমন: শনি–বৃহস্পতি" else "e.g., Sat–Thu",
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    TutionTextField(
+                        email, { email = it; emailError = null },
+                        label = if (bn) "ইমেইল" else "Email",
+                        errorText = emailError,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    TutionTextField(address, { address = it }, label = if (bn) "ঠিকানা" else "Address", keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), modifier = Modifier.fillMaxWidth())
+                    TutionTextField(experience, { experience = it }, label = if (bn) "অভিজ্ঞতা" else "Experience", keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), modifier = Modifier.fillMaxWidth())
                     TutionTextField(notes, { notes = it }, label = if (bn) "নোট" else "Notes", singleLine = false, maxLines = 3, modifier = Modifier.fillMaxWidth())
                 }
             }
@@ -444,11 +517,27 @@ fun TeacherEditorScreen(
                 text = if (bn) "সংরক্ষণ করুন" else "Save Teacher Profile",
                 leadingIcon = TutionIcons.CheckCircle,
                 onClick = {
+                    val digits = phone.filter(Char::isDigit)
+                    if (digits.length > 3 && !PhoneUtils.isValid(phone)) {
+                        phoneError = if (bn) "সঠিক মোবাইল নম্বর দিন।" else "Please enter a valid phone number."
+                        return@GradientPrimaryButton
+                    }
+                    if (email.isNotBlank() && !Regex("""^[^@\s]+@[^@\s]+\.[^@\s]+$""").matches(email.trim())) {
+                        emailError = if (bn) "সঠিক ইমেইল ঠিকানা দিন।" else "Please enter a valid email address."
+                        return@GradientPrimaryButton
+                    }
+                    val sVal = BatchTimeValue.parse(batchStartTime)
+                    val eVal = BatchTimeValue.parse(batchEndTime)
+                    if (sVal != null && eVal != null && eVal.totalMinutes <= sVal.totalMinutes) {
+                        timeError = if (bn) "শেষের সময় শুরুর পরে হতে হবে।" else "End time must be after start time."
+                        return@GradientPrimaryButton
+                    }
+                    val combinedTime = BatchTimeValue.formatRange(batchStartTime, batchEndTime, bengali = false)
                     onSave(
                         TeacherProfile(
-                            name, photo, qual, subject, addSubj, section,
-                            if (phone.filter(Char::isDigit).length > 3) PhoneUtils.normalize(phone) else "",
-                            batchName, batchTime, batchSchedule, email, address, experience, designation, notes
+                            name.trim(), photo, qual.trim(), subject.trim(), addSubj.trim(), section.trim(),
+                            if (digits.length > 3) PhoneUtils.normalize(phone) else "",
+                            batchName.trim(), combinedTime, batchSchedule.trim(), email.trim(), address.trim(), experience.trim(), designation.trim(), notes.trim()
                         )
                     )
                 },
@@ -513,14 +602,14 @@ fun AcademyEditorScreen(
             }
             SoftCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    TutionTextField(name, { name = it }, label = if (bn) "একাডেমির নাম" else "Academy Name", modifier = Modifier.fillMaxWidth())
-                    TutionTextField(oath, { oath = it }, label = if (bn) "মূলমন্ত্র / শপথ" else "Oath / Motto", modifier = Modifier.fillMaxWidth())
+                    TutionTextField(name, { name = it }, label = if (bn) "একাডেমির নাম" else "Academy Name", leadingIcon = TutionIcons.Building, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next), modifier = Modifier.fillMaxWidth())
+                    TutionTextField(oath, { oath = it }, label = if (bn) "মূলমন্ত্র / শপথ" else "Oath / Motto", keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), modifier = Modifier.fillMaxWidth())
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TutionTextField(est, { est = it }, label = if (bn) "প্রতিষ্ঠিত" else "Est. Since", modifier = Modifier.weight(1f))
-                        TutionTextField(mentor, { mentor = it }, label = if (bn) "মেন্টর নাম" else "Mentor Name", modifier = Modifier.weight(1f))
+                        TutionTextField(est, { est = it.filter(Char::isDigit).take(4) }, label = if (bn) "প্রতিষ্ঠিত (সাল)" else "Est. Since", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next), modifier = Modifier.weight(1f))
+                        TutionTextField(mentor, { mentor = it }, label = if (bn) "মেন্টর নাম" else "Mentor Name", keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next), modifier = Modifier.weight(1f))
                     }
-                    TutionTextField(loc, { loc = it }, label = if (bn) "অবস্থান" else "Location", modifier = Modifier.fillMaxWidth())
-                    TutionTextField(phone, { phone = it }, label = if (bn) "ফোন" else "Academy Phone", modifier = Modifier.fillMaxWidth())
+                    TutionTextField(loc, { loc = it }, label = if (bn) "অবস্থান" else "Location", keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), modifier = Modifier.fillMaxWidth())
+                    TutionTextField(phone, { phone = it }, label = if (bn) "ফোন" else "Academy Phone", leadingIcon = TutionIcons.Phone, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next), modifier = Modifier.fillMaxWidth())
                     TutionTextField(desc, { desc = it }, label = if (bn) "বিবরণ" else "Description", singleLine = false, maxLines = 3, modifier = Modifier.fillMaxWidth())
                     TutionTextField(extra, { extra = it }, label = if (bn) "অতিরিক্ত তথ্য" else "Additional Info", singleLine = false, maxLines = 3, modifier = Modifier.fillMaxWidth())
                 }

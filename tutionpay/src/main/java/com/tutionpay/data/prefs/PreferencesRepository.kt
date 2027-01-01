@@ -29,6 +29,7 @@ class PreferencesRepository(private val context: Context) {
 
     private object Keys {
         val ONBOARDING_COMPLETE = booleanPreferencesKey("onboarding_complete")
+        val ONBOARDING_STEP = intPreferencesKey("onboarding_step")
         val LANGUAGE = stringPreferencesKey("language")
         val LAST_PDF_LANGUAGE = stringPreferencesKey("last_pdf_language")
         val THEME_MODE = stringPreferencesKey("theme_mode")
@@ -93,6 +94,7 @@ class PreferencesRepository(private val context: Context) {
     val preferencesFlow: Flow<AppPreferences> = context.tutionPayDataStore.data.map { p ->
         AppPreferences(
             onboardingComplete = p[Keys.ONBOARDING_COMPLETE] ?: false,
+            onboardingStep = (p[Keys.ONBOARDING_STEP] ?: 0).coerceIn(0, 5),
             language = AppLanguage.fromCode(p[Keys.LANGUAGE] ?: "en"),
             lastPdfLanguage = AppLanguage.fromCode(p[Keys.LAST_PDF_LANGUAGE] ?: (p[Keys.LANGUAGE] ?: "en")),
             themeMode = ThemeMode.fromKey(p[Keys.THEME_MODE] ?: "system"),
@@ -157,7 +159,10 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun saveTeacherProfile(profile: TeacherProfile, completeOnboarding: Boolean = true) {
         context.tutionPayDataStore.edit { p ->
-            if (completeOnboarding) p[Keys.ONBOARDING_COMPLETE] = true
+            if (completeOnboarding) {
+                p[Keys.ONBOARDING_COMPLETE] = true
+                p[Keys.ONBOARDING_STEP] = 0
+            }
             p[Keys.T_NAME] = profile.fullName.trim()
             p[Keys.T_PHOTO] = profile.photoPath
             p[Keys.T_QUAL] = profile.qualification.trim()
@@ -187,6 +192,14 @@ class PreferencesRepository(private val context: Context) {
             p[Keys.A_MENTOR] = academy.mentorName.trim()
             p[Keys.A_DESC] = academy.description.trim()
             p[Keys.A_INFO] = academy.additionalInfo.trim()
+        }
+    }
+
+    suspend fun saveOnboardingDraft(step: Int, teacher: TeacherProfile, academy: AcademyProfile?) {
+        saveTeacherProfile(teacher, completeOnboarding = false)
+        if (academy != null) saveAcademyProfile(academy)
+        context.tutionPayDataStore.edit { p ->
+            p[Keys.ONBOARDING_STEP] = step.coerceIn(0, 4)
         }
     }
 

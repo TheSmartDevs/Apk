@@ -29,6 +29,7 @@ import com.tutionpay.data.storage.AvatarStorage
 import com.tutionpay.domain.AcademyProfile
 import com.tutionpay.domain.AppLanguage
 import com.tutionpay.domain.AttendanceStatus
+import com.tutionpay.domain.BatchTimeValue
 import com.tutionpay.domain.LedgerDate
 import com.tutionpay.domain.PaymentMethod
 import com.tutionpay.domain.PaymentStatus
@@ -256,7 +257,7 @@ object TutionPayPdfEngine {
             (if (bn) "বিষয়" else "Subject") to t.primarySubject.ifBlank { "—" },
             (if (bn) "সেকশন" else "Section") to t.teachingSection.ifBlank { "—" },
             (if (bn) "ফোন" else "Phone") to PhoneUtils.formatLocalOrDisplay(t.phone).ifBlank { "—" },
-            (if (bn) "ব্যাচ সময়" else "Batch Time") to t.batchTime.ifBlank { "—" },
+            (if (bn) "ব্যাচ সময়" else "Batch Time") to BatchTimeValue.displayRangeString(t.batchTime, bn).ifBlank { "—" },
             (if (bn) "সময়সূচি" else "Schedule") to t.batchSchedule.ifBlank { "—" },
             (if (bn) "ব্যাচ নাম" else "Batch Name") to t.batchName.ifBlank { "—" }
         )
@@ -342,7 +343,10 @@ object TutionPayPdfEngine {
 
         val admitDate = LedgerDate.parseIso(s.admissionDateIso)?.localizedFullLabel(bn) ?: s.admissionDateIso
         val payMonth = LedgerDate.monthYearFromKey(snap.yearMonthKey, bn)
-        val batchTime = s.batchTimeSnapshot.ifBlank { snap.batch?.let { "${it.startTime}–${it.endTime}".trim('–') }.orEmpty().ifBlank { "—" } }
+        val batchTime = BatchTimeValue.displayRangeString(
+            s.batchTimeSnapshot.ifBlank { snap.batch?.let { BatchTimeValue.formatRange(it.startTime, it.endTime, false) }.orEmpty() },
+            bn
+        ).ifBlank { "—" }
 
         val rows = listOf(
             (if (bn) "ভর্তির তারিখ" else "Admit date") to admitDate,
@@ -451,7 +455,7 @@ object TutionPayPdfEngine {
                 (if (bn) "ফোন" else "Phone") to PhoneUtils.formatLocalOrDisplay(s.phone).ifBlank { "—" },
                 (if (bn) "অভিভাবক" else "Guardian") to PhoneUtils.formatLocalOrDisplay(s.guardianPhone).ifBlank { "—" },
                 (if (bn) "ব্যাচ" else "Batch") to s.batchNameSnapshot.ifBlank { "—" },
-                (if (bn) "সময়" else "Batch Time") to s.batchTimeSnapshot.ifBlank { "—" },
+                (if (bn) "সময়" else "Batch Time") to BatchTimeValue.displayRangeString(s.batchTimeSnapshot, bn).ifBlank { "—" },
                 (if (bn) "মাসিক ফি" else "Monthly Fee") to formatCurrency(s.monthlyFee, req.currencySymbol, bn)
             )
             infoLeft.forEachIndexed { i, (k, v) -> drawKvRow(canvas, fonts, leftX, y + 36f + i * 18f, halfW, k, v, 8.5f) }

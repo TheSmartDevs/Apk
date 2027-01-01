@@ -1,7 +1,6 @@
 package com.tutionpay.ui.screens
 
 import android.Manifest
-import android.app.TimePickerDialog
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -53,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tutionpay.data.notifications.SmartReminderEngine
 import com.tutionpay.data.notifications.TutionPayNotificationManager
+import com.tutionpay.domain.BatchTimeValue
 import com.tutionpay.domain.LedgerDate
 import com.tutionpay.domain.NotificationLanguageMode
 import com.tutionpay.domain.NotificationPreferences
@@ -65,6 +65,7 @@ import com.tutionpay.ui.components.GradientPrimaryButton
 import com.tutionpay.ui.components.PremiumIconBadge
 import com.tutionpay.ui.components.RichTintedCard
 import com.tutionpay.ui.components.SoftCard
+import com.tutionpay.ui.components.Tution12HourTimePickerDialog
 import com.tutionpay.ui.components.TutionDialogShell
 import com.tutionpay.ui.components.TutionFilterChip
 import com.tutionpay.ui.components.TutionIcons
@@ -88,6 +89,7 @@ fun NotificationsScreen(
     var hasPermission by remember { mutableStateOf(TutionPayNotificationManager.hasNotificationPermission(context)) }
     var showRationale by remember { mutableStateOf(false) }
     var testNotice by remember { mutableStateOf<String?>(null) }
+    var activeTimePicker by remember { mutableStateOf<Triple<String, BatchTimeValue, (Int, Int) -> Unit>?>(null) }
 
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         hasPermission = granted
@@ -101,8 +103,12 @@ fun NotificationsScreen(
         onSavePrefs(next)
     }
 
-    fun openTimePicker(initialHour: Int, initialMinute: Int, onPicked: (Int, Int) -> Unit) {
-        TimePickerDialog(context, { _, h, m -> onPicked(h, m) }, initialHour, initialMinute, false).show()
+    fun openTimePicker(title: String, initialHour: Int, initialMinute: Int, onPicked: (Int, Int) -> Unit) {
+        activeTimePicker = Triple(
+            title,
+            BatchTimeValue(initialHour.coerceIn(0, 23), initialMinute.coerceIn(0, 59)),
+            onPicked
+        )
     }
 
     // Live DB-backed preview message in the independently selected notification language
@@ -402,7 +408,11 @@ fun NotificationsScreen(
                                 height = 44.dp,
                                 leadingIcon = TutionIcons.Clock,
                                 onClick = {
-                                    openTimePicker(prefs.reminderHour, prefs.reminderMinute) { h, m ->
+                                    openTimePicker(
+                                        if (bn) "দৈনিক অনুস্মারকের সময়" else "Daily Reminder Time",
+                                        prefs.reminderHour,
+                                        prefs.reminderMinute
+                                    ) { h, m ->
                                         updatePrefs(prefs.copy(reminderHour = h, reminderMinute = m))
                                     }
                                 }
@@ -469,7 +479,11 @@ fun NotificationsScreen(
                                     text = "${if (bn) "শুরু" else "Start"}: ${SmartReminderEngine.formatTime(prefs.quietStartHour, prefs.quietStartMinute, bn)}",
                                     height = 46.dp,
                                     onClick = {
-                                        openTimePicker(prefs.quietStartHour, prefs.quietStartMinute) { h, m ->
+                                        openTimePicker(
+                                            if (bn) "নীরব সময় শুরু" else "Quiet Hours Start",
+                                            prefs.quietStartHour,
+                                            prefs.quietStartMinute
+                                        ) { h, m ->
                                             updatePrefs(prefs.copy(quietStartHour = h, quietStartMinute = m))
                                         }
                                     },
@@ -479,7 +493,11 @@ fun NotificationsScreen(
                                     text = "${if (bn) "শেষ" else "End"}: ${SmartReminderEngine.formatTime(prefs.quietEndHour, prefs.quietEndMinute, bn)}",
                                     height = 46.dp,
                                     onClick = {
-                                        openTimePicker(prefs.quietEndHour, prefs.quietEndMinute) { h, m ->
+                                        openTimePicker(
+                                            if (bn) "নীরব সময় শেষ" else "Quiet Hours End",
+                                            prefs.quietEndHour,
+                                            prefs.quietEndMinute
+                                        ) { h, m ->
                                             updatePrefs(prefs.copy(quietEndHour = h, quietEndMinute = m))
                                         }
                                     },
@@ -592,6 +610,19 @@ fun NotificationsScreen(
                 )
             }
         }
+    }
+
+    activeTimePicker?.let { (title, initial, onPicked) ->
+        Tution12HourTimePickerDialog(
+            title = title,
+            initial = initial,
+            bn = bn,
+            onDismiss = { activeTimePicker = null },
+            onConfirm = { picked ->
+                onPicked(picked.hour24, picked.minute)
+                activeTimePicker = null
+            }
+        )
     }
 }
 

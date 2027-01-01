@@ -47,6 +47,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import com.tutionpay.data.db.BatchEntity
 import com.tutionpay.data.db.CategoryEntity
 import com.tutionpay.data.db.StudentEntity
+import com.tutionpay.domain.BatchTimeValue
 import com.tutionpay.domain.CategoryType
 import com.tutionpay.domain.LedgerDate
 import com.tutionpay.domain.PaymentMethod
@@ -71,10 +74,12 @@ import com.tutionpay.ui.components.PersonAvatar
 import com.tutionpay.ui.components.SoftCard
 import com.tutionpay.ui.components.SquircleTopButton
 import com.tutionpay.ui.components.StatusBadge
+import com.tutionpay.ui.components.TutionDatePickerField
 import com.tutionpay.ui.components.TutionFilterChip
 import com.tutionpay.ui.components.TutionIcons
 import com.tutionpay.ui.components.TutionOutlineButton
 import com.tutionpay.ui.components.TutionTextField
+import com.tutionpay.ui.components.TutionTimePickerField
 import com.tutionpay.ui.strings.LocalTutionStrings
 import com.tutionpay.ui.theme.TutionTheme
 
@@ -333,7 +338,15 @@ fun StudentFormScreen(
     var extraSubjects by remember(existing) { mutableStateOf(existing?.additionalSubjects.orEmpty()) }
     var selectedBatchId by remember(existing) { mutableStateOf(existing?.batchId) }
     var batchName by remember(existing) { mutableStateOf(existing?.batchNameSnapshot.orEmpty()) }
-    var batchTime by remember(existing) { mutableStateOf(existing?.batchTimeSnapshot.orEmpty()) }
+    val existingTimeParts = remember(existing?.batchTimeSnapshot) {
+        val raw = existing?.batchTimeSnapshot.orEmpty()
+        val parts = raw.split(Regex("""\s*[–—-]\s*""")).filter { it.isNotBlank() }
+        val s = parts.getOrNull(0)?.let { BatchTimeValue.parse(it)?.formatCanonicalEn() }.orEmpty()
+        val e = parts.getOrNull(1)?.let { BatchTimeValue.parse(it)?.formatCanonicalEn() }.orEmpty()
+        s to e
+    }
+    var batchStartTime by remember(existing) { mutableStateOf(existingTimeParts.first) }
+    var batchEndTime by remember(existing) { mutableStateOf(existingTimeParts.second) }
     var batchSchedule by remember(existing) { mutableStateOf(existing?.batchScheduleSnapshot.orEmpty()) }
     var sessionYear by remember(existing) { mutableStateOf(existing?.sessionYear ?: today.year.toString()) }
     var admissionDateIso by remember(existing) { mutableStateOf(existing?.admissionDateIso ?: today.numericLabel()) }
@@ -345,6 +358,12 @@ fun StudentFormScreen(
     var preferredMethod by remember(existing) { mutableStateOf(existing?.preferredMethod ?: PaymentMethod.CASH.key) }
     var notes by remember(existing) { mutableStateOf(existing?.personalNotes.orEmpty()) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
+    var nameError by remember { mutableStateOf<String?>(null) }
+    var phoneError by remember { mutableStateOf<String?>(null) }
+    var guardianPhoneError by remember { mutableStateOf<String?>(null) }
+    var feeError by remember { mutableStateOf<String?>(null) }
+    var dueDayError by remember { mutableStateOf<String?>(null) }
+    var timeError by remember { mutableStateOf<String?>(null) }
 
     val classOptions = categories.filter { it.type == CategoryType.CLASS_LEVEL.key }.map { it.name }
     val groupOptions = categories.filter { it.type == CategoryType.ACADEMIC_GROUP.key }.map { it.name }
@@ -419,17 +438,48 @@ fun StudentFormScreen(
             SoftCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     FormSectionHeading(if (bn) "ব্যক্তিগত তথ্য" else "Personal Details")
-                    TutionTextField(fullName, { fullName = it; errorMsg = null }, label = if (bn) "পূর্ণ নাম *" else "Full Name *", leadingIcon = TutionIcons.User, modifier = Modifier.fillMaxWidth().testTag("student_name_input"))
+                    TutionTextField(
+                        fullName, { fullName = it; nameError = null; errorMsg = null },
+                        label = if (bn) "পূর্ণ নাম *" else "Full Name *",
+                        leadingIcon = TutionIcons.User,
+                        errorText = nameError,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+                        modifier = Modifier.fillMaxWidth().testTag("student_name_input")
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        TutionTextField(phone, { phone = it }, label = if (bn) "ফোন (+880)" else "Phone (+880)", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.weight(1f))
-                        TutionTextField(guardianPhone, { guardianPhone = it }, label = if (bn) "অভিভাবক" else "Guardian", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.weight(1f))
+                        TutionTextField(
+                            phone, { phone = it; phoneError = null; errorMsg = null },
+                            label = if (bn) "ফোন (+880)" else "Phone (+880)",
+                            errorText = phoneError,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next),
+                            modifier = Modifier.weight(1f)
+                        )
+                        TutionTextField(
+                            guardianPhone, { guardianPhone = it; guardianPhoneError = null; errorMsg = null },
+                            label = if (bn) "অভিভাবক" else "Guardian",
+                            errorText = guardianPhoneError,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next),
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        TutionTextField(dobIso, { dobIso = it }, label = if (bn) "জন্ম তারিখ" else "DOB (ISO)", modifier = Modifier.weight(1f))
-                        TutionTextField(gender, { gender = it }, label = if (bn) "লিঙ্গ" else "Gender", modifier = Modifier.weight(1f))
+                        TutionDatePickerField(
+                            label = if (bn) "জন্ম তারিখ" else "Date of Birth",
+                            isoDate = dobIso,
+                            bn = bn,
+                            onDatePicked = { dobIso = it },
+                            modifier = Modifier.weight(1f),
+                            testTag = "student_dob_picker"
+                        )
+                        TutionTextField(
+                            gender, { gender = it },
+                            label = if (bn) "লিঙ্গ" else "Gender",
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+                            modifier = Modifier.weight(1f)
+                        )
                     }
-                    TutionTextField(institution, { institution = it }, label = if (bn) "স্কুল / কলেজ" else "School / College", modifier = Modifier.fillMaxWidth())
-                    TutionTextField(address, { address = it }, label = if (bn) "ঠিকানা" else "Address", modifier = Modifier.fillMaxWidth())
+                    TutionTextField(institution, { institution = it }, label = if (bn) "স্কুল / কলেজ" else "School / College", keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next), modifier = Modifier.fillMaxWidth())
+                    TutionTextField(address, { address = it }, label = if (bn) "ঠিকানা" else "Address", keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), modifier = Modifier.fillMaxWidth())
                 }
             }
 
@@ -474,20 +524,40 @@ fun StudentFormScreen(
                                     onClick = {
                                         selectedBatchId = b.id
                                         batchName = b.name
-                                        batchTime = listOf(b.startTime, b.endTime).filter { it.isNotBlank() }.joinToString(" – ")
+                                        batchStartTime = BatchTimeValue.normalize(b.startTime)
+                                        batchEndTime = BatchTimeValue.normalize(b.endTime)
                                         batchSchedule = b.scheduleText
+                                        timeError = null
                                     }
                                 )
                             }
                         }
                     }
+                    TutionTextField(batchName, { batchName = it }, label = if (bn) "ব্যাচ নাম" else "Batch Name", leadingIcon = TutionIcons.GraduationCap, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next), modifier = Modifier.fillMaxWidth())
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        TutionTextField(batchName, { batchName = it }, label = if (bn) "ব্যাচ নাম" else "Batch Name", modifier = Modifier.weight(1f))
-                        TutionTextField(batchTime, { batchTime = it }, label = if (bn) "সময়" else "Batch Time", modifier = Modifier.weight(1f))
+                        TutionTimePickerField(
+                            label = if (bn) "শুরুর সময়" else "Start Time",
+                            value = batchStartTime,
+                            bn = bn,
+                            placeholder = if (bn) "যেমন: ৫:০০ PM" else "e.g. 5:00 PM",
+                            onTimePicked = { batchStartTime = it.formatCanonicalEn(); timeError = null },
+                            modifier = Modifier.weight(1f),
+                            testTag = "student_batch_start_time"
+                        )
+                        TutionTimePickerField(
+                            label = if (bn) "শেষের সময়" else "End Time",
+                            value = batchEndTime,
+                            bn = bn,
+                            placeholder = if (bn) "যেমন: ৭:০০ PM" else "e.g. 7:00 PM",
+                            onTimePicked = { batchEndTime = it.formatCanonicalEn(); timeError = null },
+                            errorText = timeError,
+                            modifier = Modifier.weight(1f),
+                            testTag = "student_batch_end_time"
+                        )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        TutionTextField(batchSchedule, { batchSchedule = it }, label = if (bn) "সময়সূচি" else "Schedule Days", modifier = Modifier.weight(1f))
-                        TutionTextField(sessionYear, { sessionYear = it }, label = if (bn) "সেশন" else "Session", modifier = Modifier.weight(1f))
+                        TutionTextField(batchSchedule, { batchSchedule = it }, label = if (bn) "সময়সূচি" else "Schedule Days", keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), modifier = Modifier.weight(1f))
+                        TutionTextField(sessionYear, { sessionYear = it.filter(Char::isDigit).take(4) }, label = if (bn) "সেশন" else "Session", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next), modifier = Modifier.weight(1f))
                     }
                 }
             }
@@ -497,12 +567,31 @@ fun StudentFormScreen(
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     FormSectionHeading(if (bn) "ভর্তি ও টিউশন ফি" else "Admission & Tuition Fee")
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        TutionTextField(admissionDateIso, { admissionDateIso = it }, label = if (bn) "ভর্তির তারিখ" else "Admit Date", modifier = Modifier.weight(1f))
-                        TutionTextField(admissionFee, { admissionFee = it.filter(Char::isDigit) }, label = if (bn) "ভর্তি ফি (৳)" else "Admission Fee", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                        TutionDatePickerField(
+                            label = if (bn) "ভর্তির তারিখ" else "Admit Date",
+                            isoDate = admissionDateIso,
+                            bn = bn,
+                            onDatePicked = { admissionDateIso = it },
+                            modifier = Modifier.weight(1f),
+                            testTag = "student_admit_date_picker"
+                        )
+                        TutionTextField(admissionFee, { admissionFee = it.filter(Char::isDigit) }, label = if (bn) "ভর্তি ফি (৳)" else "Admission Fee", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next), modifier = Modifier.weight(1f))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        TutionTextField(monthlyFee, { monthlyFee = it.filter(Char::isDigit) }, label = if (bn) "মাসিক ফি (৳) *" else "Monthly Fee *", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f).testTag("student_fee_input"))
-                        TutionTextField(dueDay, { dueDay = it.filter(Char::isDigit) }, label = if (bn) "বকেয়া দিন (1-28)" else "Due Day (1-28)", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                        TutionTextField(
+                            monthlyFee, { monthlyFee = it.filter(Char::isDigit); feeError = null; errorMsg = null },
+                            label = if (bn) "মাসিক ফি (৳) *" else "Monthly Fee *",
+                            errorText = feeError,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                            modifier = Modifier.weight(1f).testTag("student_fee_input")
+                        )
+                        TutionTextField(
+                            dueDay, { dueDay = it.filter(Char::isDigit).take(2); dueDayError = null; errorMsg = null },
+                            label = if (bn) "বকেয়া দিন (1-28)" else "Due Day (1-28)",
+                            errorText = dueDayError,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                     Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         PaymentMethod.entries.forEach { pm ->
@@ -530,18 +619,49 @@ fun StudentFormScreen(
                 text = if (bn) "সংরক্ষণ করুন" else "Save Student",
                 leadingIcon = TutionIcons.CheckCircle,
                 onClick = {
+                    var hasError = false
                     if (fullName.trim().isEmpty()) {
-                        errorMsg = if (bn) "শিক্ষার্থীর নাম আবশ্যক।" else "Student full name is required."
-                        return@GradientPrimaryButton
+                        nameError = if (bn) "শিক্ষার্থীর নাম আবশ্যক।" else "Student full name is required."
+                        hasError = true
+                    }
+                    val phoneDigits = phone.filter(Char::isDigit)
+                    if (phoneDigits.length > 3 && !PhoneUtils.isValid(phone)) {
+                        phoneError = if (bn) "সঠিক মোবাইল নম্বর দিন।" else "Enter a valid phone number."
+                        hasError = true
+                    }
+                    val guardianDigits = guardianPhone.filter(Char::isDigit)
+                    if (guardianDigits.length > 3 && !PhoneUtils.isValid(guardianPhone)) {
+                        guardianPhoneError = if (bn) "সঠিক অভিভাবক নম্বর দিন।" else "Enter a valid guardian number."
+                        hasError = true
                     }
                     val feeVal = monthlyFee.toLongOrNull() ?: 0L
+                    if (monthlyFee.isNotBlank() && feeVal <= 0L) {
+                        feeError = if (bn) "০ এর চেয়ে বেশি ফি লিখুন।" else "Enter a fee above 0."
+                        hasError = true
+                    }
+                    val dueDayParsed = dueDay.toIntOrNull()
+                    if (dueDay.isNotBlank() && (dueDayParsed == null || dueDayParsed !in 1..28)) {
+                        dueDayError = if (bn) "১–২৮ এর মধ্যে দিন লিখুন।" else "Must be between 1 and 28."
+                        hasError = true
+                    }
+                    val sVal = BatchTimeValue.parse(batchStartTime)
+                    val eVal = BatchTimeValue.parse(batchEndTime)
+                    if (sVal != null && eVal != null && eVal.totalMinutes <= sVal.totalMinutes) {
+                        timeError = if (bn) "শেষের সময় শুরুর পরে হতে হবে।" else "End time must be after start time."
+                        hasError = true
+                    }
+                    if (hasError) {
+                        errorMsg = if (bn) "অনুগ্রহ করে চিহ্নিত তথ্যগুলো ঠিক করুন।" else "Please fix the highlighted fields above."
+                        return@GradientPrimaryButton
+                    }
+                    val combinedBatchTime = BatchTimeValue.formatRange(batchStartTime, batchEndTime, bengali = false)
                     val entity = StudentEntity(
                         id = existing?.id ?: 0L,
                         studentCode = existing?.studentCode.orEmpty(),
                         fullName = fullName.trim(),
                         photoPath = photoPath,
-                        phone = if (phone.filter { it.isDigit() }.length > 3) PhoneUtils.normalize(phone) else "",
-                        guardianPhone = if (guardianPhone.filter { it.isDigit() }.length > 3) PhoneUtils.normalize(guardianPhone) else "",
+                        phone = if (phoneDigits.length > 3) PhoneUtils.normalize(phone) else "",
+                        guardianPhone = if (guardianDigits.length > 3) PhoneUtils.normalize(guardianPhone) else "",
                         dateOfBirthIso = dobIso.trim(),
                         gender = gender.trim(),
                         institution = institution.trim(),
@@ -554,7 +674,7 @@ fun StudentFormScreen(
                         additionalSubjects = extraSubjects.trim(),
                         batchId = selectedBatchId,
                         batchNameSnapshot = batchName.trim(),
-                        batchTimeSnapshot = batchTime.trim(),
+                        batchTimeSnapshot = combinedBatchTime,
                         batchScheduleSnapshot = batchSchedule.trim(),
                         sessionYear = sessionYear.trim(),
                         admissionDateIso = admissionDateIso.trim().ifBlank { today.numericLabel() },
@@ -562,7 +682,7 @@ fun StudentFormScreen(
                         admissionFee = admissionFee.toLongOrNull() ?: 0L,
                         initialFeePaid = initialPaid.toLongOrNull() ?: 0L,
                         monthlyFee = feeVal,
-                        dueDayOfMonth = (dueDay.toIntOrNull() ?: 5).coerceIn(1, 28),
+                        dueDayOfMonth = (dueDayParsed ?: 5).coerceIn(1, 28),
                         preferredMethod = preferredMethod
                     )
                     onSave(entity, existing == null && recordInitialNow)
