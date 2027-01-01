@@ -28,7 +28,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
@@ -59,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -406,14 +406,24 @@ fun SettingsScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Code,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(13.dp),
-                                        )
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = Color(0xFF181717),
+                                            modifier = Modifier.size(18.dp),
+                                        ) {
+                                            Box(
+                                                contentAlignment = Alignment.Center,
+                                                modifier = Modifier.padding(3.dp),
+                                            ) {
+                                                Image(
+                                                    painter = painterResource(id = R.drawable.ic_brand_github),
+                                                    contentDescription = "GitHub",
+                                                    modifier = Modifier.fillMaxSize(),
+                                                )
+                                            }
+                                        }
                                         Text(
-                                            text = "github.com/thesmartdevs/Apk",
+                                            text = "github.com/abirxdhack",
                                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                                             color = meta.chipText,
                                             maxLines = 1,

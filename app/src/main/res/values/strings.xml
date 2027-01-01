@@ -83,12 +83,14 @@
     <string name="dev_profile_subtitle">App Creator &amp; Engineering Credits</string>
     <string name="dev_profile_name">Abir 360</string>
     <string name="dev_profile_role_label">Creator &amp; Developer of Lexora</string>
-    <string name="dev_profile_photo_placeholder_title">Developer Photo Placeholder</string>
-    <string name="dev_profile_photo_placeholder_hint">Upload your real profile photo to replace this placeholder</string>
     <string name="dev_profile_bio_placeholder">Developer biography not provided yet. Share your short bio to display it here.</string>
-    <string name="dev_profile_github_label">GitHub Repository</string>
-    <string name="dev_profile_github_url">https://github.com/thesmartdevs/Apk</string>
-    <string name="dev_profile_email_placeholder">Email not provided yet</string>
-    <string name="dev_profile_website_placeholder">Website not provided yet</string>
-    <string name="dev_profile_social_placeholder">Social links not provided yet</string>
+    <string name="dev_profile_email">abirxdhackz.info.me@gmail.com</string>
+    <string name="dev_profile_phone">01963818285</string>
+    <string name="dev_profile_github_label">GitHub</string>
+    <string name="dev_profile_github_url">https://github.com/abirxdhack</string>
+    <string name="dev_profile_youtube_url">https://youtube.com/@abirxdhackz</string>
+    <string name="dev_profile_facebook_url">https://facebook.com/abirxdhackz</string>
+    <string name="dev_profile_x_url">https://x.com/abirxdhackz</string>
+    <string name="dev_profile_linkedin_url">https://linkedin.com/in/abirxdhacks</string>
+    <string name="dev_profile_website_url">https://abirxdhack.github.io/autobiography</string>
 </resources>

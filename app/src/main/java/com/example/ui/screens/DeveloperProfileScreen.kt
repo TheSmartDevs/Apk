@@ -1,10 +1,13 @@
 package com.example.ui.screens
 
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,6 +21,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,15 +31,16 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.Email
+import androidx.compose.material.icons.rounded.AlternateEmail
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -48,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -56,10 +62,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.BuildConfig
 import com.example.R
 import com.example.data.DatabaseStats
@@ -67,6 +77,16 @@ import com.example.ui.components.LexoraCompanionFooter
 import com.example.ui.theme.LexoraPurple
 import com.example.ui.theme.LexoraPurpleBright
 import com.example.ui.theme.LocalLexoraMeta
+
+private data class DeveloperLinkItem(
+    val label: String,
+    val subtitle: String,
+    val url: String,
+    @DrawableRes val iconRes: Int,
+    val badgeBackground: Color?,
+    val iconPaddingDp: Int,
+    val testTag: String,
+)
 
 @Composable
 fun DeveloperProfileScreen(
@@ -77,16 +97,96 @@ fun DeveloperProfileScreen(
     BackHandler(onBack = onBack)
     val context = LocalContext.current
     val meta = LocalLexoraMeta.current
-    val githubUrl = stringResource(R.string.dev_profile_github_url)
 
-    fun openExternalUrl(url: String) {
+    val email = stringResource(R.string.dev_profile_email)
+    val phone = stringResource(R.string.dev_profile_phone)
+    val githubUrl = stringResource(R.string.dev_profile_github_url)
+    val youtubeUrl = stringResource(R.string.dev_profile_youtube_url)
+    val facebookUrl = stringResource(R.string.dev_profile_facebook_url)
+    val xUrl = stringResource(R.string.dev_profile_x_url)
+    val linkedinUrl = stringResource(R.string.dev_profile_linkedin_url)
+    val websiteUrl = stringResource(R.string.dev_profile_website_url)
+    val bioText = stringResource(R.string.dev_profile_bio_placeholder)
+
+    fun launchIntent(intent: Intent, failureMessage: String) {
         runCatching {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            if (context !is Activity) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
             context.startActivity(intent)
         }.onFailure {
-            Toast.makeText(context, "Unable to open link on this device", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, failureMessage, Toast.LENGTH_SHORT).show()
         }
     }
+
+    fun openExternalUrl(url: String) {
+        launchIntent(
+            Intent(Intent.ACTION_VIEW, Uri.parse(url)),
+            "Unable to open link on this device",
+        )
+    }
+
+    fun openEmailClient(address: String) {
+        launchIntent(
+            Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$address")),
+            "No email app available on this device",
+        )
+    }
+
+    fun openPhoneDialer(number: String) {
+        launchIntent(
+            Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number")),
+            "No dialer app available on this device",
+        )
+    }
+
+    val socialLinks = listOf(
+        DeveloperLinkItem(
+            label = "GitHub",
+            subtitle = githubUrl,
+            url = githubUrl,
+            iconRes = R.drawable.ic_brand_github,
+            badgeBackground = Color(0xFF181717),
+            iconPaddingDp = 9,
+            testTag = "dev_github_link",
+        ),
+        DeveloperLinkItem(
+            label = "YouTube",
+            subtitle = youtubeUrl,
+            url = youtubeUrl,
+            iconRes = R.drawable.ic_brand_youtube,
+            badgeBackground = null,
+            iconPaddingDp = 5,
+            testTag = "dev_youtube_link",
+        ),
+        DeveloperLinkItem(
+            label = "Facebook",
+            subtitle = facebookUrl,
+            url = facebookUrl,
+            iconRes = R.drawable.ic_brand_facebook,
+            badgeBackground = null,
+            iconPaddingDp = 6,
+            testTag = "dev_facebook_link",
+        ),
+        DeveloperLinkItem(
+            label = "X (Twitter)",
+            subtitle = xUrl,
+            url = xUrl,
+            iconRes = R.drawable.ic_brand_x,
+            badgeBackground = Color(0xFF0F1419),
+            iconPaddingDp = 9,
+            testTag = "dev_x_link",
+        ),
+        DeveloperLinkItem(
+            label = "LinkedIn",
+            subtitle = linkedinUrl,
+            url = linkedinUrl,
+            iconRes = R.drawable.ic_brand_linkedin,
+            badgeBackground = null,
+            iconPaddingDp = 6,
+            testTag = "dev_linkedin_link",
+        ),
+    )
 
     LazyColumn(
         modifier = modifier
@@ -111,6 +211,23 @@ fun DeveloperProfileScreen(
                     ),
                 contentAlignment = Alignment.TopCenter,
             ) {
+                Canvas(modifier = Modifier.matchParentSize()) {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                (if (meta.isDark) LexoraPurpleBright else LexoraPurple).copy(
+                                    alpha = if (meta.isDark) 0.22f else 0.14f
+                                ),
+                                Color.Transparent,
+                            ),
+                            center = Offset(size.width * 0.85f, size.height * 0.18f),
+                            radius = size.width * 0.65f,
+                        ),
+                        center = Offset(size.width * 0.85f, size.height * 0.18f),
+                        radius = size.width * 0.65f,
+                    )
+                }
+
                 Column(
                     modifier = Modifier
                         .statusBarsPadding()
@@ -170,7 +287,7 @@ fun DeveloperProfileScreen(
                     // Real Developer Photograph in Circular Frame with Purple Halo
                     Box(
                         modifier = Modifier
-                            .size(124.dp)
+                            .size(126.dp)
                             .shadow(
                                 elevation = if (meta.isDark) 16.dp else 14.dp,
                                 shape = CircleShape,
@@ -240,7 +357,7 @@ fun DeveloperProfileScreen(
             }
         }
 
-        // Biography Card (Transparent placeholder until user supplies bio)
+        // Biography Card with inline Bangladesh national flag immediately after the biography text
         item(key = "dev_bio") {
             ProfileSectionCard(
                 title = "Biography",
@@ -255,99 +372,172 @@ fun DeveloperProfileScreen(
                     border = BorderStroke(1.dp, meta.dividerColor),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
+                    val flagId = "bd_flag"
+                    val bioAnnotated = buildAnnotatedString {
+                        append(bioText)
+                        append(" ")
+                        appendInlineContent(flagId, "\uD83C\uDDE7\uD83C\uDDE9")
+                    }
+                    val inlineContent = mapOf(
+                        flagId to InlineTextContent(
+                            Placeholder(
+                                width = 22.sp,
+                                height = 14.sp,
+                                placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter,
+                            )
+                        ) {
+                            BangladeshInlineFlag(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .testTag("dev_profile_bd_flag"),
+                            )
+                        }
+                    )
                     Text(
-                        text = stringResource(R.string.dev_profile_bio_placeholder),
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = bioAnnotated,
+                        inlineContent = inlineContent,
+                        style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(14.dp),
+                        modifier = Modifier
+                            .padding(14.dp)
+                            .testTag("dev_profile_bio_text"),
                     )
                 }
             }
         }
 
-        // Links & Contact Information (Verified GitHub active; unprovided items clearly marked as placeholders)
-        item(key = "dev_links") {
+        // Direct Contact Information (Email & Phone)
+        item(key = "dev_contact") {
             ProfileSectionCard(
-                title = "Links & Contact",
-                icon = Icons.Rounded.Code,
+                title = "Contact Information",
+                icon = Icons.Rounded.AlternateEmail,
                 modifier = Modifier
                     .widthIn(max = 840.dp)
                     .padding(horizontal = 16.dp),
             ) {
-                // Verified GitHub Repository
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = meta.chipSurface,
-                    border = BorderStroke(1.dp, meta.chipBorder),
+                ActionContactRow(
+                    iconRes = R.drawable.ic_brand_email,
+                    badgeBackground = Color(0xFFEA4335),
+                    iconPaddingDp = 8,
+                    label = "Email",
+                    value = email,
+                    contentDescription = "Send email to $email",
+                    testTag = "dev_email_link",
+                    onClick = { openEmailClient(email) },
+                )
+                HorizontalDivider(
+                    color = meta.dividerColor,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
+                ActionContactRow(
+                    iconRes = R.drawable.ic_brand_phone,
+                    badgeBackground = Color(0xFF16A34A),
+                    iconPaddingDp = 8,
+                    label = "Phone",
+                    value = phone,
+                    contentDescription = "Call $phone",
+                    testTag = "dev_phone_link",
+                    onClick = { openPhoneDialer(phone) },
+                )
+            }
+        }
+
+        // Dedicated Personal Website Link Card
+        item(key = "dev_website") {
+            Surface(
+                modifier = Modifier
+                    .widthIn(max = 840.dp)
+                    .padding(horizontal = 16.dp)
+                    .fillMaxWidth()
+                    .shadow(
+                        elevation = if (meta.isDark) 6.dp else 8.dp,
+                        shape = RoundedCornerShape(22.dp),
+                        ambientColor = LexoraPurple.copy(alpha = 0.16f),
+                        spotColor = LexoraPurple.copy(alpha = 0.18f),
+                    )
+                    .testTag("dev_website_link")
+                    .clip(RoundedCornerShape(22.dp))
+                    .clickable { openExternalUrl(websiteUrl) },
+                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(1.dp, meta.chipBorder),
+                color = Color.Transparent,
+            ) {
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("dev_github_link")
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable { openExternalUrl(githubUrl) },
+                        .background(Brush.horizontalGradient(listOf(meta.exploreStart, meta.exploreEnd)))
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Surface(
-                            shape = CircleShape,
+                    BrandIconBadge(
+                        iconRes = R.drawable.ic_brand_website,
+                        badgeBackground = MaterialTheme.colorScheme.primary,
+                        contentDescription = "Personal Website",
+                        iconPaddingDp = 9,
+                        sizeDp = 42,
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Personal Website",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = websiteUrl,
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
                             color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(36.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Code,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.dev_profile_github_label),
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = githubUrl,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Surface(
+                        shape = CircleShape,
+                        color = meta.circleButtonBg,
+                        border = BorderStroke(1.dp, meta.circleButtonBorder),
+                        modifier = Modifier.size(34.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                contentDescription = "Visit Personal Website",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(17.dp),
                             )
                         }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                            contentDescription = "Open GitHub repository",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp),
+                    }
+                }
+            }
+        }
+
+        // Individual Social Media & Developer Profiles
+        item(key = "dev_social") {
+            ProfileSectionCard(
+                title = "Social Profiles",
+                icon = Icons.Rounded.Public,
+                modifier = Modifier
+                    .widthIn(max = 840.dp)
+                    .padding(horizontal = 16.dp),
+            ) {
+                socialLinks.forEachIndexed { index, item ->
+                    ActionContactRow(
+                        iconRes = item.iconRes,
+                        badgeBackground = item.badgeBackground,
+                        iconPaddingDp = item.iconPaddingDp,
+                        label = item.label,
+                        value = item.subtitle,
+                        contentDescription = "Open ${item.label}: ${item.url}",
+                        testTag = item.testTag,
+                        onClick = { openExternalUrl(item.url) },
+                    )
+                    if (index < socialLinks.lastIndex) {
+                        HorizontalDivider(
+                            color = meta.dividerColor,
+                            modifier = Modifier.padding(vertical = 8.dp),
                         )
                     }
                 }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                PlaceholderContactRow(
-                    icon = Icons.Rounded.Email,
-                    label = "Email",
-                    placeholder = stringResource(R.string.dev_profile_email_placeholder),
-                )
-                HorizontalDivider(color = meta.dividerColor, modifier = Modifier.padding(vertical = 8.dp))
-                PlaceholderContactRow(
-                    icon = Icons.Rounded.Language,
-                    label = "Website",
-                    placeholder = stringResource(R.string.dev_profile_website_placeholder),
-                )
-                HorizontalDivider(color = meta.dividerColor, modifier = Modifier.padding(vertical = 8.dp))
-                PlaceholderContactRow(
-                    icon = Icons.Rounded.Share,
-                    label = "Social Links",
-                    placeholder = stringResource(R.string.dev_profile_social_placeholder),
-                )
             }
         }
 
@@ -375,6 +565,124 @@ fun DeveloperProfileScreen(
                     .widthIn(max = 840.dp)
                     .padding(horizontal = 16.dp),
             )
+        }
+    }
+}
+
+@Composable
+private fun BangladeshInlineFlag(modifier: Modifier = Modifier) {
+    val meta = LocalLexoraMeta.current
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(3.dp))
+            .border(
+                width = 0.6.dp,
+                color = if (meta.isDark) Color.White.copy(alpha = 0.25f) else Color.Black.copy(alpha = 0.14f),
+                shape = RoundedCornerShape(3.dp),
+            ),
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawRect(color = Color(0xFF006A4E))
+            drawCircle(
+                color = Color(0xFFF42A41),
+                radius = size.minDimension * 0.31f,
+                center = Offset(size.width * 0.45f, size.height * 0.50f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun BrandIconBadge(
+    @DrawableRes iconRes: Int,
+    badgeBackground: Color?,
+    contentDescription: String?,
+    iconPaddingDp: Int = 8,
+    sizeDp: Int = 40,
+) {
+    val meta = LocalLexoraMeta.current
+    val borderColor = if (meta.isDark) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.08f)
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = badgeBackground ?: Color.Transparent,
+        border = if (badgeBackground != null) BorderStroke(0.75.dp, borderColor) else null,
+        modifier = Modifier.size(sizeDp.dp),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(iconPaddingDp.dp),
+        ) {
+            Image(
+                painter = painterResource(id = iconRes),
+                contentDescription = contentDescription,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ActionContactRow(
+    @DrawableRes iconRes: Int,
+    badgeBackground: Color?,
+    iconPaddingDp: Int,
+    label: String,
+    value: String,
+    contentDescription: String,
+    testTag: String,
+    onClick: () -> Unit,
+) {
+    val meta = LocalLexoraMeta.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 54.dp)
+            .testTag(testTag)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BrandIconBadge(
+            iconRes = iconRes,
+            badgeBackground = badgeBackground,
+            contentDescription = null,
+            iconPaddingDp = iconPaddingDp,
+            sizeDp = 40,
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(modifier = Modifier.width(8.dp))
+        Surface(
+            shape = CircleShape,
+            color = meta.softLavender,
+            border = BorderStroke(1.dp, meta.dividerColor),
+            modifier = Modifier.size(32.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                    contentDescription = contentDescription,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
         }
     }
 }
@@ -419,40 +727,6 @@ private fun ProfileSectionCard(
             }
             Spacer(modifier = Modifier.height(10.dp))
             content()
-        }
-    }
-}
-
-@Composable
-private fun PlaceholderContactRow(
-    icon: ImageVector,
-    label: String,
-    placeholder: String,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(18.dp),
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = placeholder,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }

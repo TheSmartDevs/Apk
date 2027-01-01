@@ -1,6 +1,9 @@
 package com.example
 
+import android.app.Application
 import android.content.Context
+import android.content.Intent
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
@@ -48,6 +51,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -124,12 +128,27 @@ class LexoraUpgradeRobolectricTest {
     )
 
     @Test
-    fun `resources and developer photo asset resolve properly`() {
+    fun `resources, developer contact strings, and authentic brand drawables resolve properly`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         assertEquals("Lexora", context.getString(R.string.app_name))
         assertEquals("Abir 360", context.getString(R.string.dev_profile_name))
-        assertEquals("https://github.com/thesmartdevs/Apk", context.getString(R.string.dev_profile_github_url))
+        assertEquals("abirxdhackz.info.me@gmail.com", context.getString(R.string.dev_profile_email))
+        assertEquals("01963818285", context.getString(R.string.dev_profile_phone))
+        assertEquals("https://github.com/abirxdhack", context.getString(R.string.dev_profile_github_url))
+        assertEquals("https://youtube.com/@abirxdhackz", context.getString(R.string.dev_profile_youtube_url))
+        assertEquals("https://facebook.com/abirxdhackz", context.getString(R.string.dev_profile_facebook_url))
+        assertEquals("https://x.com/abirxdhackz", context.getString(R.string.dev_profile_x_url))
+        assertEquals("https://linkedin.com/in/abirxdhacks", context.getString(R.string.dev_profile_linkedin_url))
+        assertEquals("https://abirxdhack.github.io/autobiography", context.getString(R.string.dev_profile_website_url))
         assertNotNull(context.getDrawable(R.drawable.dev_profile_photo))
+        assertNotNull(context.getDrawable(R.drawable.ic_brand_github))
+        assertNotNull(context.getDrawable(R.drawable.ic_brand_youtube))
+        assertNotNull(context.getDrawable(R.drawable.ic_brand_facebook))
+        assertNotNull(context.getDrawable(R.drawable.ic_brand_x))
+        assertNotNull(context.getDrawable(R.drawable.ic_brand_linkedin))
+        assertNotNull(context.getDrawable(R.drawable.ic_brand_email))
+        assertNotNull(context.getDrawable(R.drawable.ic_brand_phone))
+        assertNotNull(context.getDrawable(R.drawable.ic_brand_website))
     }
 
     @Test
@@ -446,9 +465,11 @@ class LexoraUpgradeRobolectricTest {
     }
 
     @Test
-    fun `developer profile screen displays avatar, Abir 360, GitHub link, and placeholders in Dark Mode`() {
+    fun `developer profile screen renders bio with inline Bangladesh flag and fires all authentic contact and social intents in Dark Mode`() {
         var backTapped = false
         val stats = DatabaseStats(dictionaryWordsCount = 332567, idiomDbCount = 932)
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val shadowApp = Shadows.shadowOf(app)
 
         composeTestRule.setContent {
             LexoraTheme(themeMode = ThemeMode.DARK) {
@@ -462,14 +483,70 @@ class LexoraUpgradeRobolectricTest {
 
         composeTestRule.onNodeWithTag("dev_profile_avatar").assertIsDisplayed()
         composeTestRule.onNodeWithText("Abir 360").assertIsDisplayed()
-        composeTestRule.onAllNodes(hasScrollToNodeAction()).onFirst()
-            .performScrollToNode(hasTestTag("dev_github_link"))
-        composeTestRule.onNodeWithTag("dev_github_link").assertIsDisplayed()
-        composeTestRule.onAllNodes(hasScrollToNodeAction()).onFirst()
-            .performScrollToNode(hasTestTag("dev_profile_back_button"))
+
+        val listNode = composeTestRule.onAllNodes(hasScrollToNodeAction()).onFirst()
+
+        // Biography text must appear first, followed immediately inline by Bangladesh national flag
+        listNode.performScrollToNode(hasTestTag("dev_profile_bio_text"))
+        val bioNode = composeTestRule.onNodeWithTag("dev_profile_bio_text")
+        bioNode.assertIsDisplayed()
+        val bioSemanticsText = bioNode.fetchSemanticsNode().config[SemanticsProperties.Text]
+            .joinToString("") { it.text }
+        assertTrue(
+            "Biography must end with inline Bangladesh flag right after bio text",
+            bioSemanticsText.endsWith("\uD83C\uDDE7\uD83C\uDDE9"),
+        )
+        composeTestRule.onNodeWithTag("dev_profile_bd_flag", useUnmergedTree = true).assertIsDisplayed()
+
+        // Verify all 8 contact & social links dispatch exact intents
+        val expectedIntents = listOf(
+            Triple("dev_email_link", Intent.ACTION_SENDTO, "mailto:abirxdhackz.info.me@gmail.com"),
+            Triple("dev_phone_link", Intent.ACTION_DIAL, "tel:01963818285"),
+            Triple("dev_website_link", Intent.ACTION_VIEW, "https://abirxdhack.github.io/autobiography"),
+            Triple("dev_github_link", Intent.ACTION_VIEW, "https://github.com/abirxdhack"),
+            Triple("dev_youtube_link", Intent.ACTION_VIEW, "https://youtube.com/@abirxdhackz"),
+            Triple("dev_facebook_link", Intent.ACTION_VIEW, "https://facebook.com/abirxdhackz"),
+            Triple("dev_x_link", Intent.ACTION_VIEW, "https://x.com/abirxdhackz"),
+            Triple("dev_linkedin_link", Intent.ACTION_VIEW, "https://linkedin.com/in/abirxdhacks"),
+        )
+
+        expectedIntents.forEach { (tag, expectedAction, expectedUri) ->
+            listNode.performScrollToNode(hasTestTag(tag))
+            composeTestRule.onNodeWithTag(tag).assertIsDisplayed().performClick()
+            composeTestRule.waitForIdle()
+            val launched = shadowApp.nextStartedActivity
+            assertNotNull("Expected Intent to be started for $tag", launched)
+            assertEquals("Intent action mismatch for $tag", expectedAction, launched.action)
+            assertEquals("Intent URI mismatch for $tag", expectedUri, launched.dataString)
+        }
+
+        listNode.performScrollToNode(hasTestTag("dev_profile_back_button"))
         composeTestRule.onNodeWithTag("dev_profile_back_button").performClick()
         composeTestRule.waitForIdle()
         assertTrue(backTapped)
+    }
+
+    @Test
+    fun `developer profile screen renders cleanly in Light Mode without private repo links`() {
+        val stats = DatabaseStats(dictionaryWordsCount = 332567, idiomDbCount = 932)
+
+        composeTestRule.setContent {
+            LexoraTheme(themeMode = ThemeMode.LIGHT) {
+                DeveloperProfileScreen(
+                    stats = stats,
+                    onBack = {},
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag("dev_profile_avatar").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Abir 360").assertIsDisplayed()
+        val listNode = composeTestRule.onAllNodes(hasScrollToNodeAction()).onFirst()
+        listNode.performScrollToNode(hasTestTag("dev_website_link"))
+        composeTestRule.onNodeWithText("https://abirxdhack.github.io/autobiography").assertIsDisplayed()
+        listNode.performScrollToNode(hasTestTag("dev_github_link"))
+        composeTestRule.onNodeWithText("https://github.com/abirxdhack").assertIsDisplayed()
     }
 
     @Test
