@@ -2,11 +2,16 @@ name: Build & Release Lexora APK
 
 on:
   push:
-    branches: [ main, master ]
+    paths-ignore:
+      - 'releases/*.apk'
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: build-lexora-apk-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -15,6 +20,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -24,14 +31,30 @@ jobs:
       - name: Validate offline SQLite database
         run: python3 tools/validate_database.py --db app/src/main/assets/database/lexora.db
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
+
+      - name: Accept Android SDK licenses & install required SDK
+        run: |
+          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          if [ -z "$SDK_DIR" ] || [ ! -d "$SDK_DIR" ]; then
+            echo "ERROR: Android SDK directory not found"
+            exit 1
+          fi
+          SDKMGR="$(command -v sdkmanager || find "$SDK_DIR/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1)"
+          if [ -n "$SDKMGR" ]; then
+            yes | "$SDKMGR" --licenses || true
+            "$SDKMGR" "platform-tools" "platforms;android-37" || "$SDKMGR" "platform-tools" || true
+          fi
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+
+      - name: Ensure gradlew is executable
+        run: chmod +x gradlew
 
       - name: Create debug keystore for CI build
         run: |
@@ -42,25 +65,44 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-      - name: Build Debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon
+      - name: Build Lexora Debug APK
+        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
-      - name: Rename APK for direct download
-        run: cp app/build/outputs/apk/debug/app-debug.apk Lexora-v1.0.apk
+      - name: Stage APK into releases folder
+        run: |
+          mkdir -p releases
+          cp app/build/outputs/apk/debug/app-debug.apk releases/Lexora-v1.0.apk
+          ls -lh releases/Lexora-v1.0.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Lexora-debug-apk
-          path: Lexora-v1.0.apk
+          path: releases/Lexora-v1.0.apk
+          if-no-files-found: error
           retention-days: 30
+
+      - name: Commit APK to releases folder in repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f releases/Lexora-v1.0.apk
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update releases/Lexora-v1.0.apk [skip ci]"
+            git push origin "HEAD:${{ github.ref_name }}"
+          else
+            echo "releases/Lexora-v1.0.apk is already up to date."
+          fi
 
       - name: Publish Direct APK to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0-latest
+          target_commitish: ${{ github.sha }}
           name: Lexora v1.0 (Latest APK)
           body: Direct installable Lexora — The Master English–Bangla Dictionary APK built automatically with validated SQLite FTS5 database.
-          files: Lexora-v1.0.apk
+          files: releases/Lexora-v1.0.apk
+          fail_on_unmatched_files: true
+          make_latest: "true"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
