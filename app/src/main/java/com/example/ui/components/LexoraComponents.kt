@@ -146,6 +146,7 @@ fun buildHighlightedString(
 fun EntryTypeBadge(entryType: String, modifier: Modifier = Modifier) {
     val isDark = LocalLexoraMeta.current.isDark
     val (bg, fg) = when (entryType) {
+        "word" -> if (isDark) Color(0xFF1F2752) to Color(0xFFA5B4FC) else Color(0xFFEEF2FF) to Color(0xFF4338CA)
         "phrasal_verb" -> if (isDark) BadgePhrasalBgDark to BadgePhrasalFgDark else BadgePhrasalBgLight to BadgePhrasalFgLight
         "proverb" -> if (isDark) BadgeProverbBgDark to BadgeProverbFgDark else BadgeProverbBgLight to BadgeProverbFgLight
         "phrase" -> if (isDark) BadgePhraseBgDark to BadgePhraseFgDark else BadgePhraseBgLight to BadgePhraseFgLight
@@ -187,7 +188,7 @@ fun EntrySummaryCard(
                 ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = if (meta.isDark) 0.16f else 0.08f),
                 spotColor = MaterialTheme.colorScheme.primary.copy(alpha = if (meta.isDark) 0.2f else 0.1f),
             )
-            .testTag("entry_card_${entry.id}")
+            .testTag("entry_card_${entry.source.key}_${entry.id}")
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -200,7 +201,21 @@ fun EntrySummaryCard(
             verticalAlignment = Alignment.Top,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                EntryTypeBadge(entryType = entry.entryType)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    EntryTypeBadge(entryType = entry.entryType)
+                    if (entry.posLabel.isNotBlank()) {
+                        Text(
+                            text = entry.posLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
                 Spacer(modifier = Modifier.height(7.dp))
                 Text(
                     text = buildHighlightedString(entry.headword, highlightQuery, highlightBg, highlightFg),
@@ -209,27 +224,31 @@ fun EntrySummaryCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = buildHighlightedString(entry.meaningBn, highlightQuery, highlightBg, highlightFg),
-                    style = banglaTextStyle(sizeSp = 15.5f, weight = FontWeight.Medium, scale = meta.textScale),
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = buildHighlightedString(entry.meaningEn, highlightQuery, highlightBg, highlightFg),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                if (entry.meaningBn.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = buildHighlightedString(entry.meaningBn, highlightQuery, highlightBg, highlightFg),
+                        style = banglaTextStyle(sizeSp = 15.5f, weight = FontWeight.Medium, scale = meta.textScale),
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (entry.meaningEn.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = buildHighlightedString(entry.meaningEn, highlightQuery, highlightBg, highlightFg),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             Spacer(modifier = Modifier.width(4.dp))
             IconButton(
                 onClick = onToggleBookmark,
-                modifier = Modifier.testTag("bookmark_toggle_${entry.id}"),
+                modifier = Modifier.testTag("bookmark_toggle_${entry.source.key}_${entry.id}"),
             ) {
                 Icon(
                     imageVector = if (entry.isBookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
@@ -421,7 +440,7 @@ fun SearchSuggestionPanel(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 58.dp)
-                            .testTag("suggestion_row_${item.id}")
+                            .testTag("suggestion_row_${item.source.key}_${item.id}")
                             .clickable { onSuggestionClick(item) }
                             .padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -463,7 +482,7 @@ fun SearchSuggestionPanel(
                                     modifier = Modifier.weight(1f, fill = false),
                                 )
                                 Text(
-                                    text = "· ${EntryTypeFilter.displayLabelFor(item.entryType)}",
+                                    text = "· ${item.posLabel.ifBlank { EntryTypeFilter.displayLabelFor(item.entryType) }}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,

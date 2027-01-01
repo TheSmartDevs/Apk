@@ -58,6 +58,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.activity.compose.BackHandler
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.LocalContext
+import android.app.Activity
+import com.example.data.ActiveDetail
+import com.example.data.EntrySource
 import com.example.ui.LexoraTab
 import com.example.ui.LexoraUiState
 import com.example.ui.LexoraViewModel
@@ -67,6 +74,7 @@ import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.SearchScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SplashScreen
+import com.example.ui.screens.WordDetailScreen
 import com.example.ui.theme.LexoraPurple
 import com.example.ui.theme.LexoraPurpleBright
 import com.example.ui.theme.LexoraTheme
@@ -99,6 +107,7 @@ private val lexoraDestinations = listOf(
 @Composable
 private fun LexoraApp(viewModel: LexoraViewModel = viewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
 
     LexoraTheme(
         themeMode = state.themeMode,
@@ -109,17 +118,47 @@ private fun LexoraApp(viewModel: LexoraViewModel = viewModel()) {
                 SplashScreen(errorMessage = state.initError)
             }
 
-            state.selectedEntry != null -> {
-                val entry = state.selectedEntry ?: return@LexoraTheme
-                EntryDetailScreen(
-                    entry = entry,
-                    onBack = viewModel::closeEntryDetail,
-                    onToggleBookmark = { viewModel.toggleBookmark(entry.id) },
-                    onRelatedClick = viewModel::searchRelatedExpression,
-                )
+            state.activeDetail != null -> {
+                when (val active = state.activeDetail!!) {
+                    is ActiveDetail.Word -> WordDetailScreen(
+                        word = active.detail,
+                        defaultAccent = state.audioAccent,
+                        onBack = viewModel::navigateBackFromDetail,
+                        onToggleBookmark = { viewModel.toggleBookmark(active.ref) },
+                        onRelatedClick = { related ->
+                            viewModel.resolveAndOpenRelated(related, EntrySource.WORD)
+                        },
+                    )
+                    is ActiveDetail.Idiom -> EntryDetailScreen(
+                        entry = active.detail,
+                        onBack = viewModel::navigateBackFromDetail,
+                        onToggleBookmark = { viewModel.toggleBookmark(active.ref) },
+                        onRelatedClick = { related ->
+                            viewModel.resolveAndOpenRelated(related, EntrySource.IDIOM)
+                        },
+                    )
+                }
             }
 
             else -> {
+                // Proper Android system Back navigation:
+                // 1. Close active Home inline search first
+                // 2. Return from Search / Saved / Settings tabs back to Home
+                // 3. Only root Home screen prompts exit confirmation
+                BackHandler {
+                    when {
+                        state.activeTab == LexoraTab.HOME && state.isHomeSearchActive -> {
+                            viewModel.clearHomeSearch()
+                        }
+                        state.activeTab != LexoraTab.HOME -> {
+                            viewModel.selectTab(LexoraTab.HOME)
+                        }
+                        else -> {
+                            viewModel.requestExitConfirm(true)
+                        }
+                    }
+                }
+
                 BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                     val useNavRail = maxWidth >= 600.dp
 
@@ -169,6 +208,30 @@ private fun LexoraApp(viewModel: LexoraViewModel = viewModel()) {
                             }
                         }
                     }
+                }
+
+                if (state.showExitConfirm) {
+                    AlertDialog(
+                        onDismissRequest = { viewModel.requestExitConfirm(false) },
+                        title = { Text("Exit Lexora?") },
+                        text = { Text("Are you sure you want to close Lexora?") },
+                        confirmButton = {
+                            TextButton(
+                                onClick = {
+                                    viewModel.requestExitConfirm(false)
+                                    (context as? Activity)?.finish()
+                                },
+                                modifier = Modifier.testTag("confirm_exit_app"),
+                            ) {
+                                Text("Exit", color = MaterialTheme.colorScheme.primary)
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { viewModel.requestExitConfirm(false) }) {
+                                Text("Stay")
+                            }
+                        },
+                    )
                 }
             }
         }
@@ -295,7 +358,7 @@ private fun LexoraTabContent(
                 onSubmitHomeSearch = viewModel::submitHomeSearchToTab,
                 onSelectSearchDirection = viewModel::setSearchDirection,
                 onCategoryClick = viewModel::openCategoryInSearch,
-                onEntryClick = viewModel::openEntryDetail,
+                onEntryClick = { ref, query -> viewModel.openEntry(ref, query, pushToStack = false) },
                 onToggleBookmark = viewModel::toggleBookmark,
                 onOpenBookmarks = { viewModel.selectTab(LexoraTab.BOOKMARKS) },
                 onApplyRecentSearch = { viewModel.applyRecentSearch(it, onHome = true) },
@@ -309,7 +372,8 @@ private fun LexoraTabContent(
                 onSelectSearchDirection = viewModel::setSearchDirection,
                 onTypeFilterSelect = viewModel::selectTypeFilter,
                 onLetterSelect = viewModel::selectLetter,
-                onEntryClick = viewModel::openEntryDetail,
+                onLoadMore = viewModel::loadMoreSearchResults,
+                onEntryClick = { ref, query -> viewModel.openEntry(ref, query, pushToStack = false) },
                 onToggleBookmark = viewModel::toggleBookmark,
                 onApplyRecentSearch = { viewModel.applyRecentSearch(it, onHome = false) },
                 onDeleteRecentSearch = viewModel::deleteRecentSearch,
@@ -318,7 +382,7 @@ private fun LexoraTabContent(
 
             LexoraTab.BOOKMARKS -> BookmarksScreen(
                 state = state,
-                onEntryClick = { viewModel.openEntryDetail(it) },
+                onEntryClick = { ref -> viewModel.openEntry(ref, null, pushToStack = false) },
                 onToggleBookmark = viewModel::toggleBookmark,
                 onClearAllBookmarks = viewModel::clearAllBookmarks,
             )
@@ -327,6 +391,7 @@ private fun LexoraTabContent(
                 state = state,
                 onSelectTheme = viewModel::setThemeMode,
                 onSelectReadingSize = viewModel::setReadingSize,
+                onSelectAudioAccent = viewModel::setAudioAccent,
                 onClearHistory = viewModel::clearHistory,
                 onClearSearchHistory = viewModel::clearRecentSearches,
             )

@@ -20,6 +20,15 @@ enum class ReadingSize(val key: String, val scale: Float) {
     }
 }
 
+enum class AudioAccent(val key: String, val label: String) {
+    UK("uk", "UK"),
+    US("us", "US");
+
+    companion object {
+        fun fromKey(key: String?): AudioAccent = entries.firstOrNull { it.key == key } ?: US
+    }
+}
+
 enum class SearchDirection(val key: String, val pillLabel: String, val fullLabel: String) {
     BOTH("both", "EN ⇌ বাংলা", "English & বাংলা (Both)"),
     EN_TO_BN("en_bn", "EN → বাংলা", "English to বাংলা"),
@@ -30,8 +39,18 @@ enum class SearchDirection(val key: String, val pillLabel: String, val fullLabel
     }
 }
 
+enum class EntrySource(val key: String) {
+    WORD("word"),
+    IDIOM("idiom");
+
+    companion object {
+        fun fromKey(key: String?): EntrySource = entries.firstOrNull { it.key == key } ?: IDIOM
+    }
+}
+
 enum class EntryTypeFilter(val dbValue: String?, val label: String) {
     ALL(null, "All"),
+    WORD("word", "Words"),
     IDIOM("idiom", "Idioms"),
     PHRASAL_VERB("phrasal_verb", "Phrasal Verbs"),
     PROVERB("proverb", "Proverbs"),
@@ -50,6 +69,13 @@ enum class EntryTypeFilter(val dbValue: String?, val label: String) {
     }
 }
 
+data class EntryRef(
+    val source: EntrySource,
+    val id: Int,
+) {
+    val uniqueKey: String get() = "${source.key}:$id"
+}
+
 data class DictionaryEntrySummary(
     val id: Int,
     val headword: String,
@@ -58,7 +84,12 @@ data class DictionaryEntrySummary(
     val meaningBn: String,
     val firstLetter: String,
     val isBookmarked: Boolean = false,
-)
+    val source: EntrySource = EntrySource.IDIOM,
+    val posLabel: String = "",
+) {
+    val uniqueKey: String get() = "${source.key}:$id"
+    val ref: EntryRef get() = EntryRef(source, id)
+}
 
 data class DictionaryEntryDetail(
     val id: Int,
@@ -75,12 +106,106 @@ data class DictionaryEntryDetail(
     val isBookmarked: Boolean,
 )
 
+data class WordPronunciation(
+    val ipa: String? = null,
+    val ukIpa: String? = null,
+    val usIpa: String? = null,
+    val bangla: String? = null,
+) {
+    val hasAny: Boolean
+        get() = listOfNotNull(ipa, ukIpa, usIpa, bangla).any { it.isNotBlank() }
+}
+
+data class WordExample(
+    val english: String,
+    val bangla: String? = null,
+)
+
+data class WordMeaning(
+    val id: Int,
+    val partOfSpeech: String? = null,
+    val banglaMeanings: List<String> = emptyList(),
+    val englishDefinition: String? = null,
+    val banglaDefinition: String? = null,
+    val examples: List<WordExample> = emptyList(),
+    val synonyms: List<String> = emptyList(),
+    val antonyms: List<String> = emptyList(),
+)
+
+data class WordForms(
+    val base: String? = null,
+    val thirdPerson: String? = null,
+    val past: String? = null,
+    val pastParticiple: String? = null,
+    val presentParticiple: String? = null,
+    val relatedForms: List<String> = emptyList(),
+) {
+    val hasExtraForms: Boolean
+        get() = listOfNotNull(thirdPerson, past, pastParticiple, presentParticiple).any { it.isNotBlank() } ||
+            relatedForms.isNotEmpty()
+}
+
+data class WordEtymology(
+    val origin: String? = null,
+    val description: String? = null,
+) {
+    val hasAny: Boolean get() = !origin.isNullOrBlank() || !description.isNullOrBlank()
+}
+
+data class WordAudio(
+    val uk: String? = null,
+    val us: String? = null,
+) {
+    val hasAny: Boolean get() = !uk.isNullOrBlank() || !us.isNullOrBlank()
+}
+
+data class WordDetail(
+    val id: Int,
+    val word: String,
+    val normalizedWord: String,
+    val pronunciation: WordPronunciation,
+    val partsOfSpeech: List<String>,
+    val meanings: List<WordMeaning>,
+    val wordForms: WordForms,
+    val phrasalVerbs: List<String>,
+    val idioms: List<String>,
+    val etymology: WordEtymology,
+    val audio: WordAudio,
+    val isBookmarked: Boolean,
+) {
+    val allSynonyms: List<String>
+        get() = meanings.flatMap { it.synonyms }.map { it.trim() }
+            .filter { it.isNotEmpty() && !it.equals(word, ignoreCase = true) }
+            .distinctBy { it.lowercase() }
+
+    val allAntonyms: List<String>
+        get() = meanings.flatMap { it.antonyms }.map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinctBy { it.lowercase() }
+}
+
+sealed interface ActiveDetail {
+    val ref: EntryRef
+
+    data class Idiom(val detail: DictionaryEntryDetail) : ActiveDetail {
+        override val ref: EntryRef = EntryRef(EntrySource.IDIOM, detail.id)
+    }
+
+    data class Word(val detail: WordDetail) : ActiveDetail {
+        override val ref: EntryRef = EntryRef(EntrySource.WORD, detail.id)
+    }
+}
+
 data class DatabaseStats(
     val totalEntries: Int = 0,
+    val dictionaryWordsCount: Int = 0,
+    val idiomDbCount: Int = 0,
     val idiomsCount: Int = 0,
     val phrasalVerbsCount: Int = 0,
     val proverbsCount: Int = 0,
     val phrasesCount: Int = 0,
+    val importedPartsCount: Int = 0,
+    val totalOriginalWordsExpected: Int = 0,
     val schemaVersion: String = "1",
     val datasetScope: String = "idioms_v1",
     val builtAtUtc: String = "",
@@ -91,6 +216,7 @@ data class SearchResult(
     val entries: List<DictionaryEntrySummary>,
     val elapsedMs: Double,
     val usedFts: Boolean,
+    val hasMore: Boolean = false,
 )
 
 data class HistoryItem(

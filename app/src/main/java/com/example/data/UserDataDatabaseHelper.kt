@@ -7,39 +7,28 @@ import android.database.sqlite.SQLiteOpenHelper
 
 /**
  * Separate user-data SQLite database for bookmarks, viewed entry history,
- * and recent search queries. Kept isolated from `lexora.db` so dictionary
- * updates preserve all user progress.
+ * and recent search queries. Kept isolated from both `lexora.db` and `dictionary.db`
+ * so dictionary updates preserve all user progress.
+ *
+ * Schema v3 adds `source` ('word' | 'idiom') to composite primary keys so
+ * dictionary word IDs (1..332k+) never collide with idiom IDs (1..932).
  */
 class UserDataDatabaseHelper(context: Context) :
     SQLiteOpenHelper(context, DB_NAME, null, DB_VERSION) {
 
     companion object {
         private const val DB_NAME = "lexora_user.db"
-        private const val DB_VERSION = 2
+        private const val DB_VERSION = 3
         private const val TABLE_BOOKMARKS = "bookmarks"
         private const val TABLE_HISTORY = "history"
         private const val TABLE_SEARCH_HISTORY = "search_history"
-        private const val MAX_HISTORY_ROWS = 60
+        private const val MAX_HISTORY_ROWS = 80
         private const val MAX_SEARCH_HISTORY_ROWS = 20
     }
 
     override fun onCreate(db: SQLiteDatabase) {
-        db.execSQL(
-            """
-            CREATE TABLE IF NOT EXISTS $TABLE_BOOKMARKS (
-                entry_id   INTEGER PRIMARY KEY,
-                created_at INTEGER NOT NULL
-            )
-            """.trimIndent()
-        )
-        db.execSQL(
-            """
-            CREATE TABLE IF NOT EXISTS $TABLE_HISTORY (
-                entry_id  INTEGER PRIMARY KEY,
-                viewed_at INTEGER NOT NULL
-            )
-            """.trimIndent()
-        )
+        createBookmarksTableV3(db)
+        createHistoryTableV3(db)
         createSearchHistoryTable(db)
     }
 
@@ -47,6 +36,35 @@ class UserDataDatabaseHelper(context: Context) :
         if (oldVersion < 2) {
             createSearchHistoryTable(db)
         }
+        if (oldVersion < 3) {
+            migrateToV3WithSource(db)
+        }
+    }
+
+    private fun createBookmarksTableV3(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS $TABLE_BOOKMARKS (
+                source     TEXT NOT NULL DEFAULT 'idiom',
+                entry_id   INTEGER NOT NULL,
+                created_at INTEGER NOT NULL,
+                PRIMARY KEY (source, entry_id)
+            )
+            """.trimIndent()
+        )
+    }
+
+    private fun createHistoryTableV3(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS $TABLE_HISTORY (
+                source    TEXT NOT NULL DEFAULT 'idiom',
+                entry_id  INTEGER NOT NULL,
+                viewed_at INTEGER NOT NULL,
+                PRIMARY KEY (source, entry_id)
+            )
+            """.trimIndent()
+        )
     }
 
     private fun createSearchHistoryTable(db: SQLiteDatabase) {
@@ -60,33 +78,62 @@ class UserDataDatabaseHelper(context: Context) :
         )
     }
 
-    fun getBookmarkIdsOrdered(): List<Int> {
-        val ids = mutableListOf<Int>()
-        readableDatabase.rawQuery(
-            "SELECT entry_id FROM $TABLE_BOOKMARKS ORDER BY created_at DESC",
-            null,
-        ).use { c ->
-            while (c.moveToNext()) ids.add(c.getInt(0))
-        }
-        return ids
+    private fun migrateToV3WithSource(db: SQLiteDatabase) {
+        db.execSQL("ALTER TABLE $TABLE_BOOKMARKS RENAME TO bookmarks_v2")
+        createBookmarksTableV3(db)
+        db.execSQL(
+            """
+            INSERT OR IGNORE INTO $TABLE_BOOKMARKS (source, entry_id, created_at)
+            SELECT 'idiom', entry_id, created_at FROM bookmarks_v2
+            """.trimIndent()
+        )
+        db.execSQL("DROP TABLE bookmarks_v2")
+
+        db.execSQL("ALTER TABLE $TABLE_HISTORY RENAME TO history_v2")
+        createHistoryTableV3(db)
+        db.execSQL(
+            """
+            INSERT OR IGNORE INTO $TABLE_HISTORY (source, entry_id, viewed_at)
+            SELECT 'idiom', entry_id, viewed_at FROM history_v2
+            """.trimIndent()
+        )
+        db.execSQL("DROP TABLE history_v2")
     }
 
-    fun getBookmarkIdSet(): Set<Int> = getBookmarkIdsOrdered().toHashSet()
-
-    fun isBookmarked(entryId: Int): Boolean {
+    fun getBookmarkRefsOrdered(): List<EntryRef> {
+        val refs = mutableListOf<EntryRef>()
         readableDatabase.rawQuery(
-            "SELECT 1 FROM $TABLE_BOOKMARKS WHERE entry_id = ? LIMIT 1",
-            arrayOf(entryId.toString()),
+            "SELECT source, entry_id FROM $TABLE_BOOKMARKS ORDER BY created_at DESC",
+            null,
+        ).use { c ->
+            while (c.moveToNext()) {
+                refs.add(EntryRef(EntrySource.fromKey(c.getString(0)), c.getInt(1)))
+            }
+        }
+        return refs
+    }
+
+    fun getBookmarkKeySet(): Set<String> = getBookmarkRefsOrdered().map { it.uniqueKey }.toHashSet()
+
+    fun isBookmarked(source: EntrySource, entryId: Int): Boolean {
+        readableDatabase.rawQuery(
+            "SELECT 1 FROM $TABLE_BOOKMARKS WHERE source = ? AND entry_id = ? LIMIT 1",
+            arrayOf(source.key, entryId.toString()),
         ).use { return it.moveToFirst() }
     }
 
-    fun toggleBookmark(entryId: Int): Boolean {
+    fun toggleBookmark(source: EntrySource, entryId: Int): Boolean {
         val db = writableDatabase
-        return if (isBookmarked(entryId)) {
-            db.delete(TABLE_BOOKMARKS, "entry_id = ?", arrayOf(entryId.toString()))
+        return if (isBookmarked(source, entryId)) {
+            db.delete(
+                TABLE_BOOKMARKS,
+                "source = ? AND entry_id = ?",
+                arrayOf(source.key, entryId.toString()),
+            )
             false
         } else {
             val values = ContentValues().apply {
+                put("source", source.key)
                 put("entry_id", entryId)
                 put("created_at", System.currentTimeMillis())
             }
@@ -99,9 +146,10 @@ class UserDataDatabaseHelper(context: Context) :
         writableDatabase.delete(TABLE_BOOKMARKS, null, null)
     }
 
-    fun recordHistory(entryId: Int) {
+    fun recordHistory(source: EntrySource, entryId: Int) {
         val db = writableDatabase
         val values = ContentValues().apply {
+            put("source", source.key)
             put("entry_id", entryId)
             put("viewed_at", System.currentTimeMillis())
         }
@@ -109,8 +157,8 @@ class UserDataDatabaseHelper(context: Context) :
         db.execSQL(
             """
             DELETE FROM $TABLE_HISTORY
-            WHERE entry_id NOT IN (
-                SELECT entry_id FROM $TABLE_HISTORY
+            WHERE (source || ':' || entry_id) NOT IN (
+                SELECT (source || ':' || entry_id) FROM $TABLE_HISTORY
                 ORDER BY viewed_at DESC
                 LIMIT $MAX_HISTORY_ROWS
             )
@@ -118,13 +166,15 @@ class UserDataDatabaseHelper(context: Context) :
         )
     }
 
-    fun getHistoryEntries(limit: Int = 20): List<Pair<Int, Long>> {
-        val result = mutableListOf<Pair<Int, Long>>()
+    fun getHistoryEntries(limit: Int = 20): List<Pair<EntryRef, Long>> {
+        val result = mutableListOf<Pair<EntryRef, Long>>()
         readableDatabase.rawQuery(
-            "SELECT entry_id, viewed_at FROM $TABLE_HISTORY ORDER BY viewed_at DESC LIMIT ?",
+            "SELECT source, entry_id, viewed_at FROM $TABLE_HISTORY ORDER BY viewed_at DESC LIMIT ?",
             arrayOf(limit.toString()),
         ).use { c ->
-            while (c.moveToNext()) result.add(c.getInt(0) to c.getLong(1))
+            while (c.moveToNext()) {
+                result.add(EntryRef(EntrySource.fromKey(c.getString(0)), c.getInt(1)) to c.getLong(2))
+            }
         }
         return result
     }

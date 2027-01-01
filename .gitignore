@@ -17,3 +17,9 @@ local.properties
 .env
 debug.keystore
 .android-preview/
+.build-outputs/
+assets/database/dictionary.db
+app/src/main/assets/database/dictionary.db
+*.db.tmp
+*.db.bak
+public/assets/aistudio/output_part_*.json

@@ -104,6 +104,8 @@ import com.example.ui.theme.LocalLexoraMeta
 import com.example.ui.theme.banglaTextStyle
 import java.util.Locale
 
+import com.example.data.EntryRef
+
 @Composable
 fun HomeScreen(
     state: LexoraUiState,
@@ -113,8 +115,8 @@ fun HomeScreen(
     onSubmitHomeSearch: () -> Unit,
     onSelectSearchDirection: (SearchDirection) -> Unit,
     onCategoryClick: (EntryTypeFilter) -> Unit,
-    onEntryClick: (Int, String?) -> Unit,
-    onToggleBookmark: (Int) -> Unit,
+    onEntryClick: (EntryRef, String?) -> Unit,
+    onToggleBookmark: (EntryRef) -> Unit,
     onOpenBookmarks: () -> Unit,
     onApplyRecentSearch: (String) -> Unit,
     onDeleteRecentSearch: (String) -> Unit,
@@ -470,7 +472,7 @@ fun HomeScreen(
                                 elapsedMs = state.homeSearchMs,
                                 onSuggestionClick = { item ->
                                     focusManager.clearFocus()
-                                    onEntryClick(item.id, state.homeQuery)
+                                    onEntryClick(item.ref, state.homeQuery)
                                 },
                                 onRecentClick = onApplyRecentSearch,
                                 onDeleteRecent = onDeleteRecentSearch,
@@ -495,24 +497,24 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     StatMiniCard(
-                        label = "Expressions",
-                        value = state.stats.totalEntries.toString(),
+                        label = "Words",
+                        value = String.format("%,d", state.stats.dictionaryWordsCount),
                         icon = Icons.AutoMirrored.Rounded.MenuBook,
-                        onClick = { onCategoryClick(EntryTypeFilter.ALL) },
+                        onClick = { onCategoryClick(EntryTypeFilter.WORD) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    StatMiniCard(
+                        label = "Idioms",
+                        value = String.format("%,d", state.stats.idiomDbCount),
+                        icon = Icons.Rounded.Star,
+                        onClick = { onCategoryClick(EntryTypeFilter.IDIOM) },
                         modifier = Modifier.weight(1f),
                     )
                     StatMiniCard(
                         label = "Saved",
-                        value = state.bookmarks.size.toString(),
+                        value = String.format("%,d", state.bookmarks.size),
                         icon = Icons.Rounded.Bookmark,
                         onClick = onOpenBookmarks,
-                        modifier = Modifier.weight(1f),
-                    )
-                    StatMiniCard(
-                        label = "Viewed",
-                        value = state.historyCount.toString(),
-                        icon = Icons.Rounded.History,
-                        onClick = { onCategoryClick(EntryTypeFilter.ALL) },
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -523,8 +525,8 @@ fun HomeScreen(
                 item {
                     ExpressionOfTheDayCard(
                         entry = eotd,
-                        onClick = { onEntryClick(eotd.id, null) },
-                        onToggleBookmark = { onToggleBookmark(eotd.id) },
+                        onClick = { onEntryClick(eotd.ref, null) },
+                        onToggleBookmark = { onToggleBookmark(eotd.ref) },
                         modifier = Modifier
                             .widthIn(max = 840.dp)
                             .fillMaxWidth()
@@ -607,8 +609,8 @@ fun HomeScreen(
                 item {
                     RecentlyViewedSpotlightCard(
                         entry = spotlight,
-                        onClick = { onEntryClick(spotlight.id, null) },
-                        onToggleBookmark = { onToggleBookmark(spotlight.id) },
+                        onClick = { onEntryClick(spotlight.ref, null) },
+                        onToggleBookmark = { onToggleBookmark(spotlight.ref) },
                         modifier = Modifier
                             .widthIn(max = 840.dp)
                             .fillMaxWidth()
@@ -1071,15 +1073,17 @@ private fun RecentlyViewedSpotlightCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = entry.meaningEn,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        color = if (isDark) Color(0xFFCBC8DF) else Color(0xFF424663),
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                if (entry.meaningEn.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = entry.meaningEn,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            color = if (isDark) Color(0xFFCBC8DF) else Color(0xFF424663),
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }

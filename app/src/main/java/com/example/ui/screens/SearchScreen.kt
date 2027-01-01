@@ -81,6 +81,10 @@ import com.example.ui.theme.LocalLexoraMeta
 import com.example.ui.theme.banglaTextStyle
 import java.util.Locale
 
+import com.example.data.EntryRef
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.CircularProgressIndicator
+
 @Composable
 fun SearchScreen(
     state: LexoraUiState,
@@ -88,8 +92,9 @@ fun SearchScreen(
     onSelectSearchDirection: (SearchDirection) -> Unit,
     onTypeFilterSelect: (EntryTypeFilter) -> Unit,
     onLetterSelect: (String) -> Unit,
-    onEntryClick: (Int, String?) -> Unit,
-    onToggleBookmark: (Int) -> Unit,
+    onLoadMore: () -> Unit,
+    onEntryClick: (EntryRef, String?) -> Unit,
+    onToggleBookmark: (EntryRef) -> Unit,
     onApplyRecentSearch: (String) -> Unit,
     onDeleteRecentSearch: (String) -> Unit,
     onClearRecentSearches: () -> Unit,
@@ -403,9 +408,11 @@ fun SearchScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             val countLabel = if (state.searchQuery.isBlank()) {
-                "Showing ${state.searchResults.size} expressions"
+                val suffix = if (state.hasMoreResults) "+" else ""
+                "Showing ${state.searchResults.size}$suffix entries"
             } else {
-                "${state.searchResults.size} live match${if (state.searchResults.size == 1) "" else "es"}"
+                val suffix = if (state.hasMoreResults) "+" else ""
+                "${state.searchResults.size}$suffix live match${if (state.searchResults.size == 1 && !state.hasMoreResults) "" else "es"}"
             }
             Text(
                 text = countLabel,
@@ -413,9 +420,8 @@ fun SearchScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (state.lastSearchMs > 0.0) {
-                val engine = if (state.searchQuery.isBlank()) "Index" else if (state.lastSearchUsedFts) "FTS5 + Prefix" else "Prefix"
                 Text(
-                    text = String.format(Locale.US, "%s · %.1f ms", engine, state.lastSearchMs),
+                    text = String.format(Locale.US, "Offline · %.1f ms", state.lastSearchMs),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -447,17 +453,45 @@ fun SearchScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                items(state.searchResults, key = { it.id }) { entry ->
+                items(state.searchResults, key = { it.uniqueKey }) { entry ->
                     EntrySummaryCard(
                         entry = entry,
                         onClick = {
                             focusManager.clearFocus()
-                            onEntryClick(entry.id, state.searchQuery)
+                            onEntryClick(entry.ref, state.searchQuery)
                         },
-                        onToggleBookmark = { onToggleBookmark(entry.id) },
+                        onToggleBookmark = { onToggleBookmark(entry.ref) },
                         highlightQuery = state.searchQuery,
                         modifier = Modifier.widthIn(max = 840.dp),
                     )
+                }
+
+                if (state.hasMoreResults) {
+                    item(key = "load_more_button") {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            OutlinedButton(
+                                onClick = onLoadMore,
+                                enabled = !state.isLoadingMore,
+                                modifier = Modifier.testTag("load_more_results_button"),
+                            ) {
+                                if (state.isLoadingMore) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        strokeWidth = 2.dp,
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("Loading…")
+                                } else {
+                                    Text("Load more results")
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

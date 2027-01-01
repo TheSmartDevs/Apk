@@ -56,11 +56,15 @@ import com.example.ui.components.LexoraAsyncArt
 import com.example.ui.theme.LexoraPurple
 import com.example.ui.theme.LocalLexoraMeta
 
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import com.example.data.AudioAccent
+
 @Composable
 fun SettingsScreen(
     state: LexoraUiState,
     onSelectTheme: (ThemeMode) -> Unit,
     onSelectReadingSize: (ReadingSize) -> Unit,
+    onSelectAudioAccent: (AudioAccent) -> Unit,
     onClearHistory: () -> Unit,
     onClearSearchHistory: () -> Unit,
     modifier: Modifier = Modifier,
@@ -166,6 +170,44 @@ fun SettingsScreen(
                             }
                         }
                     }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = "Default Pronunciation Accent",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    val accentOptions = listOf(
+                        AudioAccent.US to "US English",
+                        AudioAccent.UK to "UK English",
+                    )
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                        accentOptions.forEachIndexed { index, (accent, label) ->
+                            SegmentedButton(
+                                selected = state.audioAccent == accent,
+                                onClick = { onSelectAudioAccent(accent) },
+                                shape = SegmentedButtonDefaults.itemShape(index = index, count = accentOptions.size),
+                                colors = SegmentedButtonDefaults.colors(
+                                    activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    activeContentColor = MaterialTheme.colorScheme.primary,
+                                ),
+                                modifier = Modifier.testTag("accent_${accent.key}"),
+                            ) {
+                                Text(label, maxLines = 1)
+                            }
+                        }
+                    }
                 }
             }
 
@@ -231,40 +273,24 @@ fun SettingsScreen(
                 }
             }
 
-            // Offline Database Stats Card
+            // Offline Library Summary Card (user-friendly, no internal DB details)
             item {
                 SettingsSectionCard(
-                    title = stringResource(R.string.settings_database_info),
+                    title = "Offline Library",
                     icon = Icons.Rounded.Storage,
                     modifier = Modifier.widthIn(max = 840.dp),
                 ) {
-                    InfoRow("Total Expressions", state.stats.totalEntries.toString())
-                    InfoRow("Idioms", state.stats.idiomsCount.toString())
-                    InfoRow("Phrasal Verbs", state.stats.phrasalVerbsCount.toString())
-                    InfoRow("Proverbs", state.stats.proverbsCount.toString())
-                    InfoRow("Phrases", state.stats.phrasesCount.toString())
+                    InfoRow("Dictionary Words", String.format("%,d", state.stats.dictionaryWordsCount))
+                    InfoRow("Idioms", String.format("%,d", state.stats.idiomsCount))
+                    InfoRow("Phrasal Verbs", String.format("%,d", state.stats.phrasalVerbsCount))
+                    InfoRow("Proverbs", String.format("%,d", state.stats.proverbsCount))
+                    InfoRow("Phrases", String.format("%,d", state.stats.phrasesCount))
                     HorizontalDivider(
                         color = MaterialTheme.colorScheme.outlineVariant,
                         modifier = Modifier.padding(vertical = 8.dp),
                     )
-                    InfoRow("Schema Version", "v${state.stats.schemaVersion}")
-                    InfoRow("Dataset Scope", state.stats.datasetScope)
-                    InfoRow("Search Engine", "Live Prefix + SQLite FTS5")
-                    if (state.stats.sources.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "Authorized Sources",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        state.stats.sources.forEach { src ->
-                            Text(
-                                text = "• $src",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+                    InfoRow("Saved Bookmarks", String.format("%,d", state.bookmarks.size))
+                    InfoRow("Offline Access", "Ready")
                 }
             }
 

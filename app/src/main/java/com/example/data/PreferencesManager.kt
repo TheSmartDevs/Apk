@@ -15,6 +15,7 @@ class PreferencesManager(private val context: Context) {
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val READING_SIZE = stringPreferencesKey("reading_size")
+        val AUDIO_ACCENT = stringPreferencesKey("audio_accent")
     }
 
     val themeMode: Flow<ThemeMode> = context.lexoraDataStore.data.map { prefs ->
@@ -23,6 +24,10 @@ class PreferencesManager(private val context: Context) {
 
     val readingSize: Flow<ReadingSize> = context.lexoraDataStore.data.map { prefs ->
         ReadingSize.fromKey(prefs[Keys.READING_SIZE])
+    }
+
+    val audioAccent: Flow<AudioAccent> = context.lexoraDataStore.data.map { prefs ->
+        AudioAccent.fromKey(prefs[Keys.AUDIO_ACCENT])
     }
 
     suspend fun setThemeMode(mode: ThemeMode) {
@@ -34,6 +39,12 @@ class PreferencesManager(private val context: Context) {
     suspend fun setReadingSize(size: ReadingSize) {
         context.lexoraDataStore.edit { prefs ->
             prefs[Keys.READING_SIZE] = size.key
+        }
+    }
+
+    suspend fun setAudioAccent(accent: AudioAccent) {
+        context.lexoraDataStore.edit { prefs ->
+            prefs[Keys.AUDIO_ACCENT] = accent.key
         }
     }
 }

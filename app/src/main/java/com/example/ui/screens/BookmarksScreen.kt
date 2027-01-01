@@ -39,11 +39,13 @@ import com.example.ui.LexoraUiState
 import com.example.ui.components.EmptyStatePanel
 import com.example.ui.components.EntrySummaryCard
 
+import com.example.data.EntryRef
+
 @Composable
 fun BookmarksScreen(
     state: LexoraUiState,
-    onEntryClick: (Int) -> Unit,
-    onToggleBookmark: (Int) -> Unit,
+    onEntryClick: (EntryRef) -> Unit,
+    onToggleBookmark: (EntryRef) -> Unit,
     onClearAllBookmarks: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -108,11 +110,11 @@ fun BookmarksScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                items(state.bookmarks, key = { it.id }) { entry ->
+                items(state.bookmarks, key = { it.uniqueKey }) { entry ->
                     EntrySummaryCard(
                         entry = entry,
-                        onClick = { onEntryClick(entry.id) },
-                        onToggleBookmark = { onToggleBookmark(entry.id) },
+                        onClick = { onEntryClick(entry.ref) },
+                        onToggleBookmark = { onToggleBookmark(entry.ref) },
                         modifier = Modifier.widthIn(max = 840.dp),
                     )
                 }
