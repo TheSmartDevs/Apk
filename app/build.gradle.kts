@@ -1,5 +1,8 @@
+import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.SequenceInputStream
+import java.util.Collections
 import java.util.zip.GZIPInputStream
 
 plugins {
@@ -98,36 +101,75 @@ val prepareOfflineDatabases by tasks.registering {
       }
     }
 
-    val gzSrc = sourceDir.file("dictionary.db.gz").asFile
-    val dictDst = outDir.resolve("dictionary.db")
-    if (gzSrc.isFile) {
-      val needsExtract = !dictDst.isFile || dictDst.length() == 0L || dictDst.lastModified() < gzSrc.lastModified()
-      if (needsExtract) {
-        val firstBytes = ByteArray(2)
-        FileInputStream(gzSrc).use { it.read(firstBytes) }
-        val isGzip = (firstBytes[0] == 0x1f.toByte() && firstBytes[1] == 0x8b.toByte())
-        if (!isGzip) {
-          throw GradleException(
-            "data/database/dictionary.db.gz is not a valid gzip archive (if using Git LFS, run 'git lfs pull' first)."
-          )
+    fun hasGzipMagic(file: File): Boolean {
+      if (!file.isFile || file.length() < 2L) return false
+      val magic = ByteArray(2)
+      FileInputStream(file).use { it.read(magic) }
+      return magic[0] == 0x1f.toByte() && magic[1] == 0x8b.toByte()
+    }
+
+    fun extractStreamToDict(stream: java.io.InputStream, dictDst: File, stampMs: Long) {
+      val tmp = outDir.resolve("dictionary.db.tmp")
+      GZIPInputStream(stream.buffered(64 * 1024)).use { input ->
+        FileOutputStream(tmp).buffered(64 * 1024).use { output ->
+          input.copyTo(output, bufferSize = 64 * 1024)
         }
-        val tmp = outDir.resolve("dictionary.db.tmp")
-        GZIPInputStream(FileInputStream(gzSrc).buffered(64 * 1024)).use { input ->
-          FileOutputStream(tmp).buffered(64 * 1024).use { output ->
-            input.copyTo(output, bufferSize = 64 * 1024)
+      }
+      if (dictDst.exists()) dictDst.delete()
+      if (!tmp.renameTo(dictDst)) {
+        tmp.copyTo(dictDst, overwrite = true)
+        tmp.delete()
+      }
+      dictDst.setLastModified(stampMs)
+    }
+
+    val srcDirFile = sourceDir.asFile
+    val gzSrc = sourceDir.file("dictionary.db.gz").asFile
+    val rawSrc = sourceDir.file("dictionary.db").asFile
+    val gzParts = srcDirFile
+      .listFiles { file -> file.isFile && file.name.startsWith("dictionary.db.gz.part") }
+      ?.sortedBy { it.name }
+      .orEmpty()
+    val dictDst = outDir.resolve("dictionary.db")
+
+    when {
+      gzSrc.isFile && hasGzipMagic(gzSrc) -> {
+        val needsExtract = !dictDst.isFile || dictDst.length() == 0L || dictDst.lastModified() < gzSrc.lastModified()
+        if (needsExtract) {
+          FileInputStream(gzSrc).use { extractStreamToDict(it, dictDst, gzSrc.lastModified()) }
+        }
+      }
+      gzParts.isNotEmpty() -> {
+        val newestPartMs = gzParts.maxOf { it.lastModified() }
+        val needsExtract = !dictDst.isFile || dictDst.length() == 0L || dictDst.lastModified() < newestPartMs
+        if (needsExtract) {
+          if (!hasGzipMagic(gzParts.first())) {
+            throw GradleException(
+              "data/database/${gzParts.first().name} is not a valid gzip archive segment."
+            )
+          }
+          val streams = gzParts.map { FileInputStream(it).buffered(64 * 1024) }
+          try {
+            SequenceInputStream(Collections.enumeration(streams)).use { combined ->
+              extractStreamToDict(combined, dictDst, newestPartMs)
+            }
+          } finally {
+            streams.forEach { runCatching { it.close() } }
           }
         }
-        if (dictDst.exists()) dictDst.delete()
-        if (!tmp.renameTo(dictDst)) {
-          tmp.copyTo(dictDst, overwrite = true)
-          tmp.delete()
-        }
-        dictDst.setLastModified(gzSrc.lastModified())
       }
-    } else if (!dictDst.isFile || dictDst.length() == 0L) {
-      throw GradleException(
-        "Missing canonical database: expected data/database/dictionary.db.gz or app/src/main/assets/database/dictionary.db"
-      )
+      rawSrc.isFile && rawSrc.length() > 300_000_000L -> {
+        val needsCopy = !dictDst.isFile || dictDst.length() != rawSrc.length() || dictDst.lastModified() < rawSrc.lastModified()
+        if (needsCopy) {
+          rawSrc.copyTo(dictDst, overwrite = true)
+          dictDst.setLastModified(rawSrc.lastModified())
+        }
+      }
+      !dictDst.isFile || dictDst.length() == 0L -> {
+        throw GradleException(
+          "Missing canonical database: expected data/database/dictionary.db.gz, dictionary.db.gz.part*, dictionary.db, or app/src/main/assets/database/dictionary.db"
+        )
+      }
     }
   }
 }

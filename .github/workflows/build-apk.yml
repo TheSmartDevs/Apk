@@ -22,41 +22,135 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          lfs: true
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Prepare offline SQLite databases from local data/database/
+      - name: Prepare offline SQLite databases (local archive, split parts, or release fallback)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
         run: |
+          set -euo pipefail
           SOURCE_DIR="data/database"
           DB_DIR="app/src/main/assets/database"
           DB_PATH="$DB_DIR/dictionary.db"
+          TMP_GZ="$(mktemp /tmp/dictionary.db.XXXXXX.gz)"
+          TMP_DIR="$(mktemp -d /tmp/dict_release.XXXXXX)"
+          trap 'rm -f "$TMP_GZ" "$DB_PATH.tmp"; rm -rf "$TMP_DIR"' EXIT
           mkdir -p "$DB_DIR"
 
           for f in lexora.db prepositions.db; do
-            if [ ! -s "$SOURCE_DIR/$f" ]; then
+            if [ -s "$SOURCE_DIR/$f" ]; then
+              cp -f "$SOURCE_DIR/$f" "$DB_DIR/$f"
+            elif [ -s "$DB_DIR/$f" ]; then
+              echo "::warning::Using existing $DB_DIR/$f (missing $SOURCE_DIR/$f)"
+            else
               echo "ERROR: Missing canonical database $SOURCE_DIR/$f"
               exit 1
             fi
-            cp -f "$SOURCE_DIR/$f" "$DB_DIR/$f"
           done
 
-          if [ ! -s "$SOURCE_DIR/dictionary.db.gz" ]; then
-            echo "ERROR: Missing canonical archive $SOURCE_DIR/dictionary.db.gz"
+          extract_gz() {
+            local gz_file="$1"
+            echo "Verifying gzip integrity of $gz_file..."
+            if ! gzip -t "$gz_file"; then
+              return 1
+            fi
+            echo "Decompressing $gz_file -> $DB_PATH..."
+            gunzip -c "$gz_file" > "$DB_PATH.tmp"
+            mv -f "$DB_PATH.tmp" "$DB_PATH"
+            return 0
+          }
+
+          RESOLVED=0
+
+          # 1. Single local canonical archive (valid gzip, not an LFS pointer)
+          if [ "$RESOLVED" -eq 0 ] && [ -s "$SOURCE_DIR/dictionary.db.gz" ]; then
+            if extract_gz "$SOURCE_DIR/dictionary.db.gz"; then
+              echo "Resolved dictionary.db from $SOURCE_DIR/dictionary.db.gz"
+              RESOLVED=1
+            else
+              echo "::warning::$SOURCE_DIR/dictionary.db.gz is invalid or an LFS pointer; trying other sources..."
+            fi
+          fi
+
+          # 2. Split zero-LFS local archive chunks (dictionary.db.gz.part00, part01, ...)
+          if [ "$RESOLVED" -eq 0 ]; then
+            mapfile -t PARTS < <(find "$SOURCE_DIR" -maxdepth 1 -type f -name 'dictionary.db.gz.part*' | sort)
+            if [ "${#PARTS[@]}" -gt 0 ]; then
+              echo "Reassembling ${#PARTS[@]} split archive chunk(s) from $SOURCE_DIR..."
+              cat "${PARTS[@]}" > "$TMP_GZ"
+              if extract_gz "$TMP_GZ"; then
+                echo "Resolved dictionary.db from split chunks in $SOURCE_DIR"
+                RESOLVED=1
+              else
+                echo "::warning::Split chunks in $SOURCE_DIR failed gzip verification; trying other sources..."
+              fi
+            fi
+          fi
+
+          # 3. Direct uncompressed dictionary.db in data/database/
+          if [ "$RESOLVED" -eq 0 ] && [ -s "$SOURCE_DIR/dictionary.db" ]; then
+            SIZE=$(stat -c%s "$SOURCE_DIR/dictionary.db")
+            if [ "$SIZE" -gt 300000000 ]; then
+              echo "Copying $SOURCE_DIR/dictionary.db -> $DB_PATH..."
+              cp -f "$SOURCE_DIR/dictionary.db" "$DB_PATH"
+              RESOLVED=1
+            else
+              echo "::warning::$SOURCE_DIR/dictionary.db is smaller than expected ($SIZE bytes); skipping."
+            fi
+          fi
+
+          # 4. Pre-populated uncompressed dictionary.db already in assets
+          if [ "$RESOLVED" -eq 0 ] && [ -s "$DB_PATH" ]; then
+            SIZE=$(stat -c%s "$DB_PATH")
+            if [ "$SIZE" -gt 300000000 ]; then
+              echo "::warning::Using existing $DB_PATH ($SIZE bytes)"
+              RESOLVED=1
+            fi
+          fi
+
+          # 5. Current repository's dictionary-data GitHub Release
+          if [ "$RESOLVED" -eq 0 ] && command -v gh >/dev/null 2>&1; then
+            echo "::warning::No local dictionary archive found; attempting download from $REPO release 'dictionary-data'..."
+            if gh release download dictionary-data --repo "$REPO" --dir "$TMP_DIR" --pattern "dictionary.db*" --clobber 2>/dev/null; then
+              if [ -s "$TMP_DIR/dictionary.db.gz" ] && extract_gz "$TMP_DIR/dictionary.db.gz"; then
+                echo "Resolved dictionary.db from $REPO GitHub Release (dictionary.db.gz)"
+                RESOLVED=1
+              else
+                mapfile -t RPARTS < <(find "$TMP_DIR" -maxdepth 1 -type f -name 'dictionary.db.gz.part*' | sort)
+                if [ "${#RPARTS[@]}" -gt 0 ]; then
+                  cat "${RPARTS[@]}" > "$TMP_GZ"
+                  if extract_gz "$TMP_GZ"; then
+                    echo "Resolved dictionary.db from $REPO GitHub Release (split parts)"
+                    RESOLVED=1
+                  fi
+                elif [ -s "$TMP_DIR/dictionary.db" ]; then
+                  cp -f "$TMP_DIR/dictionary.db" "$DB_PATH"
+                  RESOLVED=1
+                fi
+              fi
+            fi
+          fi
+
+          # 6. Authoritative fallback release archive so CI builds stay resilient if a sync omits large binaries
+          if [ "$RESOLVED" -eq 0 ]; then
+            FALLBACK_URL="https://github.com/TheSmartDevs/Apk/releases/download/dictionary-data/dictionary.db.gz"
+            echo "::warning::Downloading fallback dictionary archive from $FALLBACK_URL..."
+            if curl -fsSL --retry 3 --retry-delay 3 -o "$TMP_GZ" "$FALLBACK_URL" && extract_gz "$TMP_GZ"; then
+              echo "Resolved dictionary.db from fallback GitHub Release"
+              RESOLVED=1
+            fi
+          fi
+
+          if [ "$RESOLVED" -ne 1 ] || [ ! -s "$DB_PATH" ]; then
+            echo "ERROR: Could not resolve dictionary.db from local files, split parts, or GitHub Releases."
             exit 1
           fi
 
-          if ! gzip -t "$SOURCE_DIR/dictionary.db.gz"; then
-            echo "ERROR: $SOURCE_DIR/dictionary.db.gz is invalid or still a Git LFS pointer."
-            exit 1
-          fi
-
-          echo "Decompressing $SOURCE_DIR/dictionary.db.gz -> $DB_PATH..."
-          gunzip -c "$SOURCE_DIR/dictionary.db.gz" > "$DB_PATH.tmp"
-          mv -f "$DB_PATH.tmp" "$DB_PATH"
           ls -lh "$DB_DIR"
 
       - name: Upgrade dictionary.db FTS5 tokenizer for Bengali combining marks (if needed)
@@ -102,7 +196,7 @@ jobs:
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
             echo "Permanent release keystore secret detected; building Release APK..."

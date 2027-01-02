@@ -157,12 +157,24 @@ fun BookmarksScreen(
                     .padding(horizontal = 18.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Bookmark,
-                    contentDescription = null,
-                    tint = if (isDark) LexoraPurpleBright else LexoraPurple,
-                    modifier = Modifier.size(34.dp),
-                )
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (isDark) Color(0xFF281D4B) else Color(0xFFEDE7FE),
+                    border = BorderStroke(
+                        1.dp,
+                        (if (isDark) LexoraPurpleBright else LexoraPurple).copy(alpha = if (isDark) 0.30f else 0.18f),
+                    ),
+                    modifier = Modifier.size(44.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.Bookmark,
+                            contentDescription = null,
+                            tint = if (isDark) LexoraPurpleBright else LexoraPurple,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                }
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(

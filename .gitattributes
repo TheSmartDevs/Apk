@@ -1,2 +1,5 @@
-# Track the large compressed dictionary archive cleanly with Git LFS when pushing to GitHub.
-data/database/dictionary.db.gz filter=lfs diff=lfs merge=lfs -text
+# Split zero-LFS dictionary archive chunks (each <= 20 MB) are stored as plain binary files.
+# Mark them explicitly as binary so Git never performs line-ending conversion.
+data/database/*.db binary
+data/database/*.gz binary
+data/database/*.gz.part* binary

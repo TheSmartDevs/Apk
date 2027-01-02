@@ -677,6 +677,7 @@ class LexoraUpgradeRobolectricTest {
 
         composeTestRule.onNodeWithTag("dev_profile_avatar").assertIsDisplayed()
         composeTestRule.onNodeWithText("Abir Arafat Chawdhury").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("dev_profile_verified_badge").assertIsDisplayed()
 
         val listNode = composeTestRule.onAllNodes(hasScrollToNodeAction()).onFirst()
 
@@ -736,6 +737,7 @@ class LexoraUpgradeRobolectricTest {
 
         composeTestRule.onNodeWithTag("dev_profile_avatar").assertIsDisplayed()
         composeTestRule.onNodeWithText("Abir Arafat Chawdhury").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("dev_profile_verified_badge").assertIsDisplayed()
         val listNode = composeTestRule.onAllNodes(hasScrollToNodeAction()).onFirst()
         listNode.performScrollToNode(hasTestTag("dev_website_link"))
         composeTestRule.onNodeWithText("https://abirxdhack.github.io/autobiography").assertIsDisplayed()

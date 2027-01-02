@@ -11,9 +11,11 @@ Offline-first Android dictionary built with **Kotlin**, **Jetpack Compose (Mater
 ```text
 data/
   database/
-    dictionary.db.gz       # Canonical gzipped 332,567-word dictionary (~56 MB, Git LFS configured)
-    lexora.db              # Canonical idioms, phrasal verbs, proverbs & phrases (~3.6 MB)
-    prepositions.db        # Canonical prepositions database (~744 KB)
+    dictionary.db.gz.part00 # Split zero-LFS gzipped 332,567-word dictionary (20 MB)
+    dictionary.db.gz.part01 # Split zero-LFS gzipped 332,567-word dictionary (20 MB)
+    dictionary.db.gz.part02 # Split zero-LFS gzipped 332,567-word dictionary (16 MB)
+    lexora.db               # Canonical idioms, phrasal verbs, proverbs & phrases (~3.6 MB)
+    prepositions.db         # Canonical prepositions database (~744 KB)
   idioms.json
   phrasal_verbs_final.json
   final_prepositions.json
@@ -47,9 +49,7 @@ app/                       # Android application (Kotlin + Jetpack Compose + Mat
 
 ## Local Database Build & Validation Pipeline
 
-Canonical databases live in `data/database/`. Gradle's `prepareOfflineDatabases` task automatically copies `lexora.db` and `prepositions.db` and decompresses `dictionary.db.gz` into `app/src/main/assets/database/` during `preBuild` (no external download required).
-
-> **Git LFS Note:** `data/database/dictionary.db.gz` (~56 MB) is listed in `.gitattributes` for Git LFS tracking so repositories stay fast and well under GitHub's 100 MB file limit. Ensure `git lfs install` and `git lfs pull` are available before pushing or cloning.
+Canonical databases live in `data/database/`. To avoid Git LFS pointer issues and keep every repository file under 25 MB, the gzipped 56 MB dictionary archive is stored as three plain binary chunks (`dictionary.db.gz.part00`–`part02`). Gradle's `prepareOfflineDatabases` task automatically copies `lexora.db` and `prepositions.db` and reassembles + decompresses `dictionary.db.gz.part*` (or a single `dictionary.db.gz`) into `app/src/main/assets/database/` during `preBuild`.
 
 ```bash
 # Rebuild and validate local databases
@@ -58,13 +58,14 @@ python3 tools/validate_database.py
 python3 tools/build_prepositions_db.py
 python3 tools/validate_prepositions_db.py
 
-# Decompress dictionary.db and validate (handled automatically by Gradle during APK builds)
-gunzip -c data/database/dictionary.db.gz > app/src/main/assets/database/dictionary.db
+# Reassemble dictionary.db and validate (handled automatically by Gradle during APK builds)
+cat data/database/dictionary.db.gz.part* | gunzip -c > app/src/main/assets/database/dictionary.db
 python3 tools/validate_dictionary_db.py --db app/src/main/assets/database/dictionary.db --expected-count 332567
 
-# Verify canonical SHA-256 checksums
-sha256sum data/database/dictionary.db.gz data/database/lexora.db data/database/prepositions.db
+# Verify canonical archive SHA-256 checksum
+cat data/database/dictionary.db.gz.part* | sha256sum
+sha256sum data/database/lexora.db data/database/prepositions.db
 ```
 
 ## Build & CI Workflow
-`.github/workflows/build-apk.yml` checks out the repository locally (with LFS support), prepares all three databases directly from `data/database/` (no external GitHub Release downloads), validates all three SQLite databases, runs Robolectric JVM unit/UI tests (`./gradlew :app:testDebugUnitTest`), builds the APK (signed release when keystore secrets are configured, with debug fallback), verifies APK asset integrity, and publishes `Lexora-v1.0.apk`.
+`.github/workflows/build-apk.yml` resolves `dictionary.db` automatically in priority order: local `data/database/dictionary.db.gz`, split zero-LFS chunks (`data/database/dictionary.db.gz.part*`), local raw `dictionary.db`, pre-populated asset DB, the repository's `dictionary-data` GitHub Release, and an authoritative release fallback. It then validates all three SQLite databases, runs Robolectric JVM unit/UI tests (`./gradlew :app:testDebugUnitTest`), builds the APK (signed release when keystore secrets are configured, with debug fallback), verifies APK asset integrity, and publishes `Lexora-v1.0.apk`.

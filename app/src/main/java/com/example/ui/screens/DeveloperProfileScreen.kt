@@ -36,11 +36,21 @@ import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.AlternateEmail
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.ArrowOutward
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Badge
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.ContactMail
+import androidx.compose.material.icons.rounded.FontDownload
+import androidx.compose.material.icons.rounded.Hub
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -55,24 +65,35 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import com.example.BuildConfig
 import com.example.R
 import com.example.data.DatabaseStats
 import com.example.ui.components.LexoraCompanionFooter
+import com.example.ui.theme.LexoraEmerald
 import com.example.ui.theme.LexoraPurple
 import com.example.ui.theme.LexoraPurpleBright
 import com.example.ui.theme.LocalLexoraMeta
@@ -319,26 +340,53 @@ fun DeveloperProfileScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    Text(
-                        text = stringResource(R.string.dev_profile_name),
-                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onBackground,
-                        textAlign = TextAlign.Center,
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.dev_profile_name),
+                            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onBackground,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        Spacer(modifier = Modifier.width(7.dp))
+                        VerifiedDeveloperBadge(
+                            size = 23.dp,
+                            modifier = Modifier.testTag("dev_profile_verified_badge"),
+                        )
+                    }
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(7.dp))
 
                     Surface(
                         shape = RoundedCornerShape(50),
                         color = meta.chipSurface,
                         border = BorderStroke(1.dp, meta.chipBorder),
                     ) {
-                        Text(
-                            text = stringResource(R.string.dev_profile_role_label),
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = meta.chipText,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Verified,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(15.dp),
+                            )
+                            Text(
+                                text = stringResource(R.string.dev_profile_role_label),
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = meta.chipText,
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -350,7 +398,9 @@ fun DeveloperProfileScreen(
         item(key = "dev_bio") {
             ProfileSectionCard(
                 title = "Biography",
-                icon = Icons.Rounded.Person,
+                icon = Icons.Rounded.Badge,
+                iconTint = if (meta.isDark) LexoraPurpleBright else LexoraPurple,
+                iconBadgeBg = if (meta.isDark) Color(0xFF281D4B) else Color(0xFFEDE7FE),
                 modifier = Modifier
                     .widthIn(max = 840.dp)
                     .padding(horizontal = 16.dp),
@@ -399,7 +449,9 @@ fun DeveloperProfileScreen(
         item(key = "dev_contact") {
             ProfileSectionCard(
                 title = "Contact Information",
-                icon = Icons.Rounded.AlternateEmail,
+                icon = Icons.Rounded.ContactMail,
+                iconTint = if (meta.isDark) Color(0xFF4ADE80) else LexoraEmerald,
+                iconBadgeBg = if (meta.isDark) Color(0xFF0F2F22) else Color(0xFFE3F9EE),
                 modifier = Modifier
                     .widthIn(max = 840.dp)
                     .padding(horizontal = 16.dp),
@@ -504,7 +556,9 @@ fun DeveloperProfileScreen(
         item(key = "dev_social") {
             ProfileSectionCard(
                 title = "Social Profiles",
-                icon = Icons.Rounded.Public,
+                icon = Icons.Rounded.Hub,
+                iconTint = if (meta.isDark) Color(0xFF60A5FA) else Color(0xFF2563EB),
+                iconBadgeBg = if (meta.isDark) Color(0xFF142442) else Color(0xFFE6F0FF),
                 modifier = Modifier
                     .widthIn(max = 840.dp)
                     .padding(horizontal = 16.dp),
@@ -534,23 +588,26 @@ fun DeveloperProfileScreen(
         item(key = "dev_credits") {
             ProfileSectionCard(
                 title = "App Version & Credits",
-                icon = Icons.Rounded.Info,
+                icon = Icons.Rounded.WorkspacePremium,
+                iconTint = if (meta.isDark) Color(0xFFFBBF24) else Color(0xFFD97706),
+                iconBadgeBg = if (meta.isDark) Color(0xFF33250B) else Color(0xFFFEF3C7),
                 modifier = Modifier
                     .widthIn(max = 840.dp)
                     .padding(horizontal = 16.dp),
             ) {
-                CreditRow("Application", "${stringResource(R.string.app_name)} v${BuildConfig.VERSION_NAME}")
-                CreditRow("Language Pair", stringResource(R.string.app_direction))
-                CreditRow("Dictionary Entries", String.format("%,d words", stats.dictionaryWordsCount))
-                CreditRow("Idioms & Phrasal Verbs", String.format("%,d entries", stats.idiomDbCount))
-                CreditRow("Prepositions", String.format("%,d entries", stats.prepositionsCount))
+                CreditRow(Icons.Rounded.Apps, "Application", "${stringResource(R.string.app_name)} v${BuildConfig.VERSION_NAME}")
+                CreditRow(Icons.Rounded.Translate, "Language Pair", stringResource(R.string.app_direction))
+                CreditRow(Icons.AutoMirrored.Rounded.MenuBook, "Dictionary Entries", String.format("%,d words", stats.dictionaryWordsCount))
+                CreditRow(Icons.Rounded.AutoAwesome, "Idioms & Phrasal Verbs", String.format("%,d entries", stats.idiomDbCount))
+                CreditRow(Icons.Rounded.Link, "Prepositions", String.format("%,d entries", stats.prepositionsCount))
                 CreditRow(
+                    Icons.Rounded.Bolt,
                     "Search Engine",
                     if (stats.usingBundledSqlite) "Bundled SQLite + FTS5" else "SQLite + FTS5",
                 )
-                CreditRow("Sources", "Innovative Software, GSCE, Gupta Classes & Curated Datasets")
-                CreditRow("Typography", "Inter & Noto Sans Bengali")
-                CreditRow("Credit", stringResource(R.string.developer_credit))
+                CreditRow(Icons.Rounded.Layers, "Sources", "Innovative Software, GSCE, Gupta Classes & Curated Datasets")
+                CreditRow(Icons.Rounded.FontDownload, "Typography", "Inter & Noto Sans Bengali")
+                CreditRow(Icons.Rounded.Code, "Credit", stringResource(R.string.developer_credit))
             }
         }
 
@@ -620,6 +677,68 @@ private fun BrandIconBadge(
 }
 
 @Composable
+private fun VerifiedDeveloperBadge(
+    size: Dp = 23.dp,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .semantics { contentDescription = "Verified developer" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val cx = this.size.width / 2f
+            val cy = this.size.height / 2f
+            val outerR = this.size.minDimension * 0.49f
+            val innerR = outerR * 0.80f
+            val lobes = 8
+            val steps = lobes * 2
+            val sealPath = Path().apply {
+                for (i in 0 until steps) {
+                    val angle = (i * 2.0 * PI / steps) - (PI / 2.0)
+                    val r = if (i % 2 == 0) outerR else innerR
+                    val x = cx + (cos(angle) * r).toFloat()
+                    val y = cy + (sin(angle) * r).toFloat()
+                    if (i == 0) moveTo(x, y) else lineTo(x, y)
+                }
+                close()
+            }
+            // Subtle crisp ring glow
+            drawPath(
+                path = sealPath,
+                color = Color(0xFF1D9BF0).copy(alpha = 0.28f),
+                style = Stroke(width = 2.6.dp.toPx(), join = StrokeJoin.Round),
+            )
+            // Official verified blue seal
+            drawPath(
+                path = sealPath,
+                brush = Brush.linearGradient(
+                    colors = listOf(Color(0xFF38BDF8), Color(0xFF1D9BF0), Color(0xFF2563EB)),
+                    start = Offset(0f, 0f),
+                    end = Offset(this.size.width, this.size.height),
+                ),
+            )
+            // Sharp centered white checkmark
+            val check = Path().apply {
+                moveTo(cx - outerR * 0.34f, cy + outerR * 0.02f)
+                lineTo(cx - outerR * 0.09f, cy + outerR * 0.28f)
+                lineTo(cx + outerR * 0.36f, cy - outerR * 0.25f)
+            }
+            drawPath(
+                path = check,
+                color = Color.White,
+                style = Stroke(
+                    width = this.size.minDimension * 0.135f,
+                    cap = StrokeCap.Round,
+                    join = StrokeJoin.Round,
+                ),
+            )
+        }
+    }
+}
+
+@Composable
 private fun ActionContactRow(
     @DrawableRes iconRes: Int,
     badgeBackground: Color?,
@@ -668,14 +787,14 @@ private fun ActionContactRow(
             shape = CircleShape,
             color = meta.softLavender,
             border = BorderStroke(1.dp, meta.dividerColor),
-            modifier = Modifier.size(32.dp),
+            modifier = Modifier.size(34.dp),
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                    imageVector = Icons.Rounded.ArrowOutward,
                     contentDescription = contentDescription,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(17.dp),
                 )
             }
         }
@@ -686,6 +805,8 @@ private fun ActionContactRow(
 private fun ProfileSectionCard(
     title: String,
     icon: ImageVector,
+    iconTint: Color = MaterialTheme.colorScheme.primary,
+    iconBadgeBg: Color = LocalLexoraMeta.current.chipSurface,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -706,45 +827,75 @@ private fun ProfileSectionCard(
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(19.dp),
-                )
+                Surface(
+                    shape = RoundedCornerShape(11.dp),
+                    color = iconBadgeBg,
+                    border = BorderStroke(1.dp, iconTint.copy(alpha = if (meta.isDark) 0.28f else 0.18f)),
+                    modifier = Modifier.size(34.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = iconTint,
+                            modifier = Modifier.size(19.dp),
+                        )
+                    }
+                }
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
                 )
             }
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             content()
         }
     }
 }
 
 @Composable
-private fun CreditRow(label: String, value: String) {
+private fun CreditRow(
+    icon: ImageVector,
+    label: String,
+    value: String,
+) {
+    val meta = LocalLexoraMeta.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+            .padding(vertical = 5.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Surface(
+            shape = RoundedCornerShape(8.dp),
+            color = meta.softLavender,
+            modifier = Modifier.size(26.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(15.dp),
+                )
+            }
+        }
         Text(
             text = label,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(0.45f),
         )
         Text(
             text = value,
             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.End,
+            modifier = Modifier.weight(0.55f),
         )
     }
 }

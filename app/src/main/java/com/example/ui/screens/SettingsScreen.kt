@@ -35,29 +35,34 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.ManageSearch
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Bookmark
-import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.EventAvailable
+import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PublishedWithChanges
+import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.School
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Storage
-import androidx.compose.material.icons.rounded.Sync
-import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Today
+import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -251,11 +256,13 @@ fun SettingsScreen(
                         .padding(horizontal = 4.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Settings,
-                        contentDescription = null,
+                    SettingsIconBadge(
+                        icon = Icons.Rounded.Settings,
                         tint = if (isDark) LexoraPurpleBright else LexoraPurple,
-                        modifier = Modifier.size(34.dp),
+                        background = if (isDark) Color(0xFF281D4B) else Color(0xFFEDE7FE),
+                        badgeSize = 44.dp,
+                        iconSize = 25.dp,
+                        cornerRadius = 14.dp,
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
@@ -292,7 +299,7 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.MenuBook,
+                                imageVector = Icons.Rounded.Verified,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(16.dp),
@@ -376,11 +383,13 @@ fun SettingsScreen(
                                 val stackControls = maxWidth < 360.dp
                                 val labelBlock: @Composable () -> Unit = {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.TextFields,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(22.dp),
+                                        SettingsIconBadge(
+                                            icon = Icons.Rounded.FormatSize,
+                                            tint = if (isDark) LexoraPurpleBright else LexoraPurple,
+                                            background = if (isDark) Color(0xFF281D4B) else meta.chipSurface,
+                                            badgeSize = 34.dp,
+                                            iconSize = 18.dp,
+                                            cornerRadius = 10.dp,
                                         )
                                         Spacer(modifier = Modifier.width(10.dp))
                                         Column {
@@ -467,11 +476,13 @@ fun SettingsScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(22.dp),
+                                    SettingsIconBadge(
+                                        icon = Icons.Rounded.RecordVoiceOver,
+                                        tint = if (isDark) LexoraPurpleBright else LexoraPurple,
+                                        background = if (isDark) Color(0xFF281D4B) else meta.chipSurface,
+                                        badgeSize = 34.dp,
+                                        iconSize = 18.dp,
+                                        cornerRadius = 10.dp,
                                     )
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Column(modifier = Modifier.weight(1f)) {
@@ -566,7 +577,7 @@ fun SettingsScreen(
                     ) {
                         Column(modifier = Modifier.padding(top = 12.dp)) {
                             StudyToggleRow(
-                                leftIcon = Icons.AutoMirrored.Rounded.VolumeUp,
+                                leftIcon = Icons.Rounded.RecordVoiceOver,
                                 leftTitle = "Auto Pronunciation",
                                 leftSubtitle = "Play audio automatically",
                                 leftChecked = state.autoPronunciation,
@@ -587,7 +598,7 @@ fun SettingsScreen(
                             )
                             HorizontalDivider(color = meta.dividerColor, modifier = Modifier.padding(vertical = 8.dp))
                             StudyToggleRow(
-                                leftIcon = Icons.Rounded.Search,
+                                leftIcon = Icons.AutoMirrored.Rounded.ManageSearch,
                                 leftTitle = "Search Suggestions",
                                 leftSubtitle = "Show while typing",
                                 leftChecked = state.searchSuggestions,
@@ -596,7 +607,7 @@ fun SettingsScreen(
                                     onToggleSearchSuggestions(it)
                                 },
                                 leftTag = "toggle_search_suggestions",
-                                rightIcon = Icons.Rounded.DarkMode,
+                                rightIcon = Icons.Rounded.LightMode,
                                 rightTitle = "Keep Screen Awake",
                                 rightSubtitle = "Prevent timeout",
                                 rightChecked = state.keepScreenAwake,
@@ -617,7 +628,7 @@ fun SettingsScreen(
                                     onToggleExampleHighlighting(it)
                                 },
                                 leftTag = "toggle_example_highlighting",
-                                rightIcon = Icons.Rounded.CalendarMonth,
+                                rightIcon = Icons.Rounded.Today,
                                 rightTitle = "Daily Vocabulary",
                                 rightSubtitle = "Daily word spotlight",
                                 rightChecked = state.dailyVocabulary,
@@ -639,11 +650,13 @@ fun SettingsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.BarChart,
-                            contentDescription = null,
+                        SettingsIconBadge(
+                            icon = Icons.Rounded.Insights,
                             tint = if (isDark) LexoraPurpleBright else LexoraPurple,
-                            modifier = Modifier.size(26.dp),
+                            background = if (isDark) Color(0xFF281D4B) else Color(0xFFEDE7FE),
+                            badgeSize = 38.dp,
+                            iconSize = 21.dp,
+                            cornerRadius = 12.dp,
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
@@ -711,7 +724,7 @@ fun SettingsScreen(
                                 .background(meta.dividerColor),
                         )
                         StudyMetricTile(
-                            icon = Icons.Rounded.Bookmark,
+                            icon = Icons.Rounded.Bookmarks,
                             value = String.format("%,d", state.bookmarks.size),
                             label = "Bookmarked",
                             modifier = Modifier.weight(1f),
@@ -723,7 +736,7 @@ fun SettingsScreen(
                                 .background(meta.dividerColor),
                         )
                         StudyMetricTile(
-                            icon = Icons.Rounded.History,
+                            icon = Icons.Rounded.Timer,
                             value = formatStudyDuration(state.studyTimeSeconds),
                             label = "Study Time",
                             modifier = Modifier.weight(1f),
@@ -739,11 +752,13 @@ fun SettingsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Storage,
-                            contentDescription = null,
-                            tint = if (isDark) LexoraPurpleBright else LexoraPurple,
-                            modifier = Modifier.size(26.dp),
+                        SettingsIconBadge(
+                            icon = Icons.Rounded.Storage,
+                            tint = if (isDark) Color(0xFF4ADE80) else LexoraEmerald,
+                            background = if (isDark) Color(0xFF0F2F22) else Color(0xFFE3F9EE),
+                            badgeSize = 38.dp,
+                            iconSize = 21.dp,
+                            cornerRadius = 12.dp,
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
@@ -923,7 +938,7 @@ fun SettingsScreen(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Storage,
+                                    imageVector = Icons.Rounded.Layers,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(14.dp),
@@ -939,7 +954,7 @@ fun SettingsScreen(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.CalendarMonth,
+                                    imageVector = Icons.Rounded.EventAvailable,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(14.dp),
@@ -978,7 +993,7 @@ fun SettingsScreen(
                                     )
                                 } else {
                                     Icon(
-                                        imageVector = Icons.Rounded.Sync,
+                                        imageVector = Icons.Rounded.PublishedWithChanges,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(16.dp),
@@ -1003,7 +1018,9 @@ fun SettingsScreen(
                     contentPadding = PaddingValues(vertical = 4.dp),
                 ) {
                     SettingsNavRow(
-                        icon = Icons.Rounded.Notifications,
+                        icon = Icons.Rounded.NotificationsActive,
+                        iconTint = if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706),
+                        iconBg = if (isDark) Color(0xFF33250B) else Color(0xFFFEF3C7),
                         title = stringResource(R.string.settings_notifications),
                         subtitle = stringResource(R.string.settings_notifications_subtitle),
                         onClick = {
@@ -1017,7 +1034,9 @@ fun SettingsScreen(
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
                     SettingsNavRow(
-                        icon = Icons.Rounded.Shield,
+                        icon = Icons.Rounded.VerifiedUser,
+                        iconTint = if (isDark) Color(0xFF4ADE80) else LexoraEmerald,
+                        iconBg = if (isDark) Color(0xFF0F2F22) else Color(0xFFE3F9EE),
                         title = stringResource(R.string.settings_privacy_backup),
                         subtitle = stringResource(R.string.settings_privacy_backup_subtitle),
                         onClick = {
@@ -1032,6 +1051,8 @@ fun SettingsScreen(
                     )
                     SettingsNavRow(
                         icon = Icons.Rounded.Info,
+                        iconTint = if (isDark) Color(0xFF60A5FA) else Color(0xFF2563EB),
+                        iconBg = if (isDark) Color(0xFF142442) else Color(0xFFE6F0FF),
                         title = stringResource(R.string.settings_about),
                         subtitle = stringResource(R.string.settings_about_subtitle),
                         onClick = {
@@ -1281,11 +1302,13 @@ private fun CollapsibleCardHeader(
             .clickable(onClick = onToggle),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
+        SettingsIconBadge(
+            icon = icon,
             tint = if (meta.isDark) LexoraPurpleBright else LexoraPurple,
-            modifier = Modifier.size(26.dp),
+            background = if (meta.isDark) Color(0xFF281D4B) else Color(0xFFEDE7FE),
+            badgeSize = 38.dp,
+            iconSize = 21.dp,
+            cornerRadius = 12.dp,
         )
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -1734,28 +1757,59 @@ private fun LibraryCountRow(label: String, count: Int) {
 }
 
 @Composable
+private fun SettingsIconBadge(
+    icon: ImageVector,
+    tint: Color,
+    background: Color,
+    badgeSize: androidx.compose.ui.unit.Dp = 38.dp,
+    iconSize: androidx.compose.ui.unit.Dp = 20.dp,
+    cornerRadius: androidx.compose.ui.unit.Dp = 12.dp,
+) {
+    val meta = LocalLexoraMeta.current
+    Surface(
+        shape = RoundedCornerShape(cornerRadius),
+        color = background,
+        border = BorderStroke(1.dp, tint.copy(alpha = if (meta.isDark) 0.28f else 0.18f)),
+        modifier = Modifier.size(badgeSize),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(iconSize),
+            )
+        }
+    }
+}
+
+@Composable
 private fun SettingsNavRow(
     icon: ImageVector,
     title: String,
     subtitle: String,
     onClick: () -> Unit,
     testTag: String,
+    iconTint: Color = if (LocalLexoraMeta.current.isDark) LexoraPurpleBright else LexoraPurple,
+    iconBg: Color = if (LocalLexoraMeta.current.isDark) Color(0xFF281D4B) else LocalLexoraMeta.current.chipSurface,
 ) {
     val meta = LocalLexoraMeta.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 64.dp)
+            .heightIn(min = 66.dp)
             .testTag(testTag)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = if (meta.isDark) LexoraPurpleBright else LexoraPurple,
-            modifier = Modifier.size(24.dp),
+        SettingsIconBadge(
+            icon = icon,
+            tint = iconTint,
+            background = iconBg,
+            badgeSize = 38.dp,
+            iconSize = 20.dp,
+            cornerRadius = 12.dp,
         )
         Spacer(modifier = Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -1770,12 +1824,21 @@ private fun SettingsNavRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Icon(
-            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(22.dp),
-        )
+        Surface(
+            shape = CircleShape,
+            color = meta.softLavender,
+            border = BorderStroke(1.dp, meta.dividerColor),
+            modifier = Modifier.size(30.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
     }
 }
 
