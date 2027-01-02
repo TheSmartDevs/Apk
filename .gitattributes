@@ -1,0 +1,2 @@
+# Track the large compressed dictionary archive cleanly with Git LFS when pushing to GitHub.
+data/database/dictionary.db.gz filter=lfs diff=lfs merge=lfs -text

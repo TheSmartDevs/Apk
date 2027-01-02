@@ -2,7 +2,7 @@
 """
 Lexora Offline Expressions & Phrasal Verbs Database Builder (Schema v2).
 
-Builds `app/src/main/assets/database/lexora.db` deterministically from:
+Builds `data/database/lexora.db` deterministically from:
   1. `data/idioms.json` (932 base idioms, phrasal verbs, proverbs, phrases — IDs 1..932 preserved 100%)
   2. `data/phrasal_verbs_final.json` (3,217 phrasal verb records across 2,208 normalized headwords)
 
@@ -17,7 +17,7 @@ Guarantees:
 
 Usage:
     python3 tools/build_database.py
-    python3 tools/build_database.py --input data/idioms.json --phrasal-verbs data/phrasal_verbs_final.json --output app/src/main/assets/database/lexora.db
+    python3 tools/build_database.py --input data/idioms.json --phrasal-verbs data/phrasal_verbs_final.json --output data/database/lexora.db
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ APP_NAME = "Lexora"
 FTS_TOKENIZER = "unicode61 remove_diacritics 0 categories 'L* N* Co M*'"
 DEFAULT_INPUT = Path("data/idioms.json")
 DEFAULT_PHRASAL_VERBS = Path("data/phrasal_verbs_final.json")
-DEFAULT_OUTPUT = Path("app/src/main/assets/database/lexora.db")
+DEFAULT_OUTPUT = Path("data/database/lexora.db")
 DEFAULT_REPORT = Path("tools/phrasal_verbs_import_report.json")
 NEW_PV_START_ID = 1001
 

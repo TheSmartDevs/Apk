@@ -19,7 +19,7 @@ from pathlib import Path
 
 DEFAULT_INPUT = Path("data/idioms.json")
 DEFAULT_PHRASAL_VERBS = Path("data/phrasal_verbs_final.json")
-DEFAULT_DB = Path("app/src/main/assets/database/lexora.db")
+DEFAULT_DB = Path("data/database/lexora.db")
 
 
 def contains_bengali(text: str) -> bool:

@@ -1,3 +1,7 @@
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.util.zip.GZIPInputStream
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
@@ -73,10 +77,68 @@ android {
 
 
 
+val prepareOfflineDatabases by tasks.registering {
+  val sourceDir = rootProject.layout.projectDirectory.dir("data/database")
+  val destDir = layout.projectDirectory.dir("src/main/assets/database")
+  inputs.dir(sourceDir)
+  outputs.dir(destDir)
+
+  doLast {
+    val outDir = destDir.asFile
+    outDir.mkdirs()
+
+    listOf("lexora.db", "prepositions.db").forEach { dbName ->
+      val src = sourceDir.file(dbName).asFile
+      if (src.isFile) {
+        val dst = outDir.resolve(dbName)
+        if (!dst.isFile || dst.length() != src.length() || dst.lastModified() < src.lastModified()) {
+          src.copyTo(dst, overwrite = true)
+          dst.setLastModified(src.lastModified())
+        }
+      }
+    }
+
+    val gzSrc = sourceDir.file("dictionary.db.gz").asFile
+    val dictDst = outDir.resolve("dictionary.db")
+    if (gzSrc.isFile) {
+      val needsExtract = !dictDst.isFile || dictDst.length() == 0L || dictDst.lastModified() < gzSrc.lastModified()
+      if (needsExtract) {
+        val firstBytes = ByteArray(2)
+        FileInputStream(gzSrc).use { it.read(firstBytes) }
+        val isGzip = (firstBytes[0] == 0x1f.toByte() && firstBytes[1] == 0x8b.toByte())
+        if (!isGzip) {
+          throw GradleException(
+            "data/database/dictionary.db.gz is not a valid gzip archive (if using Git LFS, run 'git lfs pull' first)."
+          )
+        }
+        val tmp = outDir.resolve("dictionary.db.tmp")
+        GZIPInputStream(FileInputStream(gzSrc).buffered(64 * 1024)).use { input ->
+          FileOutputStream(tmp).buffered(64 * 1024).use { output ->
+            input.copyTo(output, bufferSize = 64 * 1024)
+          }
+        }
+        if (dictDst.exists()) dictDst.delete()
+        if (!tmp.renameTo(dictDst)) {
+          tmp.copyTo(dictDst, overwrite = true)
+          tmp.delete()
+        }
+        dictDst.setLastModified(gzSrc.lastModified())
+      }
+    } else if (!dictDst.isFile || dictDst.length() == 0L) {
+      throw GradleException(
+        "Missing canonical database: expected data/database/dictionary.db.gz or app/src/main/assets/database/dictionary.db"
+      )
+    }
+  }
+}
+
+tasks.named("preBuild") {
+  dependsOn(prepareOfflineDatabases)
+}
+
 // Unused dependencies are commented out to keep APK size and build time optimal.
 dependencies {
   implementation(platform(libs.androidx.compose.bom))
-  // implementation(platform(libs.firebase.bom))
   // implementation(libs.accompanist.permissions)
   implementation(libs.androidx.activity.compose)
   // implementation(libs.androidx.camera.camera2)
@@ -102,9 +164,6 @@ dependencies {
   // implementation(libs.androidx.work.runtime.ktx)
   implementation(libs.coil.compose)
   // implementation(libs.converter.moshi)
-  // implementation(libs.firebase.ai)
-  // implementation(libs.firebase.appcheck.recaptcha)
-  // implementation(libs.firebase.appcheck.debug)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
   // implementation(libs.logging.interceptor)

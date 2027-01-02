@@ -22,59 +22,42 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          lfs: true
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Fetch and verify complete unified dictionary database (332,567 words)
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Prepare offline SQLite databases from local data/database/
         run: |
+          SOURCE_DIR="data/database"
           DB_DIR="app/src/main/assets/database"
           DB_PATH="$DB_DIR/dictionary.db"
           mkdir -p "$DB_DIR"
 
-          NEED_DOWNLOAD=1
-          if [ -f "$DB_PATH" ]; then
-            if python3 -c "import sqlite3; c=sqlite3.connect('$DB_PATH'); assert c.execute('SELECT COUNT(*) FROM words').fetchone()[0] == 332567; c.close()" >/dev/null 2>&1; then
-              echo "Existing dictionary.db has 332,567 words."
-              NEED_DOWNLOAD=0
-            else
-              echo "Existing dictionary.db is incomplete or invalid; replacing with authoritative release..."
-              rm -f "$DB_PATH"
-            fi
-          fi
-
-          if [ "$NEED_DOWNLOAD" -eq 1 ]; then
-            rm -f "$DB_DIR/dictionary.db.gz"
-            if gh release view dictionary-data --repo "${{ github.repository }}" >/dev/null 2>&1; then
-              echo "Downloading dictionary.db* from ${{ github.repository }} dictionary-data release..."
-              gh release download dictionary-data \
-                --repo "${{ github.repository }}" \
-                --pattern "dictionary.db*" \
-                --dir "$DB_DIR" \
-                --clobber
-            else
-              echo "Downloading dictionary.db.gz from authoritative TheSmartDevs/Apk release..."
-              curl -fL --retry 3 --retry-delay 2 \
-                -o "$DB_DIR/dictionary.db.gz" \
-                "https://github.com/TheSmartDevs/Apk/releases/download/dictionary-data/dictionary.db.gz"
-            fi
-
-            if [ -f "$DB_DIR/dictionary.db.gz" ]; then
-              echo "Checking gzip integrity and decompressing dictionary.db.gz..."
-              gzip -t "$DB_DIR/dictionary.db.gz"
-              gunzip -f "$DB_DIR/dictionary.db.gz"
-            fi
-
-            if [ ! -s "$DB_PATH" ]; then
-              echo "ERROR: dictionary.db is missing or empty after download!"
+          for f in lexora.db prepositions.db; do
+            if [ ! -s "$SOURCE_DIR/$f" ]; then
+              echo "ERROR: Missing canonical database $SOURCE_DIR/$f"
               exit 1
             fi
-            ls -lh "$DB_PATH"
+            cp -f "$SOURCE_DIR/$f" "$DB_DIR/$f"
+          done
+
+          if [ ! -s "$SOURCE_DIR/dictionary.db.gz" ]; then
+            echo "ERROR: Missing canonical archive $SOURCE_DIR/dictionary.db.gz"
+            exit 1
           fi
+
+          if ! gzip -t "$SOURCE_DIR/dictionary.db.gz"; then
+            echo "ERROR: $SOURCE_DIR/dictionary.db.gz is invalid or still a Git LFS pointer."
+            exit 1
+          fi
+
+          echo "Decompressing $SOURCE_DIR/dictionary.db.gz -> $DB_PATH..."
+          gunzip -c "$SOURCE_DIR/dictionary.db.gz" > "$DB_PATH.tmp"
+          mv -f "$DB_PATH.tmp" "$DB_PATH"
+          ls -lh "$DB_DIR"
 
       - name: Upgrade dictionary.db FTS5 tokenizer for Bengali combining marks (if needed)
         run: |

@@ -29,11 +29,21 @@
     <string name="filter_phrase">Phrases</string>
 
     <string name="bookmarks_title">Saved Entries</string>
+    <string name="bookmarks_subtitle">Your bookmarked words and expressions</string>
+    <string name="saved_tab_bookmarks">Bookmarks</string>
+    <string name="saved_tab_history">History</string>
+    <string name="saved_tab_favorites">Favorites</string>
     <string name="bookmarks_empty_title">Nothing saved yet</string>
-    <string name="bookmarks_empty_body">Tap the bookmark icon on any word, idiom, phrasal verb, or preposition to build your personal study list.</string>
+    <string name="bookmarks_empty_body">Tap the bookmark icon on any word, idiom, phrasal verb, or preposition to save it here.</string>
+    <string name="history_empty_title">No viewing history yet</string>
+    <string name="history_empty_body">Entries you open in Lexora will appear here so you can revisit them anytime.</string>
+    <string name="favorites_empty_title">No favorites yet</string>
+    <string name="favorites_empty_body">Tap the star icon on any saved entry to pin your favorite expressions here.</string>
+    <string name="explore_dictionary">Explore Dictionary</string>
     <string name="clear_all">Clear All</string>
     <string name="cancel">Cancel</string>
     <string name="confirm">Confirm</string>
+    <string name="clear_favorites_confirm">Remove all entries from your Favorites list? Your bookmarks and history will stay safe.</string>
 
     <string name="detail_back">Back</string>
     <string name="detail_bookmark_add">Save entry</string>
@@ -51,7 +61,19 @@
     <string name="detail_copied_toast">Copied to clipboard</string>
 
     <string name="settings_title">Settings</string>
-    <string name="settings_appearance">Appearance</string>
+    <string name="settings_subtitle">Customize Lexora your way</string>
+    <string name="settings_appearance">Appearance &amp; Personalization</string>
+    <string name="settings_appearance_subtitle">Make Lexora match your style</string>
+    <string name="settings_study_experience">Study Experience</string>
+    <string name="settings_study_experience_subtitle">Enhance your learning experience</string>
+    <string name="settings_study_data_subtitle">Track your learning progress</string>
+    <string name="settings_offline_library">Offline Library</string>
+    <string name="settings_offline_library_subtitle">Your complete dictionary, always available</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_notifications_subtitle">Manage alerts and updates</string>
+    <string name="settings_privacy_backup">Privacy &amp; Backup</string>
+    <string name="settings_privacy_backup_subtitle">Data control and backup options</string>
+    <string name="settings_about_subtitle">Version, credits and more</string>
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>

@@ -14,8 +14,10 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
+import android.database.sqlite.SQLiteDatabase
 import com.example.data.AudioAccent
 import com.example.data.DatabaseStats
 import com.example.data.DictionaryEntryDetail
@@ -23,13 +25,16 @@ import com.example.data.DictionaryEntrySummary
 import com.example.data.EntrySense
 import com.example.data.EntrySource
 import com.example.data.EntryTypeFilter
+import com.example.data.HistoryItem
 import com.example.data.LexoraRepository
 import com.example.data.PrepositionDetail
 import com.example.data.PrepositionSimilarItem
 import com.example.data.PrepositionSubFilter
 import com.example.data.ReadingSize
+import com.example.data.SavedTab
 import com.example.data.SearchDirection
 import com.example.data.ThemeMode
+import com.example.data.UserDataDatabaseHelper
 import com.example.data.WordAudio
 import com.example.data.WordDetail
 import com.example.data.WordEtymology
@@ -769,5 +774,190 @@ class LexoraUpgradeRobolectricTest {
         composeTestRule.onNodeWithTag("confirm_clear_bookmarks").performClick()
         composeTestRule.waitForIdle()
         assertTrue(cleared)
+    }
+
+    @Test
+    fun `saved entries screen renders empty state, explores dictionary, and clears only active tab`() {
+        var explored = false
+        var clearedBookmarks = false
+        var clearedHistory = false
+        var clearedFavorites = false
+        val historyEntry = DictionaryEntrySummary(
+            id = 21,
+            headword = "Serendipity",
+            entryType = "word",
+            meaningEn = "Finding good things without looking for them.",
+            meaningBn = "সৌভাগ্যজনক প্রাপ্তি",
+            firstLetter = "S",
+            source = EntrySource.WORD,
+        )
+        val favEntry = DictionaryEntrySummary(
+            id = 22,
+            headword = "Break the ice",
+            entryType = "idiom",
+            meaningEn = "Ease tension in a social setting.",
+            meaningBn = "জড়তা কাটানো",
+            firstLetter = "B",
+            source = EntrySource.IDIOM,
+            isFavorite = true,
+        )
+
+        var currentTab = SavedTab.BOOKMARKS
+        val tabState = androidx.compose.runtime.mutableStateOf(SavedTab.BOOKMARKS)
+        composeTestRule.setContent {
+            LexoraTheme(themeMode = ThemeMode.DARK) {
+                BookmarksScreen(
+                    state = LexoraUiState(
+                        isLoadingSplash = false,
+                        activeSavedTab = tabState.value,
+                        bookmarks = emptyList(),
+                        recentHistory = listOf(HistoryItem(historyEntry, System.currentTimeMillis())),
+                        favorites = listOf(favEntry),
+                    ),
+                    onEntryClick = {},
+                    onToggleBookmark = {},
+                    onClearAllBookmarks = { clearedBookmarks = true },
+                    onSelectTab = {
+                        currentTab = it
+                        tabState.value = it
+                    },
+                    onClearHistory = { clearedHistory = true },
+                    onClearFavorites = { clearedFavorites = true },
+                    onExploreDictionary = { explored = true },
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Nothing saved yet").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("explore_dictionary_cta").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+        assertTrue(explored)
+
+        // Switch to History tab & clear only History
+        composeTestRule.onNodeWithTag("saved_tab_history").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("clear_bookmarks_button").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("confirm_clear_bookmarks").performClick()
+        composeTestRule.waitForIdle()
+        assertTrue(clearedHistory)
+        assertTrue(!clearedBookmarks && !clearedFavorites)
+    }
+
+    @Test
+    fun `settings screen renders all redesigned sections in Dark Mode without Community or Contributions`() {
+        var selectedTheme: ThemeMode? = null
+        var autoPronValue: Boolean? = null
+        var verifyClicked = false
+        var aboutClicked = false
+
+        val stats = DatabaseStats(
+            dictionaryWordsCount = 332_567,
+            idiomsCount = 789,
+            phrasalVerbsCount = 2_227,
+            proverbsCount = 20,
+            phrasesCount = 17,
+            prepositionsCount = 717,
+            totalEntries = 336_337,
+            builtAtUtc = "2026-05-01T12:00:00Z",
+        )
+
+        composeTestRule.setContent {
+            LexoraTheme(themeMode = ThemeMode.DARK) {
+                SettingsScreen(
+                    state = LexoraUiState(
+                        isLoadingSplash = false,
+                        themeMode = ThemeMode.DARK,
+                        historyCount = 14,
+                        studyTimeSeconds = 780L,
+                        stats = stats,
+                    ),
+                    onSelectTheme = { selectedTheme = it },
+                    onSelectReadingSize = {},
+                    onSelectAudioAccent = {},
+                    onClearHistory = {},
+                    onClearSearchHistory = {},
+                    onOpenDeveloperProfile = { aboutClicked = true },
+                    onToggleAutoPronunciation = { autoPronValue = it },
+                    onVerifyDatabases = { verifyClicked = true },
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        // Confirm NO Community / Contributions / Lexora Pro paywall badge
+        assertTrue(composeTestRule.onAllNodes(hasText("Community", substring = true, ignoreCase = true)).fetchSemanticsNodes().isEmpty())
+        assertTrue(composeTestRule.onAllNodes(hasText("Contributions", substring = true, ignoreCase = true)).fetchSemanticsNodes().isEmpty())
+        assertTrue(composeTestRule.onAllNodes(hasText("Lexora Pro", substring = true, ignoreCase = true)).fetchSemanticsNodes().isEmpty())
+
+        composeTestRule.onNodeWithTag("theme_light").performClick()
+        assertEquals(ThemeMode.LIGHT, selectedTheme)
+
+        val listNode = composeTestRule.onAllNodes(hasScrollToNodeAction()).onFirst()
+        listNode.performScrollToNode(hasTestTag("toggle_auto_pronunciation"))
+        composeTestRule.onNodeWithTag("toggle_auto_pronunciation").performClick()
+        assertEquals(true, autoPronValue)
+
+        listNode.performScrollToNode(hasTestTag("check_updates_button"))
+        composeTestRule.onNodeWithTag("check_updates_button").performClick()
+        assertTrue(verifyClicked)
+
+        listNode.performScrollToNode(hasTestTag("open_developer_profile_button"))
+        composeTestRule.onNodeWithTag("open_developer_profile_button").performClick()
+        assertTrue(aboutClicked)
+    }
+
+    @Test
+    fun `user database migrates cleanly from v3 to v4 preserving bookmarks and adding favorites`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val dbFile = context.getDatabasePath("lexora_user.db")
+        if (dbFile.exists()) dbFile.delete()
+        dbFile.parentFile?.mkdirs()
+
+        // Create legacy v3 schema manually with existing bookmark & history rows
+        val legacyDb = SQLiteDatabase.openOrCreateDatabase(dbFile, null)
+        legacyDb.execSQL(
+            """
+            CREATE TABLE bookmarks (
+                source TEXT NOT NULL DEFAULT 'idiom',
+                entry_id INTEGER NOT NULL,
+                created_at INTEGER NOT NULL,
+                PRIMARY KEY (source, entry_id)
+            )
+            """.trimIndent()
+        )
+        legacyDb.execSQL(
+            """
+            CREATE TABLE history (
+                source TEXT NOT NULL DEFAULT 'idiom',
+                entry_id INTEGER NOT NULL,
+                viewed_at INTEGER NOT NULL,
+                PRIMARY KEY (source, entry_id)
+            )
+            """.trimIndent()
+        )
+        legacyDb.execSQL(
+            """
+            CREATE TABLE search_history (
+                query TEXT PRIMARY KEY,
+                searched_at INTEGER NOT NULL
+            )
+            """.trimIndent()
+        )
+        legacyDb.execSQL("INSERT INTO bookmarks (source, entry_id, created_at) VALUES ('word', 42, 1000)")
+        legacyDb.execSQL("INSERT INTO history (source, entry_id, viewed_at) VALUES ('idiom', 7, 2000)")
+        legacyDb.version = 3
+        legacyDb.close()
+
+        val helper = UserDataDatabaseHelper(context)
+        assertTrue(helper.isBookmarked(EntrySource.WORD, 42))
+        assertEquals(1, helper.getHistoryCount())
+        assertTrue(helper.toggleFavorite(EntrySource.WORD, 42))
+        assertTrue(helper.isFavorite(EntrySource.WORD, 42))
+        assertEquals(1, helper.getFavoriteRefsOrdered().size)
+        helper.clearFavorites()
+        assertEquals(0, helper.getFavoriteRefsOrdered().size)
+        assertTrue("Clearing favorites must preserve bookmarks", helper.isBookmarked(EntrySource.WORD, 42))
+        helper.close()
     }
 }

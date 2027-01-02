@@ -1128,15 +1128,32 @@ class LexoraRepository(context: Context) {
     suspend fun getBookmarkedEntries(): List<DictionaryEntrySummary> = withContext(Dispatchers.IO) {
         val refs = userHelper.getBookmarkRefsOrdered()
         if (refs.isEmpty()) return@withContext emptyList()
-        loadSummariesByRefs(refs, bookmarkedKeys = refs.map { it.uniqueKey }.toHashSet())
+        val favorites = userHelper.getFavoriteKeySet()
+        loadSummariesByRefs(
+            orderedRefs = refs,
+            bookmarkedKeys = refs.map { it.uniqueKey }.toHashSet(),
+            favoriteKeys = favorites,
+        )
     }
 
-    suspend fun getHistoryEntries(limit: Int = 10): List<HistoryItem> = withContext(Dispatchers.IO) {
+    suspend fun getFavoriteEntries(): List<DictionaryEntrySummary> = withContext(Dispatchers.IO) {
+        val refs = userHelper.getFavoriteRefsOrdered()
+        if (refs.isEmpty()) return@withContext emptyList()
+        val bookmarks = userHelper.getBookmarkKeySet()
+        loadSummariesByRefs(
+            orderedRefs = refs,
+            bookmarkedKeys = bookmarks,
+            favoriteKeys = refs.map { it.uniqueKey }.toHashSet(),
+        )
+    }
+
+    suspend fun getHistoryEntries(limit: Int = 80): List<HistoryItem> = withContext(Dispatchers.IO) {
         val rows = userHelper.getHistoryEntries(limit)
         if (rows.isEmpty()) return@withContext emptyList()
         val refs = rows.map { it.first }
         val bookmarks = userHelper.getBookmarkKeySet()
-        val summaryMap = loadSummariesByRefs(refs, bookmarks).associateBy { it.uniqueKey }
+        val favorites = userHelper.getFavoriteKeySet()
+        val summaryMap = loadSummariesByRefs(refs, bookmarks, favorites).associateBy { it.uniqueKey }
         rows.mapNotNull { (ref, ts) -> summaryMap[ref.uniqueKey]?.let { HistoryItem(it, ts) } }
     }
 
@@ -1148,13 +1165,52 @@ class LexoraRepository(context: Context) {
         userHelper.toggleBookmark(source, entryId)
     }
 
+    suspend fun toggleFavorite(source: EntrySource, entryId: Int): Boolean = withContext(Dispatchers.IO) {
+        userHelper.toggleFavorite(source, entryId)
+    }
+
     suspend fun clearBookmarks() = withContext(Dispatchers.IO) {
         userHelper.clearBookmarks()
+    }
+
+    suspend fun clearFavorites() = withContext(Dispatchers.IO) {
+        userHelper.clearFavorites()
     }
 
     suspend fun clearHistory() = withContext(Dispatchers.IO) {
         userHelper.clearHistory()
     }
+
+    suspend fun verifyOfflineDatabases(): Pair<DatabaseStats, DatabaseVerificationReport> =
+        withContext(Dispatchers.IO) {
+            val stats = loadDatabaseStats()
+            val dictOk = wordHelper.getSession()?.let {
+                runCatching { it.queryInt("SELECT COUNT(*) FROM words") > 0 }.getOrDefault(false)
+            } ?: false
+            val idiomOk = runCatching {
+                idiomHelper.getSession().queryInt("SELECT COUNT(*) FROM entries") > 0
+            }.getOrDefault(false)
+            val prepOk = prepositionHelper.getSession()?.let {
+                runCatching { it.queryInt("SELECT COUNT(*) FROM prepositions") > 0 }.getOrDefault(false)
+            } ?: false
+
+            val healthy = dictOk && idiomOk && prepOk
+            val msg = if (healthy) {
+                "All 3 offline databases verified (${stats.totalEntries} entries ready offline)."
+            } else {
+                val missing = buildList {
+                    if (!dictOk) add("dictionary.db")
+                    if (!idiomOk) add("lexora.db")
+                    if (!prepOk) add("prepositions.db")
+                }.joinToString(", ")
+                "Verification issue detected in: $missing."
+            }
+            stats to DatabaseVerificationReport(
+                isHealthy = healthy,
+                message = msg,
+                verifiedAtMillis = System.currentTimeMillis(),
+            )
+        }
 
     suspend fun recordSearchQuery(query: String) = withContext(Dispatchers.IO) {
         userHelper.recordSearchQuery(query)
@@ -1175,6 +1231,7 @@ class LexoraRepository(context: Context) {
     private fun loadSummariesByRefs(
         orderedRefs: List<EntryRef>,
         bookmarkedKeys: Set<String>,
+        favoriteKeys: Set<String> = emptySet(),
     ): List<DictionaryEntrySummary> {
         if (orderedRefs.isEmpty()) return emptyList()
         val wordIds = orderedRefs.filter { it.source == EntrySource.WORD }.map { it.id }
@@ -1205,6 +1262,7 @@ class LexoraRepository(context: Context) {
                         isBookmarked = bookmarkedKeys.contains(key),
                         source = EntrySource.WORD,
                         posLabel = formatPosLabel(row.getString(4)),
+                        isFavorite = favoriteKeys.contains(key),
                     )
                 }
             }
@@ -1232,6 +1290,7 @@ class LexoraRepository(context: Context) {
                     firstLetter = row.getString(5),
                     isBookmarked = bookmarkedKeys.contains(key),
                     source = EntrySource.IDIOM,
+                    isFavorite = favoriteKeys.contains(key),
                 )
             }
         }
@@ -1258,6 +1317,7 @@ class LexoraRepository(context: Context) {
                         firstLetter = row.getString(5),
                         isBookmarked = bookmarkedKeys.contains(key),
                         source = EntrySource.PREPOSITION,
+                        isFavorite = favoriteKeys.contains(key),
                     )
                 }
             }

@@ -87,6 +87,12 @@ data class EntryRef(
     val uniqueKey: String get() = "${source.key}:$id"
 }
 
+enum class SavedTab {
+    BOOKMARKS,
+    HISTORY,
+    FAVORITES,
+}
+
 data class DictionaryEntrySummary(
     val id: Int,
     val headword: String,
@@ -97,6 +103,7 @@ data class DictionaryEntrySummary(
     val isBookmarked: Boolean = false,
     val source: EntrySource = EntrySource.IDIOM,
     val posLabel: String = "",
+    val isFavorite: Boolean = false,
 ) {
     val uniqueKey: String get() = "${source.key}:$id"
     val ref: EntryRef get() = EntryRef(source, id)
@@ -275,3 +282,10 @@ data class HistoryItem(
     val entry: DictionaryEntrySummary,
     val viewedAt: Long,
 )
+
+data class DatabaseVerificationReport(
+    val isHealthy: Boolean,
+    val message: String,
+    val verifiedAtMillis: Long,
+)
+

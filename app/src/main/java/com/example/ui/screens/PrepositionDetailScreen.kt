@@ -78,6 +78,9 @@ fun PrepositionDetailScreen(
     onToggleBookmark: () -> Unit,
     onRelatedClick: (String) -> Unit,
     onExploreMore: () -> Unit = {},
+    autoPronunciation: Boolean = false,
+    exampleHighlighting: Boolean = true,
+    hapticFeedback: Boolean = true,
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
@@ -118,6 +121,13 @@ fun PrepositionDetailScreen(
             null,
             "lexora_prep_${preposition.id}_${locale.country}",
         )
+    }
+
+    androidx.compose.runtime.LaunchedEffect(preposition.id, ttsReady, autoPronunciation) {
+        if (autoPronunciation && ttsReady) {
+            val locale = if (defaultAccent == AudioAccent.UK) Locale.UK else Locale.US
+            speakIn(locale, if (defaultAccent == AudioAccent.UK) "British English" else "American English")
+        }
     }
 
     val shareText = remember(preposition) {
@@ -260,7 +270,7 @@ fun PrepositionDetailScreen(
                             LexoraExampleCallout(
                                 english = ex,
                                 bangla = null,
-                                highlightWord = null,
+                                highlightWord = if (exampleHighlighting) preposition.expression else null,
                             )
                         }
                     }

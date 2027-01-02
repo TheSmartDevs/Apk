@@ -28,6 +28,8 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.NorthWest
 import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -176,6 +178,7 @@ fun EntrySummaryCard(
     onToggleBookmark: () -> Unit,
     modifier: Modifier = Modifier,
     highlightQuery: String = "",
+    onToggleFavorite: (() -> Unit)? = null,
 ) {
     val meta = LocalLexoraMeta.current
     val highlightBg = if (meta.isDark) HighlightBgDark else HighlightBgLight
@@ -248,16 +251,31 @@ fun EntrySummaryCard(
                 }
             }
             Spacer(modifier = Modifier.width(4.dp))
-            IconButton(
-                onClick = onToggleBookmark,
-                modifier = Modifier.testTag("bookmark_toggle_${entry.source.key}_${entry.id}"),
-            ) {
-                Icon(
-                    imageVector = if (entry.isBookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                    contentDescription = if (entry.isBookmarked) "Remove bookmark" else "Save expression",
-                    tint = if (entry.isBookmarked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp),
-                )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                IconButton(
+                    onClick = onToggleBookmark,
+                    modifier = Modifier.testTag("bookmark_toggle_${entry.source.key}_${entry.id}"),
+                ) {
+                    Icon(
+                        imageVector = if (entry.isBookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                        contentDescription = if (entry.isBookmarked) "Remove bookmark" else "Save expression",
+                        tint = if (entry.isBookmarked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                if (onToggleFavorite != null) {
+                    IconButton(
+                        onClick = onToggleFavorite,
+                        modifier = Modifier.testTag("favorite_toggle_${entry.source.key}_${entry.id}"),
+                    ) {
+                        Icon(
+                            imageVector = if (entry.isFavorite) Icons.Rounded.Star else Icons.Rounded.StarOutline,
+                            contentDescription = if (entry.isFavorite) "Remove favorite" else "Add to favorites",
+                            tint = if (entry.isFavorite) Color(0xFFFFB300) else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
             }
         }
     }

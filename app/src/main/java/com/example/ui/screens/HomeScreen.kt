@@ -441,7 +441,7 @@ fun HomeScreen(
 
                     // Dynamic Live Suggestions Dropdown right below search bar
                     AnimatedVisibility(
-                        visible = state.isHomeSearchActive && (state.homeQuery.isNotEmpty() || state.recentSearches.isNotEmpty()),
+                        visible = state.searchSuggestions && state.isHomeSearchActive && (state.homeQuery.isNotEmpty() || state.recentSearches.isNotEmpty()),
                         enter = expandVertically() + fadeIn(),
                         exit = shrinkVertically() + fadeOut(),
                     ) {
@@ -503,34 +503,36 @@ fun HomeScreen(
                 }
             }
 
-            // 4. Expression of the Day Card
-            state.expressionOfTheDay?.let { eotd ->
-                item {
-                    ExpressionOfTheDayCard(
-                        entry = eotd,
-                        onClick = { onEntryClick(eotd.ref, null) },
-                        onToggleBookmark = { onToggleBookmark(eotd.ref) },
-                        modifier = Modifier
-                            .widthIn(max = 840.dp)
-                            .fillMaxWidth()
-                            .padding(horizontal = 18.dp),
-                    )
+            // 4. Expression of the Day Card (gated by Daily Vocabulary toggle)
+            if (state.dailyVocabulary) {
+                state.expressionOfTheDay?.let { eotd ->
+                    item {
+                        ExpressionOfTheDayCard(
+                            entry = eotd,
+                            onClick = { onEntryClick(eotd.ref, null) },
+                            onToggleBookmark = { onToggleBookmark(eotd.ref) },
+                            modifier = Modifier
+                                .widthIn(max = 840.dp)
+                                .fillMaxWidth()
+                                .padding(horizontal = 18.dp),
+                        )
+                    }
                 }
-            }
 
-            // 4b. Word of the Day Spotlight Card (full English–Bengali dictionary)
-            state.wordOfTheDay?.let { wotd ->
-                item {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    WordOfTheDayCard(
-                        entry = wotd,
-                        onClick = { onEntryClick(wotd.ref, null) },
-                        onToggleBookmark = { onToggleBookmark(wotd.ref) },
-                        modifier = Modifier
-                            .widthIn(max = 840.dp)
-                            .fillMaxWidth()
-                            .padding(horizontal = 18.dp),
-                    )
+                // 4b. Word of the Day Spotlight Card (full English–Bengali dictionary)
+                state.wordOfTheDay?.let { wotd ->
+                    item {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        WordOfTheDayCard(
+                            entry = wotd,
+                            onClick = { onEntryClick(wotd.ref, null) },
+                            onToggleBookmark = { onToggleBookmark(wotd.ref) },
+                            modifier = Modifier
+                                .widthIn(max = 840.dp)
+                                .fillMaxWidth()
+                                .padding(horizontal = 18.dp),
+                        )
+                    }
                 }
             }
 

@@ -13,7 +13,7 @@ Key guarantees:
   null values, empty arrays, and Bengali Unicode via lossless `raw_json`.
 - Batched transactional inserts, B-tree indexes, FTS5 (unicode61 remove_diacritics 0),
   ANALYZE, VACUUM, PRAGMA integrity_check, and lossless sample round-trip verification.
-- Optionally writes compressed `dictionary.db.gz` for fast GitHub Release upload.
+- Optionally writes compressed `dictionary.db.gz` for storing in `data/database/`.
 
 Usage on VPS:
     python3 tools/convert_full_dictionary.py --input output.json --output dictionary.db --gzip
@@ -564,7 +564,7 @@ def convert_full_dictionary(
     gz_size_bytes = None
     if create_gzip:
         gz_path = Path(f"{output_path}.gz")
-        print(f"[5/6] Compressing {output_path} -> {gz_path} for fast GitHub Release upload...")
+        print(f"[5/6] Compressing {output_path} -> {gz_path} for local data/database/ storage...")
         with output_path.open("rb") as src, gzip.open(gz_path, "wb", compresslevel=6) as dst:
             shutil.copyfileobj(src, dst, length=1024 * 1024)
         gz_path_str = str(gz_path)
@@ -599,7 +599,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Convert complete output.json into unified Lexora dictionary.db")
     parser.add_argument("--input", type=Path, required=True, help="Path to complete output.json (never modified)")
     parser.add_argument("--output", type=Path, default=Path("dictionary.db"), help="Output SQLite DB path")
-    parser.add_argument("--gzip", action="store_true", help="Also generate dictionary.db.gz for fast upload")
+    parser.add_argument("--gzip", action="store_true", help="Also generate dictionary.db.gz for data/database/ storage")
     parser.add_argument("--batch-size", type=int, default=5000, help="SQLite batch insert size (default: 5000)")
     args = parser.parse_args()
 

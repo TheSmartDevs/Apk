@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 
 DEFAULT_INPUT = Path("data/final_prepositions.json")
-DEFAULT_DB = Path("app/src/main/assets/database/prepositions.db")
+DEFAULT_DB = Path("data/database/prepositions.db")
 
 
 def contains_bengali(text: str) -> bool:

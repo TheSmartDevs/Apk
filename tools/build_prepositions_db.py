@@ -4,7 +4,7 @@ Lexora Offline Prepositions Database Builder (prepositions.db, Schema v1).
 
 Converts `data/final_prepositions.json` (717 prepositions, appropriate prepositions,
 and phrase prepositions) into a dedicated, indexed, Bengali-safe FTS5 SQLite database
-bundled at `app/src/main/assets/database/prepositions.db`.
+stored at `data/database/prepositions.db`.
 
 Usage:
     python3 tools/build_prepositions_db.py
@@ -28,7 +28,7 @@ SCHEMA_VERSION = 1
 APP_NAME = "Lexora"
 FTS_TOKENIZER = "unicode61 remove_diacritics 0 categories 'L* N* Co M*'"
 DEFAULT_INPUT = Path("data/final_prepositions.json")
-DEFAULT_OUTPUT = Path("app/src/main/assets/database/prepositions.db")
+DEFAULT_OUTPUT = Path("data/database/prepositions.db")
 
 SCHEMA_SQL = f"""
 PRAGMA foreign_keys = ON;

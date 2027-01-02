@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.ActiveDetail
 import com.example.data.AudioAccent
 import com.example.data.DatabaseStats
+import com.example.data.DatabaseVerificationReport
 import com.example.data.DictionaryEntrySummary
 import com.example.data.EntryRef
 import com.example.data.EntrySource
@@ -15,6 +16,7 @@ import com.example.data.LexoraRepository
 import com.example.data.PreferencesManager
 import com.example.data.PrepositionSubFilter
 import com.example.data.ReadingSize
+import com.example.data.SavedTab
 import com.example.data.SearchDirection
 import com.example.data.ThemeMode
 import kotlinx.coroutines.Job
@@ -40,6 +42,19 @@ data class LexoraUiState(
     val readingSize: ReadingSize = ReadingSize.NORMAL,
     val audioAccent: AudioAccent = AudioAccent.US,
     val searchDirection: SearchDirection = SearchDirection.BOTH,
+    // Study Experience & notification preferences (persisted in DataStore)
+    val autoPronunciation: Boolean = false,
+    val hapticFeedback: Boolean = true,
+    val searchSuggestions: Boolean = true,
+    val keepScreenAwake: Boolean = false,
+    val exampleHighlighting: Boolean = true,
+    val dailyVocabulary: Boolean = true,
+    val notificationsEnabled: Boolean = false,
+    val dailyReminderEnabled: Boolean = false,
+    val studyTimeSeconds: Long = 0L,
+    val isVerifyingDatabases: Boolean = false,
+    val verificationReport: DatabaseVerificationReport? = null,
+    val activeSavedTab: SavedTab = SavedTab.BOOKMARKS,
     val stats: DatabaseStats = DatabaseStats(),
     val expressionOfTheDay: DictionaryEntrySummary? = null,
     val wordOfTheDay: DictionaryEntrySummary? = null,
@@ -47,6 +62,7 @@ data class LexoraUiState(
     val recentHistory: List<HistoryItem> = emptyList(),
     val historyCount: Int = 0,
     val bookmarks: List<DictionaryEntrySummary> = emptyList(),
+    val favorites: List<DictionaryEntrySummary> = emptyList(),
     val recentSearches: List<String> = emptyList(),
     // Home inline live search
     val homeQuery: String = "",
@@ -87,9 +103,27 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
     private var homeSearchJob: Job? = null
     private val pageSize = 60
 
+    private var isAppActive = true
+
     init {
         observePreferences()
+        startStudyTimeTracker()
         bootstrap()
+    }
+
+    fun setAppForeground(active: Boolean) {
+        isAppActive = active
+    }
+
+    private fun startStudyTimeTracker() {
+        viewModelScope.launch {
+            while (true) {
+                delay(10_000L)
+                if (isAppActive && !_uiState.value.isLoadingSplash) {
+                    preferences.addStudySeconds(10L)
+                }
+            }
+        }
     }
 
     private fun observePreferences() {
@@ -108,6 +142,51 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
                 _uiState.update { it.copy(audioAccent = accent) }
             }
         }
+        viewModelScope.launch {
+            preferences.autoPronunciation.collect { enabled ->
+                _uiState.update { it.copy(autoPronunciation = enabled) }
+            }
+        }
+        viewModelScope.launch {
+            preferences.hapticFeedback.collect { enabled ->
+                _uiState.update { it.copy(hapticFeedback = enabled) }
+            }
+        }
+        viewModelScope.launch {
+            preferences.searchSuggestions.collect { enabled ->
+                _uiState.update { it.copy(searchSuggestions = enabled) }
+            }
+        }
+        viewModelScope.launch {
+            preferences.keepScreenAwake.collect { enabled ->
+                _uiState.update { it.copy(keepScreenAwake = enabled) }
+            }
+        }
+        viewModelScope.launch {
+            preferences.exampleHighlighting.collect { enabled ->
+                _uiState.update { it.copy(exampleHighlighting = enabled) }
+            }
+        }
+        viewModelScope.launch {
+            preferences.dailyVocabulary.collect { enabled ->
+                _uiState.update { it.copy(dailyVocabulary = enabled) }
+            }
+        }
+        viewModelScope.launch {
+            preferences.notificationsEnabled.collect { enabled ->
+                _uiState.update { it.copy(notificationsEnabled = enabled) }
+            }
+        }
+        viewModelScope.launch {
+            preferences.dailyReminderEnabled.collect { enabled ->
+                _uiState.update { it.copy(dailyReminderEnabled = enabled) }
+            }
+        }
+        viewModelScope.launch {
+            preferences.studyTimeSeconds.collect { seconds ->
+                _uiState.update { it.copy(studyTimeSeconds = seconds) }
+            }
+        }
     }
 
     private fun bootstrap() {
@@ -118,7 +197,8 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
                 val eotd = repository.getExpressionOfTheDay()
                 val wotd = repository.getWordOfTheDay()
                 val bookmarks = repository.getBookmarkedEntries()
-                val history = repository.getHistoryEntries(limit = 10)
+                val favorites = repository.getFavoriteEntries()
+                val history = repository.getHistoryEntries(limit = 80)
                 val historyCount = repository.getHistoryCount()
                 val recentSearches = repository.getRecentSearchQueries(limit = 10)
                 val letters = repository.getAvailableLetters(EntryTypeFilter.ALL)
@@ -146,6 +226,7 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
                         wordOfTheDay = wotd,
                         recentSpotlightEntry = spotlight,
                         bookmarks = bookmarks,
+                        favorites = favorites,
                         recentHistory = history,
                         historyCount = historyCount,
                         recentSearches = recentSearches,
@@ -175,8 +256,12 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
                 showDeveloperProfile = false,
             )
         }
-        if (tab == LexoraTab.BOOKMARKS) refreshBookmarks()
+        if (tab == LexoraTab.BOOKMARKS) refreshSavedEntries()
         if (tab == LexoraTab.HOME) refreshHomeMeta()
+    }
+
+    fun selectSavedTab(tab: SavedTab) {
+        _uiState.update { it.copy(activeSavedTab = tab) }
     }
 
     fun openDeveloperProfile() {
@@ -551,7 +636,7 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
                 _uiState.update { it.copy(isLoadingDetail = false) }
                 return@launch
             }
-            val history = repository.getHistoryEntries(limit = 10)
+            val history = repository.getHistoryEntries(limit = 80)
             val historyCount = repository.getHistoryCount()
             _uiState.update { state ->
                 val newStack = if (pushToStack && state.detailStack.isNotEmpty()) {
@@ -584,9 +669,11 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             val nowBookmarked = repository.toggleBookmark(ref.source, ref.id)
             val bookmarks = repository.getBookmarkedEntries()
+            val favorites = repository.getFavoriteEntries()
             _uiState.update { state ->
                 state.copy(
                     bookmarks = bookmarks,
+                    favorites = favorites,
                     expressionOfTheDay = state.expressionOfTheDay?.let {
                         if (it.ref == ref) it.copy(isBookmarked = nowBookmarked) else it
                     },
@@ -618,12 +705,31 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun toggleFavorite(ref: EntryRef) {
+        viewModelScope.launch {
+            val nowFavorite = repository.toggleFavorite(ref.source, ref.id)
+            val favorites = repository.getFavoriteEntries()
+            val bookmarks = repository.getBookmarkedEntries()
+            _uiState.update { state ->
+                state.copy(
+                    favorites = favorites,
+                    bookmarks = bookmarks,
+                    recentHistory = state.recentHistory.map { item ->
+                        if (item.entry.ref == ref) item.copy(entry = item.entry.copy(isFavorite = nowFavorite)) else item
+                    },
+                )
+            }
+        }
+    }
+
     fun clearAllBookmarks() {
         viewModelScope.launch {
             repository.clearBookmarks()
+            val favorites = repository.getFavoriteEntries()
             _uiState.update { state ->
                 state.copy(
                     bookmarks = emptyList(),
+                    favorites = favorites,
                     expressionOfTheDay = state.expressionOfTheDay?.copy(isBookmarked = false),
                     wordOfTheDay = state.wordOfTheDay?.copy(isBookmarked = false),
                     recentSpotlightEntry = state.recentSpotlightEntry?.copy(isBookmarked = false),
@@ -642,11 +748,28 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun clearAllFavorites() {
+        viewModelScope.launch {
+            repository.clearFavorites()
+            _uiState.update { state ->
+                state.copy(
+                    favorites = emptyList(),
+                    bookmarks = state.bookmarks.map { it.copy(isFavorite = false) },
+                    recentHistory = state.recentHistory.map { it.copy(entry = it.entry.copy(isFavorite = false)) },
+                )
+            }
+        }
+    }
+
     fun clearHistory() {
         viewModelScope.launch {
             repository.clearHistory()
             _uiState.update { it.copy(recentHistory = emptyList(), historyCount = 0) }
         }
+    }
+
+    fun resetStudyTime() {
+        viewModelScope.launch { preferences.resetStudyTime() }
     }
 
     fun setThemeMode(mode: ThemeMode) {
@@ -661,24 +784,82 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch { preferences.setAudioAccent(accent) }
     }
 
-    private fun refreshBookmarks() {
+    fun setAutoPronunciation(enabled: Boolean) {
+        viewModelScope.launch { preferences.setAutoPronunciation(enabled) }
+    }
+
+    fun setHapticFeedback(enabled: Boolean) {
+        viewModelScope.launch { preferences.setHapticFeedback(enabled) }
+    }
+
+    fun setSearchSuggestions(enabled: Boolean) {
+        viewModelScope.launch { preferences.setSearchSuggestions(enabled) }
+    }
+
+    fun setKeepScreenAwake(enabled: Boolean) {
+        viewModelScope.launch { preferences.setKeepScreenAwake(enabled) }
+    }
+
+    fun setExampleHighlighting(enabled: Boolean) {
+        viewModelScope.launch { preferences.setExampleHighlighting(enabled) }
+    }
+
+    fun setDailyVocabulary(enabled: Boolean) {
+        viewModelScope.launch { preferences.setDailyVocabulary(enabled) }
+    }
+
+    fun setNotificationsEnabled(enabled: Boolean) {
+        viewModelScope.launch { preferences.setNotificationsEnabled(enabled) }
+    }
+
+    fun setDailyReminderEnabled(enabled: Boolean) {
+        viewModelScope.launch { preferences.setDailyReminderEnabled(enabled) }
+    }
+
+    fun verifyLocalDatabases() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isVerifyingDatabases = true) }
+            val (stats, report) = repository.verifyOfflineDatabases()
+            _uiState.update {
+                it.copy(
+                    stats = stats,
+                    isVerifyingDatabases = false,
+                    verificationReport = report,
+                )
+            }
+        }
+    }
+
+    private fun refreshSavedEntries() {
         viewModelScope.launch {
             val bookmarks = repository.getBookmarkedEntries()
-            _uiState.update { it.copy(bookmarks = bookmarks) }
+            val favorites = repository.getFavoriteEntries()
+            val history = repository.getHistoryEntries(limit = 80)
+            val historyCount = repository.getHistoryCount()
+            _uiState.update {
+                it.copy(
+                    bookmarks = bookmarks,
+                    favorites = favorites,
+                    recentHistory = history,
+                    historyCount = historyCount,
+                )
+            }
         }
     }
 
     private fun refreshHomeMeta() {
         viewModelScope.launch {
-            val history = repository.getHistoryEntries(limit = 10)
+            val history = repository.getHistoryEntries(limit = 80)
             val historyCount = repository.getHistoryCount()
             val bookmarks = repository.getBookmarkedEntries()
+            val favorites = repository.getFavoriteEntries()
             val recentSearches = repository.getRecentSearchQueries(limit = 10)
             _uiState.update {
                 it.copy(
                     recentHistory = history,
                     historyCount = historyCount,
                     bookmarks = bookmarks,
+                    favorites = favorites,
                     recentSearches = recentSearches,
                     recentSpotlightEntry = history.firstOrNull()?.entry ?: it.recentSpotlightEntry,
                 )

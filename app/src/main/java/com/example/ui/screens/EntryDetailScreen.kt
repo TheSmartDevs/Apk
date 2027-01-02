@@ -81,6 +81,9 @@ fun EntryDetailScreen(
     onToggleBookmark: () -> Unit,
     onRelatedClick: (String) -> Unit,
     onExploreMore: () -> Unit = {},
+    autoPronunciation: Boolean = false,
+    exampleHighlighting: Boolean = true,
+    hapticFeedback: Boolean = true,
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
@@ -153,6 +156,13 @@ fun EntryDetailScreen(
             Toast.makeText(context, "$accentLabel voice unavailable; using default English", Toast.LENGTH_SHORT).show()
         }
         tts.speak(entry.headword, TextToSpeech.QUEUE_FLUSH, null, "lexora_${entry.id}_${locale.country}")
+    }
+
+    androidx.compose.runtime.LaunchedEffect(entry.id, ttsReady, autoPronunciation) {
+        if (autoPronunciation && ttsReady) {
+            val locale = if (defaultAccent == AudioAccent.UK) Locale.UK else Locale.US
+            speakIn(locale, if (defaultAccent == AudioAccent.UK) "British English" else "American English")
+        }
     }
 
     val shareText = remember(entry, displaySenses) {
@@ -306,7 +316,7 @@ fun EntryDetailScreen(
                                 LexoraExampleCallout(
                                     english = sense.example,
                                     bangla = null,
-                                    highlightWord = null,
+                                    highlightWord = if (exampleHighlighting) entry.headword else null,
                                 )
                             }
                         }
@@ -342,7 +352,7 @@ fun EntryDetailScreen(
                             LexoraExampleCallout(
                                 english = ex,
                                 bangla = null,
-                                highlightWord = null,
+                                highlightWord = if (exampleHighlighting) entry.headword else null,
                             )
                         }
                     }

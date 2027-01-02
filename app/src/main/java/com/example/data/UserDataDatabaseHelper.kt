@@ -6,20 +6,21 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 /**
- * Separate user-data SQLite database for bookmarks, viewed entry history,
- * and recent search queries. Kept isolated from both `lexora.db` and `dictionary.db`
- * so dictionary updates preserve all user progress.
+ * Separate user-data SQLite database for bookmarks, favorites, viewed entry history,
+ * and recent search queries. Kept isolated from `dictionary.db`, `lexora.db`, and
+ * `prepositions.db` so dictionary updates preserve all user progress.
  *
- * Schema v3 adds `source` ('word' | 'idiom') to composite primary keys so
- * dictionary word IDs (1..332k+) never collide with idiom IDs (1..932).
+ * Schema v3 adds `source` ('word' | 'idiom' | 'preposition') to composite primary keys.
+ * Schema v4 adds the `favorites` table non-destructively.
  */
 class UserDataDatabaseHelper(context: Context) :
     SQLiteOpenHelper(context, DB_NAME, null, DB_VERSION) {
 
     companion object {
         private const val DB_NAME = "lexora_user.db"
-        private const val DB_VERSION = 3
+        private const val DB_VERSION = 4
         private const val TABLE_BOOKMARKS = "bookmarks"
+        private const val TABLE_FAVORITES = "favorites"
         private const val TABLE_HISTORY = "history"
         private const val TABLE_SEARCH_HISTORY = "search_history"
         private const val MAX_HISTORY_ROWS = 80
@@ -28,6 +29,7 @@ class UserDataDatabaseHelper(context: Context) :
 
     override fun onCreate(db: SQLiteDatabase) {
         createBookmarksTableV3(db)
+        createFavoritesTable(db)
         createHistoryTableV3(db)
         createSearchHistoryTable(db)
     }
@@ -39,12 +41,28 @@ class UserDataDatabaseHelper(context: Context) :
         if (oldVersion < 3) {
             migrateToV3WithSource(db)
         }
+        if (oldVersion < 4) {
+            createFavoritesTable(db)
+        }
     }
 
     private fun createBookmarksTableV3(db: SQLiteDatabase) {
         db.execSQL(
             """
             CREATE TABLE IF NOT EXISTS $TABLE_BOOKMARKS (
+                source     TEXT NOT NULL DEFAULT 'idiom',
+                entry_id   INTEGER NOT NULL,
+                created_at INTEGER NOT NULL,
+                PRIMARY KEY (source, entry_id)
+            )
+            """.trimIndent()
+        )
+    }
+
+    private fun createFavoritesTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS $TABLE_FAVORITES (
                 source     TEXT NOT NULL DEFAULT 'idiom',
                 entry_id   INTEGER NOT NULL,
                 created_at INTEGER NOT NULL,
@@ -146,6 +164,52 @@ class UserDataDatabaseHelper(context: Context) :
         writableDatabase.delete(TABLE_BOOKMARKS, null, null)
     }
 
+    fun getFavoriteRefsOrdered(): List<EntryRef> {
+        val refs = mutableListOf<EntryRef>()
+        readableDatabase.rawQuery(
+            "SELECT source, entry_id FROM $TABLE_FAVORITES ORDER BY created_at DESC",
+            null,
+        ).use { c ->
+            while (c.moveToNext()) {
+                refs.add(EntryRef(EntrySource.fromKey(c.getString(0)), c.getInt(1)))
+            }
+        }
+        return refs
+    }
+
+    fun getFavoriteKeySet(): Set<String> = getFavoriteRefsOrdered().map { it.uniqueKey }.toHashSet()
+
+    fun isFavorite(source: EntrySource, entryId: Int): Boolean {
+        readableDatabase.rawQuery(
+            "SELECT 1 FROM $TABLE_FAVORITES WHERE source = ? AND entry_id = ? LIMIT 1",
+            arrayOf(source.key, entryId.toString()),
+        ).use { return it.moveToFirst() }
+    }
+
+    fun toggleFavorite(source: EntrySource, entryId: Int): Boolean {
+        val db = writableDatabase
+        return if (isFavorite(source, entryId)) {
+            db.delete(
+                TABLE_FAVORITES,
+                "source = ? AND entry_id = ?",
+                arrayOf(source.key, entryId.toString()),
+            )
+            false
+        } else {
+            val values = ContentValues().apply {
+                put("source", source.key)
+                put("entry_id", entryId)
+                put("created_at", System.currentTimeMillis())
+            }
+            db.insertWithOnConflict(TABLE_FAVORITES, null, values, SQLiteDatabase.CONFLICT_REPLACE)
+            true
+        }
+    }
+
+    fun clearFavorites() {
+        writableDatabase.delete(TABLE_FAVORITES, null, null)
+    }
+
     fun recordHistory(source: EntrySource, entryId: Int) {
         val db = writableDatabase
         val values = ContentValues().apply {
@@ -166,7 +230,7 @@ class UserDataDatabaseHelper(context: Context) :
         )
     }
 
-    fun getHistoryEntries(limit: Int = 20): List<Pair<EntryRef, Long>> {
+    fun getHistoryEntries(limit: Int = 80): List<Pair<EntryRef, Long>> {
         val result = mutableListOf<Pair<EntryRef, Long>>()
         readableDatabase.rawQuery(
             "SELECT source, entry_id, viewed_at FROM $TABLE_HISTORY ORDER BY viewed_at DESC LIMIT ?",

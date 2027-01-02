@@ -14,7 +14,7 @@ Guarantees:
 - Maintains B-tree and FTS5 indexes for fast offline English & Bengali search.
 
 Usage:
-    python3 tools/import_dictionary_part.py --input public/assets/aistudio/output_part_001_5b93eb32.json --part-name output_part_001.json
+    python3 tools/import_dictionary_part.py --input path/to/output_part_001.json --part-name output_part_001.json
 """
 
 from __future__ import annotations

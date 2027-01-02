@@ -93,6 +93,9 @@ fun WordDetailScreen(
     onRelatedClick: (String) -> Unit,
     onExpressionClick: (String) -> Unit = onRelatedClick,
     onExploreMore: () -> Unit = {},
+    autoPronunciation: Boolean = false,
+    exampleHighlighting: Boolean = true,
+    hapticFeedback: Boolean = true,
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
@@ -130,6 +133,13 @@ fun WordDetailScreen(
             Toast.makeText(context, "$accentLabel voice unavailable; using default English", Toast.LENGTH_SHORT).show()
         }
         tts.speak(displayWord, TextToSpeech.QUEUE_FLUSH, null, "lexora_word_${word.id}_${locale.country}")
+    }
+
+    androidx.compose.runtime.LaunchedEffect(word.id, ttsReady, autoPronunciation) {
+        if (autoPronunciation && ttsReady) {
+            val locale = if (defaultAccent == AudioAccent.UK) Locale.UK else Locale.US
+            speakIn(locale, if (defaultAccent == AudioAccent.UK) "British English" else "American English")
+        }
     }
 
     val shareText = remember(word, displayWord) {
@@ -285,7 +295,7 @@ fun WordDetailScreen(
             item(key = "meanings_card") {
                 MeaningsCollectionCard(
                     meanings = meaningfulSenses,
-                    highlightWord = displayWord,
+                    highlightWord = if (exampleHighlighting) displayWord else "",
                     modifier = Modifier
                         .widthIn(max = 840.dp)
                         .padding(horizontal = 16.dp),

@@ -3,6 +3,7 @@ package com.example
 import android.app.Activity
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -49,6 +50,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -64,6 +66,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.ActiveDetail
@@ -118,9 +123,28 @@ private fun LexoraApp(viewModel: LexoraViewModel = viewModel()) {
         themeMode = state.themeMode,
         textScale = state.readingSize.scale,
     ) {
-        val meta = LocalLexoraMeta.current
+    val meta = LocalLexoraMeta.current
+        val lifecycleOwner = LocalLifecycleOwner.current
+
+        DisposableEffect(lifecycleOwner) {
+            val observer = LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_RESUME -> viewModel.setAppForeground(true)
+                    Lifecycle.Event.ON_PAUSE -> viewModel.setAppForeground(false)
+                    else -> Unit
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        }
+
         SideEffect {
             val activity = context as? ComponentActivity ?: return@SideEffect
+            if (state.keepScreenAwake) {
+                activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            } else {
+                activity.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
             if (meta.isDark) {
                 activity.enableEdgeToEdge(
                     statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
@@ -144,6 +168,9 @@ private fun LexoraApp(viewModel: LexoraViewModel = viewModel()) {
                     is ActiveDetail.Word -> WordDetailScreen(
                         word = active.detail,
                         defaultAccent = state.audioAccent,
+                        autoPronunciation = state.autoPronunciation,
+                        exampleHighlighting = state.exampleHighlighting,
+                        hapticFeedback = state.hapticFeedback,
                         onBack = viewModel::navigateBackFromDetail,
                         onToggleBookmark = { viewModel.toggleBookmark(active.ref) },
                         onRelatedClick = { related ->
@@ -157,6 +184,9 @@ private fun LexoraApp(viewModel: LexoraViewModel = viewModel()) {
                     is ActiveDetail.Idiom -> EntryDetailScreen(
                         entry = active.detail,
                         defaultAccent = state.audioAccent,
+                        autoPronunciation = state.autoPronunciation,
+                        exampleHighlighting = state.exampleHighlighting,
+                        hapticFeedback = state.hapticFeedback,
                         onBack = viewModel::navigateBackFromDetail,
                         onToggleBookmark = { viewModel.toggleBookmark(active.ref) },
                         onRelatedClick = { related ->
@@ -167,6 +197,9 @@ private fun LexoraApp(viewModel: LexoraViewModel = viewModel()) {
                     is ActiveDetail.Preposition -> PrepositionDetailScreen(
                         preposition = active.detail,
                         defaultAccent = state.audioAccent,
+                        autoPronunciation = state.autoPronunciation,
+                        exampleHighlighting = state.exampleHighlighting,
+                        hapticFeedback = state.hapticFeedback,
                         onBack = viewModel::navigateBackFromDetail,
                         onToggleBookmark = { viewModel.toggleBookmark(active.ref) },
                         onRelatedClick = { related ->
@@ -434,6 +467,11 @@ private fun LexoraTabContent(
                 onEntryClick = { ref -> viewModel.openEntry(ref, null, pushToStack = false) },
                 onToggleBookmark = viewModel::toggleBookmark,
                 onClearAllBookmarks = viewModel::clearAllBookmarks,
+                onSelectTab = viewModel::selectSavedTab,
+                onToggleFavorite = viewModel::toggleFavorite,
+                onClearHistory = viewModel::clearHistory,
+                onClearFavorites = viewModel::clearAllFavorites,
+                onExploreDictionary = { viewModel.selectTab(LexoraTab.SEARCH) },
             )
 
             LexoraTab.SETTINGS -> SettingsScreen(
@@ -444,6 +482,16 @@ private fun LexoraTabContent(
                 onClearHistory = viewModel::clearHistory,
                 onClearSearchHistory = viewModel::clearRecentSearches,
                 onOpenDeveloperProfile = viewModel::openDeveloperProfile,
+                onToggleAutoPronunciation = viewModel::setAutoPronunciation,
+                onToggleHapticFeedback = viewModel::setHapticFeedback,
+                onToggleSearchSuggestions = viewModel::setSearchSuggestions,
+                onToggleKeepScreenAwake = viewModel::setKeepScreenAwake,
+                onToggleExampleHighlighting = viewModel::setExampleHighlighting,
+                onToggleDailyVocabulary = viewModel::setDailyVocabulary,
+                onToggleNotifications = viewModel::setNotificationsEnabled,
+                onToggleDailyReminder = viewModel::setDailyReminderEnabled,
+                onResetStudyTime = viewModel::resetStudyTime,
+                onVerifyDatabases = viewModel::verifyLocalDatabases,
             )
         }
     }
