@@ -41,6 +41,7 @@ jobs:
           TMP_DIR="$(mktemp -d /tmp/dict_release.XXXXXX)"
           trap 'rm -f "$TMP_GZ" "$DB_PATH.tmp"; rm -rf "$TMP_DIR"' EXIT
           mkdir -p "$DB_DIR"
+          rm -f "$DB_DIR/dictionary.db.xz" "$DB_DIR/dictionary.db.xz.tmp"
 
           for f in lexora.db prepositions.db; do
             if [ -s "$SOURCE_DIR/$f" ]; then
@@ -190,6 +191,15 @@ jobs:
 
       - name: Run Robolectric unit & database verification tests
         run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
+
+      - name: Upload unit test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lexora-unit-test-report
+          path: app/build/reports/tests
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Verify words_fts, slim dictionary.db, and compress to dictionary.db.xz
         run: |

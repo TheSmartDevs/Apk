@@ -20,5 +20,8 @@ debug.keystore
 .build-outputs/
 assets/database/*.db
 app/src/main/assets/database/*.db
+assets/database/*.db.xz
+app/src/main/assets/database/*.db.xz
 *.db.tmp
+*.db.xz.tmp
 *.db.bak

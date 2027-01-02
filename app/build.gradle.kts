@@ -147,6 +147,7 @@ val prepareOfflineDatabases by tasks.registering {
     val dictXzDst = outDir.resolve("dictionary.db.xz")
 
     if (dictXzDst.isFile && dictXzDst.length() > 0L) {
+      if (dictDst.exists()) dictDst.delete()
       return@doLast
     }
 
