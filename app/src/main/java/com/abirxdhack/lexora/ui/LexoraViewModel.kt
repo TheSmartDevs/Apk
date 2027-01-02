@@ -37,6 +37,8 @@ enum class LexoraTab(val route: String) {
 
 data class LexoraUiState(
     val isLoadingSplash: Boolean = true,
+    val isPreparingDictionary: Boolean = false,
+    val dictionaryPrepProgress: Int? = null,
     val initError: String? = null,
     val activeTab: LexoraTab = LexoraTab.HOME,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
@@ -194,7 +196,14 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             try {
                 val startedAt = System.currentTimeMillis()
-                val stats = repository.initialize()
+                val stats = repository.initialize { percent ->
+                    _uiState.update {
+                        it.copy(
+                            isPreparingDictionary = true,
+                            dictionaryPrepProgress = percent,
+                        )
+                    }
+                }
                 val eotd = repository.getExpressionOfTheDay()
                 val wotd = repository.getWordOfTheDay()
                 val bookmarks = repository.getBookmarkedEntries()
@@ -221,6 +230,8 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
                 _uiState.update {
                     it.copy(
                         isLoadingSplash = false,
+                        isPreparingDictionary = false,
+                        dictionaryPrepProgress = null,
                         initError = null,
                         stats = stats,
                         expressionOfTheDay = eotd,
@@ -243,6 +254,7 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
                 _uiState.update {
                     it.copy(
                         isLoadingSplash = false,
+                        isPreparingDictionary = false,
                         initError = friendly.localizedMessage ?: "Failed to initialize offline dictionary.",
                     )
                 }

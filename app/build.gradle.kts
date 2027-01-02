@@ -50,7 +50,8 @@ android {
   buildTypes {
     release {
       isCrunchPngs = false
-      isMinifyEnabled = false
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
@@ -79,6 +80,9 @@ android {
   dependenciesInfo {
     includeInApk = false
     includeInBundle = true
+  }
+  androidResources {
+    noCompress += listOf("xz")
   }
   splits {
     abi {
@@ -140,6 +144,11 @@ val prepareOfflineDatabases by tasks.registering {
       ?.sortedBy { it.name }
       .orEmpty()
     val dictDst = outDir.resolve("dictionary.db")
+    val dictXzDst = outDir.resolve("dictionary.db.xz")
+
+    if (dictXzDst.isFile && dictXzDst.length() > 0L) {
+      return@doLast
+    }
 
     when {
       gzSrc.isFile && hasGzipMagic(gzSrc) -> {
@@ -217,6 +226,7 @@ dependencies {
   // implementation(libs.converter.moshi)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
+  implementation(libs.org.tukaani.xz)
   // implementation(libs.logging.interceptor)
   // implementation(libs.moshi.kotlin)
   // implementation(libs.okhttp)

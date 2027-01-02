@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -50,7 +53,11 @@ import com.abirxdhack.lexora.ui.theme.LocalLexoraMeta
 import com.abirxdhack.lexora.ui.theme.banglaTextStyle
 
 @Composable
-fun SplashScreen(errorMessage: String? = null) {
+fun SplashScreen(
+    errorMessage: String? = null,
+    isPreparingDictionary: Boolean = false,
+    prepProgress: Int? = null,
+) {
     val meta = LocalLexoraMeta.current
     val isDark = meta.isDark
     val transition = rememberInfiniteTransition(label = "lexora_splash_ring")
@@ -136,36 +143,90 @@ fun SplashScreen(errorMessage: String? = null) {
 
             Spacer(modifier = Modifier.height(42.dp))
 
-            if (errorMessage == null) {
-                Canvas(modifier = Modifier.size(44.dp)) {
-                    rotate(angle) {
-                        drawArc(
-                            brush = Brush.sweepGradient(
-                                listOf(
-                                    Color.Transparent,
-                                    LexoraPurpleBright.copy(alpha = 0.3f),
-                                    if (isDark) LexoraPurpleBright else LexoraPurple,
-                                )
-                            ),
-                            startAngle = 0f,
-                            sweepAngle = 290f,
-                            useCenter = false,
-                            style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round),
+            when {
+                errorMessage != null -> {
+                    Text(
+                        text = errorMessage,
+                        color = MaterialTheme.colorScheme.error,
+                        fontFamily = InterFontFamily,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .widthIn(max = 420.dp)
+                            .padding(horizontal = 8.dp),
+                    )
+                }
+
+                isPreparingDictionary -> {
+                    val percent = (prepProgress ?: 0).coerceIn(0, 100)
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .widthIn(max = 300.dp)
+                            .padding(horizontal = 8.dp)
+                            .testTag("dictionary_prep_container"),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.loading_label),
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 16.sp,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            textAlign = TextAlign.Center,
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = "$percent%",
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp,
+                            color = if (isDark) LexoraPurpleBright else LexoraPurple,
+                            modifier = Modifier.testTag("dictionary_prep_percent"),
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        LinearProgressIndicator(
+                            progress = { percent / 100f },
+                            color = if (isDark) LexoraPurpleBright else LexoraPurple,
+                            trackColor = (if (isDark) LexoraPurpleBright else LexoraPurple).copy(alpha = 0.2f),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                                .testTag("dictionary_prep_progress"),
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = stringResource(R.string.loading_first_time_hint),
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
                         )
                     }
                 }
-            } else {
-                Text(
-                    text = errorMessage,
-                    color = MaterialTheme.colorScheme.error,
-                    fontFamily = InterFontFamily,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .widthIn(max = 420.dp)
-                        .padding(horizontal = 8.dp),
-                )
+
+                else -> {
+                    Canvas(modifier = Modifier.size(44.dp)) {
+                        rotate(angle) {
+                            drawArc(
+                                brush = Brush.sweepGradient(
+                                    listOf(
+                                        Color.Transparent,
+                                        LexoraPurpleBright.copy(alpha = 0.3f),
+                                        if (isDark) LexoraPurpleBright else LexoraPurple,
+                                    )
+                                ),
+                                startAngle = 0f,
+                                sweepAngle = 290f,
+                                useCenter = false,
+                                style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round),
+                            )
+                        }
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(32.dp))

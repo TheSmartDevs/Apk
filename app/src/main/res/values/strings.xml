@@ -5,6 +5,7 @@
     <string name="app_direction">English ↔ বাংলা</string>
     <string name="developer_credit">Developed By : Abir Arafat Chawdhury</string>
     <string name="loading_label">Loading dictionary…</string>
+    <string name="loading_first_time_hint">First time only. Please keep the app open.</string>
 
     <string name="nav_home">Home</string>
     <string name="nav_search">Search</string>

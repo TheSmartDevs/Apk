@@ -160,7 +160,11 @@ private fun LexoraApp(viewModel: LexoraViewModel = viewModel()) {
 
         when {
             state.isLoadingSplash || state.initError != null -> {
-                SplashScreen(errorMessage = state.initError)
+                SplashScreen(
+                    errorMessage = state.initError,
+                    isPreparingDictionary = state.isPreparingDictionary,
+                    prepProgress = state.dictionaryPrepProgress,
+                )
             }
 
             state.activeDetail != null -> {

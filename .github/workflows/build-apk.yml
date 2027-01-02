@@ -191,6 +191,11 @@ jobs:
       - name: Run Robolectric unit & database verification tests
         run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
 
+      - name: Verify words_fts, slim dictionary.db, and compress to dictionary.db.xz
+        run: |
+          python3 tools/slim_dictionary.py --input app/src/main/assets/database/dictionary.db
+          ls -lh app/src/main/assets/database/
+
       - name: Build signed Release APK (fails if keystore secrets are missing)
         id: build_apk
         env:
@@ -240,7 +245,8 @@ jobs:
               names = set(zf.namelist())
               assert "assets/database/lexora.db" in names, "Missing assets/database/lexora.db in APK"
               assert "assets/database/prepositions.db" in names, "Missing assets/database/prepositions.db in APK"
-              assert "assets/database/dictionary.db" in names, "Missing assets/database/dictionary.db in APK"
+              assert "assets/database/dictionary.db.xz" in names, "Missing assets/database/dictionary.db.xz in APK"
+              assert "assets/database/dictionary.db" not in names, "Unexpected uncompressed assets/database/dictionary.db in APK"
               json_assets = [n for n in names if n.startswith("assets/") and n.endswith(".json")]
               assert not json_assets, f"Unexpected JSON files packaged in APK assets: {json_assets}"
               for abi in required_abis:
@@ -248,14 +254,14 @@ jobs:
                   assert so_path in names, f"Missing universal ABI library: {so_path}"
               lexora_info = zf.getinfo("assets/database/lexora.db")
               prep_info = zf.getinfo("assets/database/prepositions.db")
-              dict_info = zf.getinfo("assets/database/dictionary.db")
+              dict_info = zf.getinfo("assets/database/dictionary.db.xz")
               assert lexora_info.file_size > 2_000_000, f"Unexpectedly small lexora.db: {lexora_info.file_size}"
               assert prep_info.file_size > 500_000, f"Unexpectedly small prepositions.db: {prep_info.file_size}"
-              assert dict_info.file_size > 300_000_000, f"Incomplete dictionary.db in APK: {dict_info.file_size}"
+              assert dict_info.file_size > 15_000_000, f"Incomplete dictionary.db.xz in APK: {dict_info.file_size}"
               print("Universal ABIs verified:", ", ".join(required_abis))
               print("lexora.db:", lexora_info.file_size, "bytes")
               print("prepositions.db:", prep_info.file_size, "bytes")
-              print("dictionary.db:", dict_info.file_size, "bytes uncompressed,", dict_info.compress_size, "bytes compressed")
+              print("dictionary.db.xz:", dict_info.file_size, "bytes stored,", dict_info.compress_size, "bytes compressed")
           ' "$APK_PATH"
 
           SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"

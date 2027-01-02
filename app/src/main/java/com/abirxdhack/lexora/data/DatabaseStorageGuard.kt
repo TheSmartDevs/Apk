@@ -24,6 +24,7 @@ internal object DatabaseStorageGuard {
         targetDir: File?,
         requiredBytes: Long,
         databaseLabel: String,
+        safetyMarginBytes: Long = SAFETY_MARGIN_BYTES,
         availableBytesProvider: (File) -> Long? = { dir ->
             val stat = StatFs(dir.absolutePath)
             if (stat.totalBytes > 0L) stat.availableBytes else null
@@ -34,7 +35,7 @@ internal object DatabaseStorageGuard {
             checkDir = checkDir.parentFile
         }
         val existingDir = checkDir ?: return
-        val totalNeeded = requiredBytes + SAFETY_MARGIN_BYTES
+        val totalNeeded = requiredBytes + safetyMarginBytes
         val available = runCatching { availableBytesProvider(existingDir) }.getOrNull() ?: return
         if (available < totalNeeded) {
             val neededMb = ((totalNeeded + BYTES_PER_MB - 1) / BYTES_PER_MB).coerceAtLeast(1L)

@@ -15,13 +15,14 @@ class LexoraRepository(context: Context) {
     private val prepositionHelper = PrepositionDatabaseHelper(appContext)
     private val userHelper = UserDataDatabaseHelper(appContext)
 
-    suspend fun initialize(): DatabaseStats = withContext(Dispatchers.IO) {
-        // Eagerly initialize all bundled databases on background thread during splash
-        idiomHelper.getSession()
-        wordHelper.getSession()
-        prepositionHelper.getSession()
-        loadDatabaseStats()
-    }
+    suspend fun initialize(onDictionaryProgress: ((Int) -> Unit)? = null): DatabaseStats =
+        withContext(Dispatchers.IO) {
+            // Eagerly initialize all bundled databases on background thread during splash
+            idiomHelper.getSession()
+            wordHelper.getSession(onProgress = onDictionaryProgress)
+            prepositionHelper.getSession()
+            loadDatabaseStats()
+        }
 
     suspend fun loadDatabaseStats(): DatabaseStats = withContext(Dispatchers.IO) {
         val idiomDb = idiomHelper.getSession()

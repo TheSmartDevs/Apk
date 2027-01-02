@@ -1008,4 +1008,100 @@ class LexoraUpgradeRobolectricTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText(caught.message!!).assertIsDisplayed()
     }
+
+    @Test
+    fun `splash screen renders first-time dictionary preparation progress and hides it on later launches`() {
+        composeTestRule.setContent {
+            LexoraTheme(themeMode = ThemeMode.DARK) {
+                SplashScreen(
+                    isPreparingDictionary = true,
+                    prepProgress = 42,
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Loading dictionary…").assertIsDisplayed()
+        composeTestRule.onNodeWithText("42%").assertIsDisplayed()
+        composeTestRule.onNodeWithText("First time only. Please keep the app open.").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("dictionary_prep_progress").assertIsDisplayed()
+    }
+
+    @Test
+    fun `fts field extractor matches python rebuild_dictionary_fts5 logic`() {
+        val raw = """
+            {
+              "meanings": [
+                {
+                  "bangla_meanings": ["বোকা", " বোকা ", null, "নির্বোধ"],
+                  "english_definition": "Lacking good sense.",
+                  "synonyms": ["Silly", "Stupid", "Silly"],
+                  "antonyms": ["Wise"]
+                },
+                {
+                  "bangla_meanings": ["মূর্খ"],
+                  "english_definition": ["Very unwise.", " ", null],
+                  "synonyms": ["Unwise"],
+                  "antonyms": ["Wise", "Prudent"]
+                }
+              ]
+            }
+        """.trimIndent()
+        val fields = com.abirxdhack.lexora.data.DictionaryDatabaseHelper.extractFtsFieldsFromRaw(
+            wordId = 101L,
+            wordCol = "FOOLISH",
+            rawJson = raw,
+        )
+        assertEquals(101L, fields.wordId)
+        assertEquals("FOOLISH", fields.word)
+        assertEquals("বোকা | নির্বোধ | মূর্খ", fields.banglaMeanings)
+        assertEquals("Lacking good sense. | Very unwise.", fields.englishDefinitions)
+        assertEquals("Silly | Stupid | Unwise", fields.synonyms)
+        assertEquals("Wise | Prudent", fields.antonyms)
+    }
+
+    @Test
+    fun `520 MB storage check detects insufficient space for first-launch dictionary setup`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val targetDir = File(context.cacheDir, "storage_guard_520_test").apply { mkdirs() }
+        var caught: InsufficientStorageException? = null
+        try {
+            DatabaseStorageGuard.ensureSpaceAvailable(
+                targetDir = targetDir,
+                requiredBytes = 520L * 1024L * 1024L,
+                databaseLabel = "Lexora's offline dictionary",
+                safetyMarginBytes = 0L,
+                availableBytesProvider = { 519L * 1024L * 1024L },
+            )
+        } catch (e: InsufficientStorageException) {
+            caught = e
+        }
+        assertNotNull("Expected InsufficientStorageException below 520 MB free", caught)
+        assertTrue(caught!!.message!!.contains("520 MB"))
+
+        // Exactly 520 MB must pass
+        DatabaseStorageGuard.ensureSpaceAvailable(
+            targetDir = targetDir,
+            requiredBytes = 520L * 1024L * 1024L,
+            databaseLabel = "Lexora's offline dictionary",
+            safetyMarginBytes = 0L,
+            availableBytesProvider = { 520L * 1024L * 1024L },
+        )
+    }
+
+    @Test
+    fun `splash screen skips first-time setup UI on later launches`() {
+        composeTestRule.setContent {
+            LexoraTheme(themeMode = ThemeMode.DARK) {
+                SplashScreen(
+                    isPreparingDictionary = false,
+                    prepProgress = null,
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+        assertTrue(composeTestRule.onAllNodes(hasText("Loading dictionary…")).fetchSemanticsNodes().isEmpty())
+        assertTrue(
+            composeTestRule.onAllNodes(hasText("First time only. Please keep the app open.")).fetchSemanticsNodes().isEmpty()
+        )
+    }
 }
