@@ -18,10 +18,15 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteFullException
 import com.abirxdhack.lexora.data.AudioAccent
 import com.abirxdhack.lexora.data.DatabaseStats
+import com.abirxdhack.lexora.data.DatabaseStorageGuard
 import com.abirxdhack.lexora.data.DictionaryEntryDetail
 import com.abirxdhack.lexora.data.DictionaryEntrySummary
+import com.abirxdhack.lexora.data.InsufficientStorageException
+import java.io.File
+import java.io.IOException
 import com.abirxdhack.lexora.data.EntrySense
 import com.abirxdhack.lexora.data.EntrySource
 import com.abirxdhack.lexora.data.EntryTypeFilter
@@ -51,6 +56,7 @@ import com.abirxdhack.lexora.ui.screens.HomeScreen
 import com.abirxdhack.lexora.ui.screens.PrepositionDetailScreen
 import com.abirxdhack.lexora.ui.screens.SearchScreen
 import com.abirxdhack.lexora.ui.screens.SettingsScreen
+import com.abirxdhack.lexora.ui.screens.SplashScreen
 import com.abirxdhack.lexora.ui.screens.WordDetailScreen
 import com.abirxdhack.lexora.ui.theme.LexoraTheme
 import kotlinx.coroutines.test.runTest
@@ -961,5 +967,45 @@ class LexoraUpgradeRobolectricTest {
         assertEquals(0, helper.getFavoriteRefsOrdered().size)
         assertTrue("Clearing favorites must preserve bookmarks", helper.isBookmarked(EntrySource.WORD, 42))
         helper.close()
+    }
+
+    @Test
+    fun `database storage guard detects low space and displays clear error on splash screen`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val targetDir = File(context.cacheDir, "storage_guard_test").apply { mkdirs() }
+
+        var caught: InsufficientStorageException? = null
+        try {
+            DatabaseStorageGuard.ensureSpaceAvailable(
+                targetDir = targetDir,
+                requiredBytes = 460_000_000L,
+                databaseLabel = "Lexora's offline dictionary",
+                availableBytesProvider = { 100L * 1024L * 1024L },
+            )
+        } catch (e: InsufficientStorageException) {
+            caught = e
+        }
+        assertNotNull("Expected InsufficientStorageException when free space is too low", caught)
+        assertTrue(caught!!.message!!.contains("Not enough storage space"))
+
+        val wrappedIo = DatabaseStorageGuard.wrapIfStorageError(
+            IOException("ENOSPC: No space left on device"),
+            "Lexora's offline dictionary",
+        )
+        assertTrue(wrappedIo is InsufficientStorageException)
+
+        val wrappedSqlite = DatabaseStorageGuard.wrapIfStorageError(
+            SQLiteFullException("database or disk is full"),
+            "Lexora's offline dictionary",
+        )
+        assertTrue(wrappedSqlite is InsufficientStorageException)
+
+        composeTestRule.setContent {
+            LexoraTheme(themeMode = ThemeMode.DARK) {
+                SplashScreen(errorMessage = caught.message)
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText(caught.message!!).assertIsDisplayed()
     }
 }

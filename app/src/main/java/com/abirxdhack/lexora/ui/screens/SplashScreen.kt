@@ -17,7 +17,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +38,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.abirxdhack.lexora.R
@@ -84,6 +89,12 @@ fun SplashScreen(errorMessage: String? = null) {
         }
 
         Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -125,46 +136,48 @@ fun SplashScreen(errorMessage: String? = null) {
 
             Spacer(modifier = Modifier.height(42.dp))
 
-            Canvas(modifier = Modifier.size(44.dp)) {
-                rotate(angle) {
-                    drawArc(
-                        brush = Brush.sweepGradient(
-                            listOf(
-                                Color.Transparent,
-                                LexoraPurpleBright.copy(alpha = 0.3f),
-                                if (isDark) LexoraPurpleBright else LexoraPurple,
-                            )
-                        ),
-                        startAngle = 0f,
-                        sweepAngle = 290f,
-                        useCenter = false,
-                        style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round),
-                    )
+            if (errorMessage == null) {
+                Canvas(modifier = Modifier.size(44.dp)) {
+                    rotate(angle) {
+                        drawArc(
+                            brush = Brush.sweepGradient(
+                                listOf(
+                                    Color.Transparent,
+                                    LexoraPurpleBright.copy(alpha = 0.3f),
+                                    if (isDark) LexoraPurpleBright else LexoraPurple,
+                                )
+                            ),
+                            startAngle = 0f,
+                            sweepAngle = 290f,
+                            useCenter = false,
+                            style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round),
+                        )
+                    }
                 }
-            }
-
-            if (errorMessage != null) {
-                Spacer(modifier = Modifier.height(14.dp))
+            } else {
                 Text(
                     text = errorMessage,
                     color = MaterialTheme.colorScheme.error,
                     fontFamily = InterFontFamily,
-                    fontSize = 13.sp,
-                    modifier = Modifier.padding(horizontal = 24.dp),
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .widthIn(max = 420.dp)
+                        .padding(horizontal = 8.dp),
                 )
             }
-        }
 
-        Text(
-            text = stringResource(R.string.developer_credit),
-            fontFamily = InterFontFamily,
-            fontWeight = FontWeight.Medium,
-            fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = 24.dp),
-        )
+            Spacer(modifier = Modifier.height(32.dp))
+
+            Text(
+                text = stringResource(R.string.developer_credit),
+                fontFamily = InterFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }

@@ -22,6 +22,7 @@ class DictionaryDatabaseHelper(private val context: Context) {
         private const val KEY_BUNDLED_VERSION = "bundled_dict_db_version"
         private const val KEY_APK_UPDATE_TIME = "bundled_apk_last_update_time"
         private const val BUNDLED_VERSION = 5
+        private const val EXPECTED_UNCOMPRESSED_BYTES = 460_000_000L
     }
 
     @Volatile
@@ -77,6 +78,12 @@ class DictionaryDatabaseHelper(private val context: Context) {
         val tmpFile = File(dbFile.parentFile, "$DB_NAME.tmp")
         if (tmpFile.exists()) tmpFile.delete()
 
+        DatabaseStorageGuard.ensureSpaceAvailable(
+            targetDir = dbFile.parentFile,
+            requiredBytes = EXPECTED_UNCOMPRESSED_BYTES,
+            databaseLabel = "Lexora's offline dictionary",
+        )
+
         try {
             context.assets.open(ASSET_PATH).use { input ->
                 FileOutputStream(tmpFile).use { output ->
@@ -106,7 +113,7 @@ class DictionaryDatabaseHelper(private val context: Context) {
                 .apply()
         } catch (e: Exception) {
             if (tmpFile.exists()) tmpFile.delete()
-            throw e
+            throw DatabaseStorageGuard.wrapIfStorageError(e, "Lexora's offline dictionary")
         }
     }
 

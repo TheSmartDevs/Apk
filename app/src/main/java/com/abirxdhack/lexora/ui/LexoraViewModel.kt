@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.abirxdhack.lexora.data.ActiveDetail
 import com.abirxdhack.lexora.data.AudioAccent
 import com.abirxdhack.lexora.data.DatabaseStats
+import com.abirxdhack.lexora.data.DatabaseStorageGuard
 import com.abirxdhack.lexora.data.DatabaseVerificationReport
 import com.abirxdhack.lexora.data.DictionaryEntrySummary
 import com.abirxdhack.lexora.data.EntryRef
@@ -238,10 +239,11 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
                     )
                 }
             } catch (e: Exception) {
+                val friendly = DatabaseStorageGuard.wrapIfStorageError(e, "Lexora's offline dictionary")
                 _uiState.update {
                     it.copy(
                         isLoadingSplash = false,
-                        initError = e.localizedMessage ?: "Failed to initialize offline dictionary.",
+                        initError = friendly.localizedMessage ?: "Failed to initialize offline dictionary.",
                     )
                 }
             }

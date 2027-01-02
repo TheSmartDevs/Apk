@@ -191,39 +191,51 @@ jobs:
       - name: Run Robolectric unit & database verification tests
         run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
 
-      - name: Build Lexora APK (Release-signed when keystore secret is present, else Debug fallback)
+      - name: Build signed Release APK (fails if keystore secrets are missing)
         id: build_apk
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
-            echo "Permanent release keystore secret detected; building Release APK..."
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
-            export KEYSTORE_PATH="$PWD/my-upload-key.jks"
-            ./gradlew :app:assembleRelease --no-daemon --stacktrace
-            echo "apk_path=app/build/outputs/apk/release/app-release.apk" >> "$GITHUB_OUTPUT"
-            echo "build_mode=release" >> "$GITHUB_OUTPUT"
-          else
-            echo "WARNING: ANDROID_KEYSTORE_BASE64 not configured; building Debug-signed APK fallback."
-            if [ ! -f debug.keystore ]; then
-              keytool -genkey -v -keystore debug.keystore \
-                -storepass android -alias androiddebugkey \
-                -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
-                -dname "CN=Android Debug,O=Android,C=US"
-            fi
-            ./gradlew :app:assembleDebug --no-daemon --stacktrace
-            echo "apk_path=app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_OUTPUT"
-            echo "build_mode=debug" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          if [ -z "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            echo "ERROR: Missing required GitHub secret ANDROID_KEYSTORE_BASE64."
+            exit 1
+          fi
+          if [ -z "${STORE_PASSWORD:-}" ]; then
+            echo "ERROR: Missing required GitHub secret ANDROID_KEYSTORE_PASSWORD."
+            exit 1
+          fi
+          if [ -z "${KEY_PASSWORD:-}" ]; then
+            echo "ERROR: Missing required GitHub secret KEY_PASSWORD."
+            exit 1
           fi
 
-      - name: Verify APK contents (all 3 DBs present, zero raw JSON in assets) and signature
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$PWD/my-upload-key.jks"
+          if [ ! -s "$PWD/my-upload-key.jks" ]; then
+            echo "ERROR: Decoded release keystore is empty."
+            exit 1
+          fi
+
+          export KEYSTORE_PATH="$PWD/my-upload-key.jks"
+          ./gradlew :app:assembleRelease --no-daemon --stacktrace
+          echo "apk_path=app/build/outputs/apk/release/app-release.apk" >> "$GITHUB_OUTPUT"
+          echo "build_mode=release" >> "$GITHUB_OUTPUT"
+
+      - name: Verify APK contents, universal ABIs, non-debuggable status, and release certificate
         run: |
+          set -euo pipefail
           APK_PATH="${{ steps.build_apk.outputs.apk_path }}"
+          if [ ! -s "$APK_PATH" ]; then
+            echo "ERROR: Release APK not found at $APK_PATH"
+            exit 1
+          fi
+
           python3 -c '
           import zipfile, sys
           apk = sys.argv[1]
+          required_abis = ["armeabi-v7a", "arm64-v8a", "x86", "x86_64"]
           with zipfile.ZipFile(apk) as zf:
               names = set(zf.namelist())
               assert "assets/database/lexora.db" in names, "Missing assets/database/lexora.db in APK"
@@ -231,12 +243,16 @@ jobs:
               assert "assets/database/dictionary.db" in names, "Missing assets/database/dictionary.db in APK"
               json_assets = [n for n in names if n.startswith("assets/") and n.endswith(".json")]
               assert not json_assets, f"Unexpected JSON files packaged in APK assets: {json_assets}"
+              for abi in required_abis:
+                  so_path = f"lib/{abi}/libsqliteJni.so"
+                  assert so_path in names, f"Missing universal ABI library: {so_path}"
               lexora_info = zf.getinfo("assets/database/lexora.db")
               prep_info = zf.getinfo("assets/database/prepositions.db")
               dict_info = zf.getinfo("assets/database/dictionary.db")
               assert lexora_info.file_size > 2_000_000, f"Unexpectedly small lexora.db: {lexora_info.file_size}"
               assert prep_info.file_size > 500_000, f"Unexpectedly small prepositions.db: {prep_info.file_size}"
               assert dict_info.file_size > 300_000_000, f"Incomplete dictionary.db in APK: {dict_info.file_size}"
+              print("Universal ABIs verified:", ", ".join(required_abis))
               print("lexora.db:", lexora_info.file_size, "bytes")
               print("prepositions.db:", prep_info.file_size, "bytes")
               print("dictionary.db:", dict_info.file_size, "bytes uncompressed,", dict_info.compress_size, "bytes compressed")
@@ -244,9 +260,32 @@ jobs:
 
           SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           APKSIGNER="$(command -v apksigner || find "$SDK_DIR/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -n 1)"
-          if [ -n "$APKSIGNER" ]; then
-            "$APKSIGNER" verify --print-certs "$APK_PATH"
+          if [ -z "$APKSIGNER" ]; then
+            echo "ERROR: apksigner not found in Android SDK build-tools."
+            exit 1
           fi
+          CERT_OUTPUT="$("$APKSIGNER" verify --verbose --print-certs "$APK_PATH")"
+          echo "$CERT_OUTPUT"
+          if ! echo "$CERT_OUTPUT" | grep -q "CN=Abir Arafat Chawdhury"; then
+            echo "ERROR: Release APK certificate DN does not match CN=Abir Arafat Chawdhury."
+            exit 1
+          fi
+
+          AAPT2="$(command -v aapt2 || find "$SDK_DIR/build-tools" -name aapt2 -type f 2>/dev/null | sort -V | tail -n 1)"
+          if [ -z "$AAPT2" ]; then
+            echo "ERROR: aapt2 not found in Android SDK build-tools."
+            exit 1
+          fi
+          BADGING="$("$AAPT2" dump badging "$APK_PATH")"
+          if echo "$BADGING" | grep -q "application-debuggable"; then
+            echo "ERROR: Release APK is marked debuggable!"
+            exit 1
+          fi
+          if ! echo "$BADGING" | grep -q "package: name='com.abirxdhack.lexora'"; then
+            echo "ERROR: Unexpected package name in APK badging."
+            exit 1
+          fi
+          echo "Verified: package com.abirxdhack.lexora, non-debuggable, signed by CN=Abir Arafat Chawdhury."
 
       - name: Stage APK and SHA-256 into releases folder
         run: |
@@ -263,7 +302,7 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Lexora-${{ steps.build_apk.outputs.build_mode }}-apk
+          name: Lexora-release-apk
           path: |
             releases/Lexora-v1.0.apk
             releases/SHA256SUMS.txt
