@@ -12,11 +12,11 @@ plugins {
 }
 
 android {
-  namespace = "com.example"
+  namespace = "com.abirxdhack.lexora"
   compileSdk { version = release(37) { minorApiLevel = 0 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.lexora.bxqknz"
+    applicationId = "com.abirxdhack.lexora"
     minSdk = 24
     targetSdk = 37
     versionCode = 1
