@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.EntryTypeFilter
+import com.example.data.PrepositionSubFilter
 import com.example.data.SearchDirection
 import com.example.ui.LexoraUiState
 import com.example.ui.components.EmptyStatePanel
@@ -91,6 +92,7 @@ fun SearchScreen(
     onQueryChange: (String) -> Unit,
     onSelectSearchDirection: (SearchDirection) -> Unit,
     onTypeFilterSelect: (EntryTypeFilter) -> Unit,
+    onPrepositionSubFilterSelect: (PrepositionSubFilter) -> Unit = {},
     onLetterSelect: (String) -> Unit,
     onLoadMore: () -> Unit,
     onEntryClick: (EntryRef, String?) -> Unit,
@@ -297,6 +299,36 @@ fun SearchScreen(
                             shape = RoundedCornerShape(50),
                             modifier = Modifier.testTag("filter_chip_${filter.name.lowercase()}"),
                         )
+                    }
+                }
+
+                AnimatedVisibility(visible = state.selectedTypeFilter == EntryTypeFilter.PREPOSITION) {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 2.dp),
+                    ) {
+                        items(PrepositionSubFilter.entries) { sub ->
+                            val selected = state.selectedPrepositionSubFilter == sub
+                            FilterChip(
+                                selected = selected,
+                                onClick = { onPrepositionSubFilterSelect(sub) },
+                                label = { Text(sub.label) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = meta.chipSurface,
+                                    selectedLabelColor = meta.chipText,
+                                ),
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true,
+                                    selected = selected,
+                                    borderColor = meta.dividerColor,
+                                    selectedBorderColor = meta.chipBorder,
+                                ),
+                                shape = RoundedCornerShape(50),
+                                modifier = Modifier.testTag("prep_subfilter_${sub.name.lowercase()}"),
+                            )
+                        }
                     }
                 }
 

@@ -31,8 +31,8 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-SCHEMA_VERSION = 1
-DEFAULT_DB_PATH = Path("assets/database/dictionary.db")
+SCHEMA_VERSION = 2
+DEFAULT_DB_PATH = Path("app/src/main/assets/database/dictionary.db")
 DEFAULT_APP_ASSET_PATH = Path("app/src/main/assets/database/dictionary.db")
 
 SCHEMA_SQL = """
@@ -94,7 +94,7 @@ CREATE VIRTUAL TABLE IF NOT EXISTS words_fts USING fts5(
     english_definitions,
     synonyms,
     antonyms,
-    tokenize = 'unicode61 remove_diacritics 0'
+    tokenize = "unicode61 remove_diacritics 0 categories 'L* N* Co M*'"
 );
 """
 
@@ -297,7 +297,7 @@ def import_part(
             "original_source": str(metadata.get("original_source", "")),
             "total_original_words": str(metadata.get("total_original_words", 0)),
             "last_updated_utc": now_utc,
-            "fts_tokenizer": "unicode61 remove_diacritics 0",
+            "fts_tokenizer": "unicode61 remove_diacritics 0 categories 'L* N* Co M*'",
         }
         for k, v in meta_entries.items():
             con.execute(

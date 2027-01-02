@@ -30,7 +30,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.SwapHoriz
@@ -61,6 +60,7 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.AudioAccent
 import com.example.data.DictionaryEntryDetail
+import com.example.data.EntrySense
 import com.example.data.EntryTypeFilter
 import com.example.ui.components.LexoraAudioPill
 import com.example.ui.components.LexoraCompanionFooter
@@ -86,6 +86,43 @@ fun EntryDetailScreen(
     val context = LocalContext.current
     val meta = LocalLexoraMeta.current
     var ttsReady by remember { mutableStateOf(false) }
+
+    val displaySenses = remember(entry) {
+        buildList {
+            val hasZeroOrderSense = entry.senses.any { it.senseOrder == 0 }
+            if (!hasZeroOrderSense) {
+                add(
+                    EntrySense(
+                        senseOrder = 0,
+                        meaningEn = entry.meaningEn,
+                        meaningBn = entry.meaningBn,
+                        example = null,
+                        page = null,
+                    )
+                )
+            }
+            val seen = map { it.meaningEn.trim().lowercase(Locale.ROOT) to it.meaningBn.trim() }.toMutableSet()
+            entry.senses.forEach { sense ->
+                val key = sense.meaningEn.trim().lowercase(Locale.ROOT) to sense.meaningBn.trim()
+                if (seen.add(key) || (hasZeroOrderSense && isEmpty())) {
+                    add(sense)
+                }
+            }
+        }
+    }
+
+    val senseExamplesLower = remember(displaySenses) {
+        displaySenses.mapNotNull { it.example?.trim()?.lowercase(Locale.ROOT) }.toHashSet()
+    }
+    val remainingExamples = remember(entry.examples, senseExamplesLower) {
+        entry.examples.filter { it.trim().lowercase(Locale.ROOT) !in senseExamplesLower }
+    }
+    val senseMeaningsLower = remember(displaySenses) {
+        displaySenses.map { it.meaningEn.trim().lowercase(Locale.ROOT) }.toHashSet()
+    }
+    val remainingOtherMeanings = remember(entry.otherMeanings, senseMeaningsLower) {
+        entry.otherMeanings.filter { it.trim().lowercase(Locale.ROOT) !in senseMeaningsLower }
+    }
 
     val tts = remember(context) {
         var instance: TextToSpeech? = null
@@ -118,12 +155,15 @@ fun EntryDetailScreen(
         tts.speak(entry.headword, TextToSpeech.QUEUE_FLUSH, null, "lexora_${entry.id}_${locale.country}")
     }
 
-    val shareText = remember(entry) {
+    val shareText = remember(entry, displaySenses) {
         buildString {
             appendLine(entry.headword)
-            appendLine("বাংলা অর্থ: ${entry.meaningBn}")
-            appendLine("Meaning: ${entry.meaningEn}")
-            if (entry.examples.isNotEmpty()) {
+            displaySenses.forEachIndexed { idx, s ->
+                appendLine("${idx + 1}. ${s.meaningBn}")
+                if (s.meaningEn.isNotBlank()) appendLine("   ${s.meaningEn}")
+                if (!s.example.isNullOrBlank()) appendLine("   Ex: ${s.example}")
+            }
+            if (entry.examples.isNotEmpty() && displaySenses.all { it.example.isNullOrBlank() }) {
                 appendLine()
                 appendLine("Examples:")
                 entry.examples.forEachIndexed { idx, ex -> appendLine("${idx + 1}. $ex") }
@@ -206,53 +246,74 @@ fun EntryDetailScreen(
             }
         }
 
-        // Meanings Card matching WordDetailScreen
+        // Meanings Card supporting numbered multi-senses (especially enriched phrasal verbs)
         item(key = "entry_meanings") {
+            val senseBadge = if (displaySenses.size > 1) {
+                "${displaySenses.size} Senses"
+            } else {
+                EntryTypeFilter.displayLabelFor(entry.entryType)
+            }
             DetailCard(
                 title = stringResource(R.string.word_detail_meanings),
                 icon = Icons.Rounded.Lightbulb,
-                badgeText = EntryTypeFilter.displayLabelFor(entry.entryType),
+                badgeText = senseBadge,
                 modifier = Modifier
                     .widthIn(max = 840.dp)
                     .padding(horizontal = 16.dp),
             ) {
-                Row(verticalAlignment = Alignment.Top) {
-                    Box(
-                        modifier = Modifier
-                            .padding(top = 2.dp)
-                            .size(26.dp)
-                            .background(MaterialTheme.colorScheme.primary, CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = "1",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White,
+                displaySenses.forEachIndexed { idx, sense ->
+                    if (idx > 0) {
+                        HorizontalDivider(
+                            color = meta.dividerColor,
+                            modifier = Modifier.padding(vertical = 14.dp),
                         )
                     }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = entry.meaningBn,
-                            style = banglaTextStyle(
-                                sizeSp = 21f,
-                                weight = FontWeight.Bold,
-                                scale = meta.textScale,
-                            ),
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        if (entry.meaningEn.isNotBlank()) {
-                            Spacer(modifier = Modifier.height(5.dp))
+                    Row(verticalAlignment = Alignment.Top) {
+                        Box(
+                            modifier = Modifier
+                                .padding(top = 2.dp)
+                                .size(26.dp)
+                                .background(MaterialTheme.colorScheme.primary, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
                             Text(
-                                text = entry.meaningEn,
-                                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                text = "${idx + 1}",
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                color = Color.White,
                             )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = sense.meaningBn,
+                                style = banglaTextStyle(
+                                    sizeSp = 21f,
+                                    weight = FontWeight.Bold,
+                                    scale = meta.textScale,
+                                ),
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            if (sense.meaningEn.isNotBlank()) {
+                                Spacer(modifier = Modifier.height(5.dp))
+                                Text(
+                                    text = sense.meaningEn,
+                                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            if (!sense.example.isNullOrBlank()) {
+                                Spacer(modifier = Modifier.height(10.dp))
+                                LexoraExampleCallout(
+                                    english = sense.example,
+                                    bangla = null,
+                                    highlightWord = null,
+                                )
+                            }
                         }
                     }
                 }
 
-                if (entry.otherMeanings.isNotEmpty()) {
+                if (remainingOtherMeanings.isNotEmpty()) {
                     HorizontalDivider(
                         color = meta.dividerColor,
                         modifier = Modifier.padding(vertical = 12.dp),
@@ -264,7 +325,7 @@ fun EntryDetailScreen(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        entry.otherMeanings.forEach { other ->
+                        remainingOtherMeanings.forEach { other ->
                             Text(
                                 text = "• $other",
                                 style = MaterialTheme.typography.bodyMedium,
@@ -274,10 +335,10 @@ fun EntryDetailScreen(
                     }
                 }
 
-                if (entry.examples.isNotEmpty()) {
+                if (remainingExamples.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(12.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        entry.examples.forEach { ex ->
+                        remainingExamples.forEach { ex ->
                             LexoraExampleCallout(
                                 english = ex,
                                 bangla = null,
@@ -356,8 +417,15 @@ fun EntryDetailScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                    if (entry.pvPages.isNotEmpty()) {
+                        Text(
+                            text = "Reference Page(s): ${entry.pvPages.joinToString(", ")}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     Text(
-                        text = "Entry ID: #${entry.id}  ·  Status: ${entry.reviewStatus.replaceFirstChar { it.uppercase() }}",
+                        text = "Entry ID: #${entry.id}  ·  Category: ${EntryTypeFilter.displayLabelFor(entry.entryType)}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
                     )

@@ -1,6 +1,6 @@
 {
   "name": "Lexora",
-  "description": "Lexora — The Master English–Bangla Dictionary. Offline-first dictionary powered by SQLite FTS5 with 932 idioms, phrasal verbs, proverbs, and phrases, Bengali and English search, bookmarks, history, pronunciation, and Light/Dark themes.",
+  "description": "Lexora — The Master English–Bangla Dictionary. Offline-first Android dictionary powered by Bundled SQLite FTS5 with 332,567 words, 3,053 idioms/phrasal verbs/proverbs/phrases, 717 prepositions, Bengali and English search, bookmarks, history, pronunciation, and Light/Dark themes.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

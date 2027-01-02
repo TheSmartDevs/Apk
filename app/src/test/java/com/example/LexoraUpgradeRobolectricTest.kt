@@ -20,8 +20,13 @@ import com.example.data.AudioAccent
 import com.example.data.DatabaseStats
 import com.example.data.DictionaryEntryDetail
 import com.example.data.DictionaryEntrySummary
+import com.example.data.EntrySense
 import com.example.data.EntrySource
+import com.example.data.EntryTypeFilter
 import com.example.data.LexoraRepository
+import com.example.data.PrepositionDetail
+import com.example.data.PrepositionSimilarItem
+import com.example.data.PrepositionSubFilter
 import com.example.data.ReadingSize
 import com.example.data.SearchDirection
 import com.example.data.ThemeMode
@@ -38,6 +43,7 @@ import com.example.ui.screens.BookmarksScreen
 import com.example.ui.screens.DeveloperProfileScreen
 import com.example.ui.screens.EntryDetailScreen
 import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.PrepositionDetailScreen
 import com.example.ui.screens.SearchScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.WordDetailScreen
@@ -127,11 +133,36 @@ class LexoraUpgradeRobolectricTest {
         isBookmarked = true,
     )
 
+    private fun samplePrepositionDetail(): PrepositionDetail = PrepositionDetail(
+        id = 1,
+        expression = "Abstain from",
+        prepType = "appropriate_preposition",
+        meaningEn = "To restrain oneself from doing or enjoying something.",
+        meaningBn = "কোনো কিছু থেকে বিরত থাকা",
+        examples = listOf("You should abstain from smoking for your health."),
+        similarItems = listOf(
+            PrepositionSimilarItem(
+                expression = "Refrain from",
+                meaningEn = "Stop oneself from doing something",
+            ),
+            PrepositionSimilarItem(
+                expression = "Desist from",
+                meaningEn = "Cease or abstain from an action",
+            ),
+        ),
+        sources = listOf("Curated Appropriate Prepositions"),
+        reviewStatus = "imported",
+        isBookmarked = false,
+    )
+
     @Test
     fun `resources, developer contact strings, and authentic brand drawables resolve properly`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         assertEquals("Lexora", context.getString(R.string.app_name))
-        assertEquals("Abir 360", context.getString(R.string.dev_profile_name))
+        assertEquals("Abir Arafat Chawdhury", context.getString(R.string.dev_profile_name))
+        assertEquals("Developed By : Abir Arafat Chawdhury", context.getString(R.string.developer_credit))
+        assertTrue(context.getString(R.string.dev_profile_bio).isNotBlank())
+        assertEquals("Prepositions", context.getString(R.string.filter_preposition))
         assertEquals("abirxdhackz.info.me@gmail.com", context.getString(R.string.dev_profile_email))
         assertEquals("01963818285", context.getString(R.string.dev_profile_phone))
         assertEquals("https://github.com/abirxdhack", context.getString(R.string.dev_profile_github_url))
@@ -199,17 +230,22 @@ class LexoraUpgradeRobolectricTest {
     }
 
     @Test
-    fun `repository loads complete 332567 dictionary and 932 idiom databases, searches A-Z and Bengali, and paginates`() = runTest {
+    fun `repository loads 332567 words, 3053 lexora entries, and 717 prepositions with bundled FTS5 Bengali search`() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val repo = LexoraRepository(context)
         val stats = repo.initialize()
 
         assertEquals("Expected exact 332,567 words in dictionary.db", 332_567, stats.dictionaryWordsCount)
-        assertEquals("Expected exact 932 entries in lexora.db", 932, stats.idiomDbCount)
-        assertEquals("Expected combined total 333,499 entries", 333_499, stats.totalEntries)
+        assertEquals("Expected exact 3,053 entries in lexora.db", 3_053, stats.idiomDbCount)
+        assertEquals("Expected exact 2,227 phrasal verbs in lexora.db", 2_227, stats.phrasalVerbsCount)
+        assertEquals("Expected exact 717 entries in prepositions.db", 717, stats.prepositionsCount)
+        assertEquals("Expected combined total 336,337 entries", 336_337, stats.totalEntries)
 
-        val letters = repo.getAvailableLetters(com.example.data.EntryTypeFilter.WORD)
+        val letters = repo.getAvailableLetters(EntryTypeFilter.WORD)
         assertEquals("Expected all 26 A-Z letters", 26, letters.size)
+
+        val prepLetters = repo.getAvailableLetters(EntryTypeFilter.PREPOSITION)
+        assertTrue("Expected preposition A-Z letters", prepLetters.size >= 20)
 
         val enSearch = repo.searchEntries("foolish", direction = SearchDirection.EN_TO_BN)
         assertTrue("Expected English lookup hit for foolish", enSearch.entries.any { it.headword.equals("Foolish", ignoreCase = true) })
@@ -217,15 +253,62 @@ class LexoraUpgradeRobolectricTest {
         val lateSearch = repo.searchEntries("zygote", direction = SearchDirection.EN_TO_BN)
         assertTrue("Expected late-alphabet word zygote from full 332k DB", lateSearch.entries.any { it.headword.equals("Zygote", ignoreCase = true) })
 
-        val bnSearch = repo.searchEntries("সুন্দর", direction = SearchDirection.BN_TO_EN)
-        assertTrue("Expected Bengali FTS search hits", bnSearch.entries.isNotEmpty())
+        // Verify Bengali FTS5 whole-token matching with M* mark tokenization
+        for (bnTerm in listOf("সুন্দর", "বিরত", "নির্বোধ", "সৌন্দর্য", "অভিজ্ঞতা")) {
+            val bnRes = repo.searchEntries(bnTerm, direction = SearchDirection.BN_TO_EN, limit = 100)
+            assertTrue("Expected Bengali FTS5 search hits for $bnTerm", bnRes.entries.isNotEmpty())
+        }
+        val murkhoRes = repo.searchEntries("মূর্খ", direction = SearchDirection.BN_TO_EN, limit = 200)
+        assertTrue("Expected Foolish in মূর্খ search results", murkhoRes.entries.any { it.headword.equals("Foolish", ignoreCase = true) })
+        val bokaRes = repo.searchEntries("বোকা", direction = SearchDirection.BN_TO_EN, limit = 200)
+        assertTrue("Expected Bengali FTS5 hits for বোকা", bokaRes.entries.isNotEmpty())
+        assertTrue(
+            "Expected genuine বোকা dictionary entries (Dum / Dumby / Fool Duck)",
+            bokaRes.entries.any { it.headword.equals("Dum", ignoreCase = true) || it.headword.equals("Dumby", ignoreCase = true) || it.headword.equals("Fool Duck", ignoreCase = true) },
+        )
 
-        val idiomsPage1 = repo.searchEntries("", typeFilter = com.example.data.EntryTypeFilter.IDIOM, limit = 60, offset = 0)
+        // Verify multi-sense phrasal verb lookup from lexora.db
+        val pvSearch = repo.searchEntries("break down", typeFilter = EntryTypeFilter.PHRASAL_VERB, limit = 20)
+        assertTrue("Expected phrasal verb hit for break down", pvSearch.entries.isNotEmpty())
+        val pvEntry = pvSearch.entries.first { it.headword.equals("Break down", ignoreCase = true) }
+        val pvDetail = repo.getEntryDetail(pvEntry.id, recordInHistory = true)
+        assertNotNull(pvDetail)
+        assertTrue("Expected multi-sense phrasal verb detail for Break down", pvDetail!!.senses.size >= 2)
+
+        // Verify idioms pagination
+        val idiomsPage1 = repo.searchEntries("", typeFilter = EntryTypeFilter.IDIOM, limit = 60, offset = 0)
         assertEquals(60, idiomsPage1.entries.size)
         assertTrue("Expected idioms pagination hasMore=true", idiomsPage1.hasMore)
-        val idiomsPage2 = repo.searchEntries("", typeFilter = com.example.data.EntryTypeFilter.IDIOM, limit = 60, offset = 60)
+        val idiomsPage2 = repo.searchEntries("", typeFilter = EntryTypeFilter.IDIOM, limit = 60, offset = 60)
         assertTrue("Expected second page of idioms to load cleanly", idiomsPage2.entries.isNotEmpty())
         assertTrue(idiomsPage1.entries.none { it.uniqueKey == idiomsPage2.entries.first().uniqueKey })
+
+        // Verify prepositions search, subtype filters, detail, and bookmarking
+        val prepAppropriate = repo.searchEntries(
+            query = "",
+            typeFilter = EntryTypeFilter.PREPOSITION,
+            prepositionSubFilter = PrepositionSubFilter.APPROPRIATE,
+            limit = 60,
+        )
+        assertEquals(60, prepAppropriate.entries.size)
+        assertTrue(prepAppropriate.entries.all { it.entryType == "appropriate_preposition" })
+        val prepPhrase = repo.searchEntries(
+            query = "",
+            typeFilter = EntryTypeFilter.PREPOSITION,
+            prepositionSubFilter = PrepositionSubFilter.PHRASE,
+            limit = 60,
+        )
+        assertTrue(prepPhrase.entries.isNotEmpty())
+        assertTrue(prepPhrase.entries.all { it.entryType == "phrase_preposition" })
+
+        val firstPrep = prepAppropriate.entries.first()
+        val prepDetail = repo.getPrepositionDetail(firstPrep.id, recordInHistory = true)
+        assertNotNull(prepDetail)
+        assertTrue(prepDetail!!.meaningBn.isNotBlank())
+
+        val prepSaved = repo.toggleBookmark(firstPrep.source, firstPrep.id)
+        assertTrue(prepSaved)
+        assertTrue(repo.getBookmarkedEntries().any { it.ref == firstPrep.ref })
 
         val firstWord = enSearch.entries.first { it.source == EntrySource.WORD }
         val detail = repo.getWordDetail(firstWord.id)
@@ -350,7 +433,97 @@ class LexoraUpgradeRobolectricTest {
     }
 
     @Test
-    fun `home screen renders cleanly in Light Mode`() {
+    fun `entry detail screen renders multi-sense phrasal verb cleanly`() {
+        val multiSensePv = DictionaryEntryDetail(
+            id = 2001,
+            headword = "Break down",
+            entryType = "phrasal_verb",
+            meaningEn = "Stop functioning; fail",
+            meaningBn = "বিকল হয়ে যাওয়া",
+            otherMeanings = emptyList(),
+            examples = emptyList(),
+            similarExpressions = listOf("Give out"),
+            sources = listOf("Phrasal Verbs Dataset"),
+            pdfNumbers = listOf(18),
+            reviewStatus = "imported",
+            isBookmarked = false,
+            senses = listOf(
+                EntrySense(
+                    senseOrder = 0,
+                    meaningEn = "Stop functioning; fail",
+                    meaningBn = "বিকল হয়ে যাওয়া",
+                    example = "The car broke down on the highway.",
+                    page = 18,
+                ),
+                EntrySense(
+                    senseOrder = 1,
+                    meaningEn = "Lose emotional control",
+                    meaningBn = "মানসিকভাবে ভেঙে পড়া",
+                    example = "She broke down in tears.",
+                    page = 19,
+                ),
+            ),
+            pvPages = listOf(18, 19),
+        )
+
+        composeTestRule.setContent {
+            LexoraTheme(themeMode = ThemeMode.LIGHT) {
+                EntryDetailScreen(
+                    entry = multiSensePv,
+                    defaultAccent = AudioAccent.UK,
+                    onBack = {},
+                    onToggleBookmark = {},
+                    onRelatedClick = {},
+                    onExploreMore = {},
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText("Break down").assertIsDisplayed()
+        composeTestRule.onNodeWithText("2 Senses").assertIsDisplayed()
+        composeTestRule.onNodeWithText("বিকল হয়ে যাওয়া").assertIsDisplayed()
+        composeTestRule.onAllNodes(hasScrollToNodeAction()).onFirst()
+            .performScrollToNode(hasText("মানসিকভাবে ভেঙে পড়া"))
+        composeTestRule.onNodeWithText("মানসিকভাবে ভেঙে পড়া").assertIsDisplayed()
+    }
+
+    @Test
+    fun `preposition detail screen renders Light Mode and triggers similar preposition callback`() {
+        var relatedTapped: String? = null
+        var backTapped = false
+        composeTestRule.setContent {
+            LexoraTheme(themeMode = ThemeMode.LIGHT) {
+                PrepositionDetailScreen(
+                    preposition = samplePrepositionDetail(),
+                    defaultAccent = AudioAccent.UK,
+                    onBack = { backTapped = true },
+                    onToggleBookmark = {},
+                    onRelatedClick = { relatedTapped = it },
+                    onExploreMore = {},
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText("Abstain from").assertIsDisplayed()
+        composeTestRule.onNodeWithText("কোনো কিছু থেকে বিরত থাকা").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("prep_uk_audio_button").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("prep_us_audio_button").assertIsDisplayed()
+        composeTestRule.onAllNodes(hasScrollToNodeAction()).onFirst()
+            .performScrollToNode(hasTestTag("prep_similar_item_0"))
+        composeTestRule.onNodeWithTag("prep_similar_item_0").performClick()
+        composeTestRule.onAllNodes(hasScrollToNodeAction()).onFirst()
+            .performScrollToNode(hasTestTag("prep_detail_back_button"))
+        composeTestRule.onNodeWithTag("prep_detail_back_button").performClick()
+        composeTestRule.waitForIdle()
+        assertEquals("Refrain from", relatedTapped)
+        assertTrue(backTapped)
+    }
+
+    @Test
+    fun `home screen renders cleanly with Prepositions category card in Light Mode`() {
+        var clickedFilter: EntryTypeFilter? = null
         val sampleSummary = DictionaryEntrySummary(
             id = 1,
             headword = "Foolish",
@@ -363,7 +536,12 @@ class LexoraUpgradeRobolectricTest {
         )
         val uiState = LexoraUiState(
             isLoadingSplash = false,
-            stats = DatabaseStats(totalEntries = 333499, dictionaryWordsCount = 332567, idiomDbCount = 932),
+            stats = DatabaseStats(
+                totalEntries = 336337,
+                dictionaryWordsCount = 332567,
+                idiomDbCount = 3053,
+                prepositionsCount = 717,
+            ),
             expressionOfTheDay = sampleSummary.copy(id = 2, entryType = "idiom", source = EntrySource.IDIOM, headword = "Break the ice"),
             wordOfTheDay = sampleSummary,
             searchResults = listOf(sampleSummary),
@@ -379,7 +557,7 @@ class LexoraUpgradeRobolectricTest {
                     onClearHomeSearch = {},
                     onSubmitHomeSearch = {},
                     onSelectSearchDirection = {},
-                    onCategoryClick = {},
+                    onCategoryClick = { clickedFilter = it },
                     onEntryClick = { _, _ -> },
                     onToggleBookmark = {},
                     onOpenBookmarks = {},
@@ -392,26 +570,33 @@ class LexoraUpgradeRobolectricTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("home_search_bar").assertIsDisplayed()
         composeTestRule.onNodeWithTag("eotd_card").assertIsDisplayed()
-        composeTestRule.onAllNodes(hasScrollToNodeAction()).onFirst()
-            .performScrollToNode(hasTestTag("wotd_card"))
+        val listNode = composeTestRule.onAllNodes(hasScrollToNodeAction()).onFirst()
+        listNode.performScrollToNode(hasTestTag("wotd_card"))
         composeTestRule.onNodeWithTag("wotd_card").assertIsDisplayed()
+        listNode.performScrollToNode(hasTestTag("category_preposition"))
+        composeTestRule.onNodeWithTag("category_preposition").assertIsDisplayed().performClick()
+        composeTestRule.waitForIdle()
+        assertEquals(EntryTypeFilter.PREPOSITION, clickedFilter)
     }
 
     @Test
-    fun `search screen renders interactively in Dark Mode`() {
+    fun `search screen renders interactively with Preposition subfilters in Dark Mode`() {
+        var selectedSub: PrepositionSubFilter? = null
         val sampleSummary = DictionaryEntrySummary(
             id = 1,
-            headword = "Serendipity",
-            entryType = "word",
-            meaningEn = "Fortunate discovery",
-            meaningBn = "সৌভাগ্যক্রমে প্রাপ্তি",
-            firstLetter = "S",
-            source = EntrySource.WORD,
-            posLabel = "Noun",
+            headword = "Abstain from",
+            entryType = "appropriate_preposition",
+            meaningEn = "To restrain oneself",
+            meaningBn = "বিরত থাকা",
+            firstLetter = "A",
+            source = EntrySource.PREPOSITION,
+            posLabel = "Appropriate Preposition",
         )
         val uiState = LexoraUiState(
             isLoadingSplash = false,
-            searchQuery = "ser",
+            searchQuery = "abs",
+            selectedTypeFilter = EntryTypeFilter.PREPOSITION,
+            selectedPrepositionSubFilter = PrepositionSubFilter.ALL,
             searchResults = listOf(sampleSummary),
             bookmarks = listOf(sampleSummary),
         )
@@ -423,6 +608,7 @@ class LexoraUpgradeRobolectricTest {
                     onQueryChange = {},
                     onSelectSearchDirection = {},
                     onTypeFilterSelect = {},
+                    onPrepositionSubFilterSelect = { selectedSub = it },
                     onLetterSelect = {},
                     onLoadMore = {},
                     onEntryClick = { _, _ -> },
@@ -435,13 +621,16 @@ class LexoraUpgradeRobolectricTest {
         }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("search_input_field").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("entry_card_word_1").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("entry_card_preposition_1").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("prep_subfilter_appropriate").assertIsDisplayed().performClick()
+        composeTestRule.waitForIdle()
+        assertEquals(PrepositionSubFilter.APPROPRIATE, selectedSub)
     }
 
     @Test
     fun `settings screen opens developer profile cleanly`() {
         var openedProfile = false
-        val stats = DatabaseStats(dictionaryWordsCount = 332567, idiomDbCount = 932)
+        val stats = DatabaseStats(dictionaryWordsCount = 332567, idiomDbCount = 3053, prepositionsCount = 717, totalEntries = 336337)
 
         composeTestRule.setContent {
             LexoraTheme(themeMode = ThemeMode.LIGHT) {
@@ -467,7 +656,7 @@ class LexoraUpgradeRobolectricTest {
     @Test
     fun `developer profile screen renders bio with inline Bangladesh flag and fires all authentic contact and social intents in Dark Mode`() {
         var backTapped = false
-        val stats = DatabaseStats(dictionaryWordsCount = 332567, idiomDbCount = 932)
+        val stats = DatabaseStats(dictionaryWordsCount = 332567, idiomDbCount = 3053, prepositionsCount = 717, totalEntries = 336337)
         val app = ApplicationProvider.getApplicationContext<Application>()
         val shadowApp = Shadows.shadowOf(app)
 
@@ -482,7 +671,7 @@ class LexoraUpgradeRobolectricTest {
         composeTestRule.waitForIdle()
 
         composeTestRule.onNodeWithTag("dev_profile_avatar").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Abir 360").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Abir Arafat Chawdhury").assertIsDisplayed()
 
         val listNode = composeTestRule.onAllNodes(hasScrollToNodeAction()).onFirst()
 
@@ -528,7 +717,7 @@ class LexoraUpgradeRobolectricTest {
 
     @Test
     fun `developer profile screen renders cleanly in Light Mode without private repo links`() {
-        val stats = DatabaseStats(dictionaryWordsCount = 332567, idiomDbCount = 932)
+        val stats = DatabaseStats(dictionaryWordsCount = 332567, idiomDbCount = 3053, prepositionsCount = 717, totalEntries = 336337)
 
         composeTestRule.setContent {
             LexoraTheme(themeMode = ThemeMode.LIGHT) {
@@ -541,7 +730,7 @@ class LexoraUpgradeRobolectricTest {
         composeTestRule.waitForIdle()
 
         composeTestRule.onNodeWithTag("dev_profile_avatar").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Abir 360").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Abir Arafat Chawdhury").assertIsDisplayed()
         val listNode = composeTestRule.onAllNodes(hasScrollToNodeAction()).onFirst()
         listNode.performScrollToNode(hasTestTag("dev_website_link"))
         composeTestRule.onNodeWithText("https://abirxdhack.github.io/autobiography").assertIsDisplayed()

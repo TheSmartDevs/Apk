@@ -1,12 +1,13 @@
 package com.example.data
 
 import android.content.Context
-import android.database.sqlite.SQLiteDatabase
+import android.content.pm.PackageManager
+import android.os.Build
 import java.io.File
 import java.io.FileOutputStream
 
 /**
- * Manages copying and opening the bundled read-only offline dictionary database
+ * Manages copying and opening the bundled read-only offline expressions database
  * (`assets/database/lexora.db`). Stored separately from user bookmarks/history
  * so future dictionary updates never erase saved study data.
  */
@@ -17,34 +18,51 @@ class LexoraDatabaseHelper(private val context: Context) {
         private const val DB_NAME = "lexora.db"
         private const val PREFS_NAME = "lexora_db_state"
         private const val KEY_BUNDLED_VERSION = "bundled_db_version"
-        private const val BUNDLED_VERSION = 1
+        private const val KEY_APK_UPDATE_TIME = "bundled_apk_last_update_time"
+        private const val BUNDLED_VERSION = 2
     }
 
     @Volatile
-    private var database: SQLiteDatabase? = null
+    private var session: LexoraSqliteSession? = null
 
     private val lock = Any()
 
-    fun getReadableDatabase(): SQLiteDatabase {
-        database?.let { if (it.isOpen) return it }
+    fun getSession(): LexoraSqliteSession {
+        session?.let { if (it.isOpen) return it }
         synchronized(lock) {
-            database?.let { if (it.isOpen) return it }
+            session?.let { if (it.isOpen) return it }
             val dbFile = context.getDatabasePath(DB_NAME)
             ensureDatabaseCopied(dbFile)
-            val db = SQLiteDatabase.openDatabase(
-                dbFile.absolutePath,
-                null,
-                SQLiteDatabase.OPEN_READONLY,
-            )
-            database = db
-            return db
+            val opened = LexoraSqliteSession.openReadOnly(dbFile.absolutePath)
+            session = opened
+            return opened
         }
     }
+
+    private fun getApkLastUpdateTime(): Long = runCatching {
+        val pm = context.packageManager
+        val pkgInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0L))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageInfo(context.packageName, 0)
+        }
+        pkgInfo.lastUpdateTime
+    }.getOrDefault(0L)
 
     private fun ensureDatabaseCopied(dbFile: File) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val installedVersion = prefs.getInt(KEY_BUNDLED_VERSION, 0)
-        if (dbFile.exists() && dbFile.length() > 0L && installedVersion == BUNDLED_VERSION) {
+        val installedApkTime = prefs.getLong(KEY_APK_UPDATE_TIME, -1L)
+        val currentApkTime = getApkLastUpdateTime()
+
+        if (
+            dbFile.exists() &&
+            dbFile.length() > 0L &&
+            installedVersion == BUNDLED_VERSION &&
+            installedApkTime == currentApkTime &&
+            currentApkTime > 0L
+        ) {
             return
         }
 
@@ -52,31 +70,43 @@ class LexoraDatabaseHelper(private val context: Context) {
         val tmpFile = File(dbFile.parentFile, "$DB_NAME.tmp")
         if (tmpFile.exists()) tmpFile.delete()
 
-        context.assets.open(ASSET_PATH).use { input ->
-            FileOutputStream(tmpFile).use { output ->
-                val buffer = ByteArray(16 * 1024)
-                while (true) {
-                    val read = input.read(buffer)
-                    if (read <= 0) break
-                    output.write(buffer, 0, read)
+        try {
+            context.assets.open(ASSET_PATH).use { input ->
+                FileOutputStream(tmpFile).use { output ->
+                    val buffer = ByteArray(16 * 1024)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read <= 0) break
+                        output.write(buffer, 0, read)
+                    }
+                    output.flush()
                 }
-                output.flush()
             }
-        }
 
-        if (dbFile.exists()) dbFile.delete()
-        if (!tmpFile.renameTo(dbFile)) {
-            tmpFile.copyTo(dbFile, overwrite = true)
-            tmpFile.delete()
-        }
+            if (tmpFile.length() <= 0L) {
+                throw IllegalStateException("Copied lexora database is empty.")
+            }
 
-        prefs.edit().putInt(KEY_BUNDLED_VERSION, BUNDLED_VERSION).apply()
+            if (dbFile.exists()) dbFile.delete()
+            if (!tmpFile.renameTo(dbFile)) {
+                tmpFile.copyTo(dbFile, overwrite = true)
+                tmpFile.delete()
+            }
+
+            prefs.edit()
+                .putInt(KEY_BUNDLED_VERSION, BUNDLED_VERSION)
+                .putLong(KEY_APK_UPDATE_TIME, currentApkTime)
+                .apply()
+        } catch (e: Exception) {
+            if (tmpFile.exists()) tmpFile.delete()
+            throw e
+        }
     }
 
     fun close() {
         synchronized(lock) {
-            database?.close()
-            database = null
+            session?.close()
+            session = null
         }
     }
 }

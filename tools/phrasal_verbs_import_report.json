@@ -1,0 +1,34 @@
+{
+  "schema_version": 2,
+  "output_path": "app/src/main/assets/database/lexora.db",
+  "size_bytes": 3735552,
+  "size_kb": 3648.0,
+  "base_entries_preserved": 932,
+  "phrasal_verbs_raw_rows": 3217,
+  "phrasal_verbs_internal_duplicates_merged": 4,
+  "phrasal_verbs_unique_headwords": 2208,
+  "matched_existing_entries": 87,
+  "matched_existing_breakdown": {
+    "phrasal_verb": 82,
+    "idiom": 5
+  },
+  "senses_added_to_existing": 180,
+  "new_phrasal_verbs_inserted": 2121,
+  "total_entries": 3053,
+  "type_counts": {
+    "idiom": 789,
+    "phrase": 17,
+    "proverb": 20,
+    "phrasal_verb": 2227
+  },
+  "entry_senses": 3213,
+  "other_meanings": 1109,
+  "examples": 5077,
+  "relations": 2497,
+  "sources": 3,
+  "pdf_metadata_rows": 306,
+  "fts_tokenizer": "unicode61 remove_diacritics 0 categories 'L* N* Co M*'",
+  "build_time_ms": 643.54,
+  "source_sha256": "7e798fd21eaee46b0b9aac125d8af5c56f31690416d4c7a3ba0c7f3466e2510b",
+  "phrasal_verbs_sha256": "ec4892180f41af1cffbf23b815c292c1822487de9e9300761cc2c2c256d7bec7"
+}

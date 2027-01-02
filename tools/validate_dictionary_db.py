@@ -80,7 +80,13 @@ def validate(
                 f"Missing expected sample words across A-Z: found={found_targets}"
             )
 
-        # Check Bengali FTS5 query
+        # Check FTS5 DDL preserves Bengali combining marks (M*)
+        fts_ddl = con.execute(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='words_fts'"
+        ).fetchone()[0]
+        assert "M*" in fts_ddl, f"words_fts missing M* category in tokenizer DDL: {fts_ddl}"
+
+        # Check Bengali FTS5 query + whole-word token integrity
         t1 = time.perf_counter()
         bn_rows = con.execute(
             """
@@ -93,6 +99,17 @@ def validate(
         ).fetchall()
         bn_ms = (time.perf_counter() - t1) * 1000.0
         assert len(bn_rows) > 0, "Bengali FTS5 query returned 0 rows"
+
+        bengali_probes = {}
+        for probe in ("বিরত", "বোকা", "নির্বোধ", "সৌন্দর্য", "অভিজ্ঞতা"):
+            probe_hits = con.execute(
+                f"SELECT COUNT(*) FROM words_fts WHERE words_fts MATCH 'bangla_meanings : (\"{probe}\"*)'"
+            ).fetchone()[0]
+            assert probe_hits > 0, f"Bengali probe returned 0 hits: {probe}"
+            bengali_probes[probe] = probe_hits
+        assert bengali_probes["বোকা"] < 1500, (
+            f"Bengali token 'বোকা' matched too many rows ({bengali_probes['বোকা']}); combining marks likely split!"
+        )
 
         # Full lossless round-trip check if source JSON is provided
         roundtrip_verified = 0
@@ -126,6 +143,7 @@ def validate(
             "targets_found": found_targets,
             "bengali_fts_ms": round(bn_ms, 3),
             "bengali_fts_sample": bn_rows[:5],
+            "bengali_probe_counts": bengali_probes,
             "lossless_roundtrip_verified": roundtrip_verified,
         }
     finally:
@@ -134,7 +152,7 @@ def validate(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Validate Lexora dictionary.db integrity and lossless preservation.")
-    parser.add_argument("--db", type=Path, default=Path("assets/database/dictionary.db"))
+    parser.add_argument("--db", type=Path, default=Path("app/src/main/assets/database/dictionary.db"))
     parser.add_argument("--source", type=Path, default=None)
     parser.add_argument("--expected-count", type=int, default=None)
     parser.add_argument("--min-count", type=int, default=1)

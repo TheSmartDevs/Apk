@@ -3,7 +3,7 @@
     <string name="app_full_name">Lexora — The Master English–Bangla Dictionary</string>
     <string name="app_tagline">Discover Words. Master Language.</string>
     <string name="app_direction">English ↔ বাংলা</string>
-    <string name="developer_credit">Developed By : Abir 360</string>
+    <string name="developer_credit">Developed By : Abir Arafat Chawdhury</string>
     <string name="loading_label">Loading dictionary…</string>
 
     <string name="nav_home">Home</string>
@@ -13,7 +13,7 @@
 
     <string name="search_hint">Search English or বাংলা…</string>
     <string name="search_clear">Clear search</string>
-    <string name="search_empty_title">No matching expressions</string>
+    <string name="search_empty_title">No matching entries</string>
     <string name="search_empty_body">Try another English word, Bengali meaning, or clear your category filter.</string>
 
     <string name="idiom_of_the_day">Expression of the Day</string>
@@ -24,27 +24,29 @@
     <string name="filter_all">All</string>
     <string name="filter_idiom">Idioms</string>
     <string name="filter_phrasal_verb">Phrasal Verbs</string>
+    <string name="filter_preposition">Prepositions</string>
     <string name="filter_proverb">Proverbs</string>
     <string name="filter_phrase">Phrases</string>
 
-    <string name="bookmarks_title">Saved Expressions</string>
+    <string name="bookmarks_title">Saved Entries</string>
     <string name="bookmarks_empty_title">Nothing saved yet</string>
-    <string name="bookmarks_empty_body">Tap the bookmark icon on any idiom, proverb, or phrasal verb to build your personal study list.</string>
+    <string name="bookmarks_empty_body">Tap the bookmark icon on any word, idiom, phrasal verb, or preposition to build your personal study list.</string>
     <string name="clear_all">Clear All</string>
     <string name="cancel">Cancel</string>
     <string name="confirm">Confirm</string>
 
     <string name="detail_back">Back</string>
-    <string name="detail_bookmark_add">Save expression</string>
+    <string name="detail_bookmark_add">Save entry</string>
     <string name="detail_bookmark_remove">Remove bookmark</string>
     <string name="detail_pronounce">Pronounce</string>
     <string name="detail_copy">Copy</string>
     <string name="detail_share">Share</string>
     <string name="detail_bangla_meaning">বাংলা অর্থ (Bangla Meaning)</string>
     <string name="detail_english_meaning">English Meaning</string>
-    <string name="detail_other_meanings">Other Meanings</string>
+    <string name="detail_other_meanings">Other Senses &amp; Meanings</string>
     <string name="detail_examples">Usage Examples</string>
-    <string name="detail_similar">Similar Expression</string>
+    <string name="detail_similar">Similar Expressions</string>
+    <string name="detail_similar_prepositions">Similar Prepositions</string>
     <string name="detail_source_info">Source &amp; Reference</string>
     <string name="detail_copied_toast">Copied to clipboard</string>
 
@@ -76,14 +78,14 @@
     <string name="word_detail_etymology">Etymology</string>
     <string name="word_detail_pronunciation">Pronunciation</string>
     <string name="word_detail_explore_more">Explore More</string>
-    <string name="word_detail_explore_subtitle">Discover related words, phrases and idioms.</string>
+    <string name="word_detail_explore_subtitle">Discover related words, prepositions, phrases and idioms.</string>
     <string name="word_detail_companion_footer">LEXORA  •  Your Language Companion</string>
 
     <string name="dev_profile_title">Developer Profile</string>
     <string name="dev_profile_subtitle">App Creator &amp; Engineering Credits</string>
-    <string name="dev_profile_name">Abir 360</string>
+    <string name="dev_profile_name">Abir Arafat Chawdhury</string>
     <string name="dev_profile_role_label">Creator &amp; Developer of Lexora</string>
-    <string name="dev_profile_bio_placeholder">Developer biography not provided yet. Share your short bio to display it here.</string>
+    <string name="dev_profile_bio">Software developer and creator of Lexora from Bangladesh, focused on fast, reliable, offline-first Bengali and English learning tools.</string>
     <string name="dev_profile_email">abirxdhackz.info.me@gmail.com</string>
     <string name="dev_profile_phone">01963818285</string>
     <string name="dev_profile_github_label">GitHub</string>

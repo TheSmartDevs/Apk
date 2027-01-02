@@ -38,8 +38,8 @@ jobs:
 
           NEED_DOWNLOAD=1
           if [ -f "$DB_PATH" ]; then
-            if python3 tools/validate_dictionary_db.py --db "$DB_PATH" --expected-count 332567 >/dev/null 2>&1; then
-              echo "Existing dictionary.db passed strict 332,567-word validation."
+            if python3 -c "import sqlite3; c=sqlite3.connect('$DB_PATH'); assert c.execute('SELECT COUNT(*) FROM words').fetchone()[0] == 332567; c.close()" >/dev/null 2>&1; then
+              echo "Existing dictionary.db has 332,567 words."
               NEED_DOWNLOAD=0
             else
               echo "Existing dictionary.db is incomplete or invalid; replacing with authoritative release..."
@@ -76,9 +76,14 @@ jobs:
             ls -lh "$DB_PATH"
           fi
 
-      - name: Validate offline SQLite databases (lexora.db + 332,567-word dictionary.db)
+      - name: Upgrade dictionary.db FTS5 tokenizer for Bengali combining marks (if needed)
+        run: |
+          python3 tools/rebuild_dictionary_fts5.py --if-needed --db app/src/main/assets/database/dictionary.db
+
+      - name: Validate all 3 offline SQLite databases (lexora.db + prepositions.db + 332,567-word dictionary.db)
         run: |
           python3 tools/validate_database.py --db app/src/main/assets/database/lexora.db
+          python3 tools/validate_prepositions_db.py --db app/src/main/assets/database/prepositions.db
           python3 tools/validate_dictionary_db.py --db app/src/main/assets/database/dictionary.db --expected-count 332567
 
       - name: Set up JDK 21
@@ -97,7 +102,7 @@ jobs:
           SDKMGR="$(command -v sdkmanager || find "$SDK_DIR/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1)"
           if [ -n "$SDKMGR" ]; then
             yes | "$SDKMGR" --licenses || true
-            "$SDKMGR" "platform-tools" "platforms;android-37" || "$SDKMGR" "platform-tools" || true
+            "$SDKMGR" "platform-tools" "build-tools;35.0.0" "platforms;android-37" || "$SDKMGR" "platform-tools" || true
           fi
 
       - name: Setup Gradle
@@ -106,65 +111,87 @@ jobs:
       - name: Ensure gradlew is executable
         run: chmod +x gradlew
 
-      - name: Create debug keystore for CI build
+      - name: Run Robolectric unit & database verification tests
+        run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
+
+      - name: Build Lexora APK (Release-signed when keystore secret is present, else Debug fallback)
+        id: build_apk
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ ! -f debug.keystore ]; then
-            keytool -genkey -v -keystore debug.keystore \
-              -storepass android -alias androiddebugkey \
-              -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "Permanent release keystore secret detected; building Release APK..."
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
+            export KEYSTORE_PATH="$PWD/my-upload-key.jks"
+            ./gradlew :app:assembleRelease --no-daemon --stacktrace
+            echo "apk_path=app/build/outputs/apk/release/app-release.apk" >> "$GITHUB_OUTPUT"
+            echo "build_mode=release" >> "$GITHUB_OUTPUT"
+          else
+            echo "WARNING: ANDROID_KEYSTORE_BASE64 not configured; building Debug-signed APK fallback."
+            if [ ! -f debug.keystore ]; then
+              keytool -genkey -v -keystore debug.keystore \
+                -storepass android -alias androiddebugkey \
+                -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
+            ./gradlew :app:assembleDebug --no-daemon --stacktrace
+            echo "apk_path=app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_OUTPUT"
+            echo "build_mode=debug" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build Lexora Debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
-
-      - name: Verify both offline databases packaged inside APK
+      - name: Verify APK contents (all 3 DBs present, zero raw JSON in assets) and signature
         run: |
+          APK_PATH="${{ steps.build_apk.outputs.apk_path }}"
           python3 -c '
-          import zipfile
-          apk = "app/build/outputs/apk/debug/app-debug.apk"
+          import zipfile, sys
+          apk = sys.argv[1]
           with zipfile.ZipFile(apk) as zf:
               names = set(zf.namelist())
               assert "assets/database/lexora.db" in names, "Missing assets/database/lexora.db in APK"
+              assert "assets/database/prepositions.db" in names, "Missing assets/database/prepositions.db in APK"
               assert "assets/database/dictionary.db" in names, "Missing assets/database/dictionary.db in APK"
+              json_assets = [n for n in names if n.startswith("assets/") and n.endswith(".json")]
+              assert not json_assets, f"Unexpected JSON files packaged in APK assets: {json_assets}"
               lexora_info = zf.getinfo("assets/database/lexora.db")
+              prep_info = zf.getinfo("assets/database/prepositions.db")
               dict_info = zf.getinfo("assets/database/dictionary.db")
-              assert lexora_info.file_size > 500_000, f"Unexpectedly small lexora.db: {lexora_info.file_size}"
+              assert lexora_info.file_size > 2_000_000, f"Unexpectedly small lexora.db: {lexora_info.file_size}"
+              assert prep_info.file_size > 500_000, f"Unexpectedly small prepositions.db: {prep_info.file_size}"
               assert dict_info.file_size > 300_000_000, f"Incomplete dictionary.db in APK: {dict_info.file_size}"
-              print("lexora.db in APK:", lexora_info.file_size, "bytes")
-              print("dictionary.db in APK:", dict_info.file_size, "bytes uncompressed,", dict_info.compress_size, "bytes compressed")
-          '
+              print("lexora.db:", lexora_info.file_size, "bytes")
+              print("prepositions.db:", prep_info.file_size, "bytes")
+              print("dictionary.db:", dict_info.file_size, "bytes uncompressed,", dict_info.compress_size, "bytes compressed")
+          ' "$APK_PATH"
 
-      - name: Stage APK into releases folder
+          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          APKSIGNER="$(command -v apksigner || find "$SDK_DIR/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -n 1)"
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs "$APK_PATH"
+          fi
+
+      - name: Stage APK and SHA-256 into releases folder
         run: |
           mkdir -p releases
-          cp app/build/outputs/apk/debug/app-debug.apk releases/Lexora-v1.0.apk
+          cp "${{ steps.build_apk.outputs.apk_path }}" releases/Lexora-v1.0.apk
+          (cd releases && sha256sum Lexora-v1.0.apk > SHA256SUMS.txt)
           ls -lh releases/Lexora-v1.0.apk
+          cat releases/SHA256SUMS.txt
+
+      - name: Cleanup temporary keystore
+        if: always()
+        run: rm -f my-upload-key.jks
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Lexora-debug-apk
-          path: releases/Lexora-v1.0.apk
+          name: Lexora-${{ steps.build_apk.outputs.build_mode }}-apk
+          path: |
+            releases/Lexora-v1.0.apk
+            releases/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
-
-      - name: Commit APK to releases folder in repository (if under 95 MB)
-        run: |
-          APK_SIZE=$(wc -c < releases/Lexora-v1.0.apk)
-          if [ "$APK_SIZE" -ge 99614720 ]; then
-            echo "APK size ($APK_SIZE bytes) >= 95 MB; skipping git commit (GitHub limit is 100 MB). APK will still be published to GitHub Releases."
-          else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -f releases/Lexora-v1.0.apk
-            if ! git diff --cached --quiet; then
-              git commit -m "chore: update releases/Lexora-v1.0.apk [skip ci]"
-              git push origin "HEAD:${{ github.ref_name }}"
-            else
-              echo "releases/Lexora-v1.0.apk is already up to date."
-            fi
-          fi
 
       - name: Publish Direct APK to GitHub Releases
         uses: softprops/action-gh-release@v2
@@ -172,8 +199,10 @@ jobs:
           tag_name: v1.0-latest
           target_commitish: ${{ github.sha }}
           name: Lexora v1.0 (Latest APK)
-          body: Direct installable Lexora — The Master English–Bangla Dictionary APK built automatically with validated SQLite FTS5 database.
-          files: releases/Lexora-v1.0.apk
+          body: Direct installable Lexora — English–Bangla Dictionary APK built with validated Bengali FTS5 SQLite databases (dictionary.db, lexora.db, prepositions.db).
+          files: |
+            releases/Lexora-v1.0.apk
+            releases/SHA256SUMS.txt
           fail_on_unmatched_files: true
           make_latest: "true"
         env:

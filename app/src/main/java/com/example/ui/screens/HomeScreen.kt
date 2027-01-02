@@ -53,7 +53,6 @@ import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -225,24 +224,13 @@ fun HomeScreen(
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.app_name),
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 24.sp,
-                                color = MaterialTheme.colorScheme.onBackground,
-                            )
-                            Icon(
-                                imageVector = Icons.Rounded.Verified,
-                                contentDescription = "Verified offline dictionary",
-                                tint = if (isDark) Color(0xFF60A5FA) else Color(0xFF4F46E5),
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 24.sp,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
                         Text(
                             text = stringResource(R.string.app_tagline),
                             style = MaterialTheme.typography.bodySmall,
@@ -499,7 +487,7 @@ fun HomeScreen(
                         modifier = Modifier.weight(1f),
                     )
                     StatMiniCard(
-                        label = "Idioms",
+                        label = "Idioms & PV",
                         value = String.format("%,d", state.stats.idiomDbCount),
                         icon = Icons.Rounded.Star,
                         onClick = { onCategoryClick(EntryTypeFilter.IDIOM) },
@@ -600,6 +588,15 @@ fun HomeScreen(
                             modifier = Modifier.weight(1f).testTag("category_phrase"),
                         )
                     }
+                    CategoryCard(
+                        title = stringResource(R.string.filter_preposition),
+                        subtitle = "অব্যয় ও প্রয়োগ",
+                        filter = EntryTypeFilter.PREPOSITION,
+                        onClick = { onCategoryClick(EntryTypeFilter.PREPOSITION) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("category_preposition"),
+                    )
                 }
             }
 

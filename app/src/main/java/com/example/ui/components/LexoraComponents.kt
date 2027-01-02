@@ -150,6 +150,8 @@ fun EntryTypeBadge(entryType: String, modifier: Modifier = Modifier) {
         "phrasal_verb" -> if (isDark) BadgePhrasalBgDark to BadgePhrasalFgDark else BadgePhrasalBgLight to BadgePhrasalFgLight
         "proverb" -> if (isDark) BadgeProverbBgDark to BadgeProverbFgDark else BadgeProverbBgLight to BadgeProverbFgLight
         "phrase" -> if (isDark) BadgePhraseBgDark to BadgePhraseFgDark else BadgePhraseBgLight to BadgePhraseFgLight
+        "preposition", "appropriate_preposition", "phrase_preposition" ->
+            if (isDark) Color(0xFF16324A) to Color(0xFF7DD3FC) else Color(0xFFE0F2FE) to Color(0xFF0369A1)
         else -> if (isDark) BadgeIdiomBgDark to BadgeIdiomFgDark else BadgeIdiomBgLight to BadgeIdiomFgLight
     }
     Surface(
@@ -670,6 +672,47 @@ fun LexoraCategoryIcon(
                         topLeft = Offset(w * 0.28f, h * 0.74f),
                         size = Size(w * 0.44f, h * 0.13f),
                         cornerRadius = CornerRadius(w * 0.05f),
+                    )
+                }
+            }
+
+            EntryTypeFilter.PREPOSITION -> {
+                Canvas(modifier = Modifier.size(size)) {
+                    val w = this.size.width
+                    val h = this.size.height
+                    val pillBrush = Brush.linearGradient(
+                        listOf(Color(0xFF7DD3FC), Color(0xFF0EA5E9), Color(0xFF0369A1)),
+                        start = Offset(w * 0.1f, h * 0.1f),
+                        end = Offset(w * 0.9f, h * 0.9f),
+                    )
+                    drawRoundRect(
+                        color = Color(0xFF075985),
+                        topLeft = Offset(w * 0.14f, h * 0.18f),
+                        size = Size(w * 0.72f, h * 0.68f),
+                        cornerRadius = CornerRadius(w * 0.20f),
+                    )
+                    drawRoundRect(
+                        brush = pillBrush,
+                        topLeft = Offset(w * 0.12f, h * 0.12f),
+                        size = Size(w * 0.72f, h * 0.66f),
+                        cornerRadius = CornerRadius(w * 0.20f),
+                    )
+                    // Connected nodes representing preposition link (A -> B)
+                    drawCircle(
+                        color = Color.White,
+                        radius = w * 0.08f,
+                        center = Offset(w * 0.30f, h * 0.45f),
+                    )
+                    drawCircle(
+                        color = Color.White,
+                        radius = w * 0.08f,
+                        center = Offset(w * 0.66f, h * 0.45f),
+                    )
+                    drawLine(
+                        color = Color.White,
+                        start = Offset(w * 0.34f, h * 0.45f),
+                        end = Offset(w * 0.62f, h * 0.45f),
+                        strokeWidth = w * 0.07f,
                     )
                 }
             }

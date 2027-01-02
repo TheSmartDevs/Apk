@@ -34,7 +34,6 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.TextFields
-import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -314,14 +313,19 @@ fun SettingsScreen(
                     InfoRow("Dictionary Words", String.format("%,d", state.stats.dictionaryWordsCount))
                     InfoRow("Idioms", String.format("%,d", state.stats.idiomsCount))
                     InfoRow("Phrasal Verbs", String.format("%,d", state.stats.phrasalVerbsCount))
+                    InfoRow("Prepositions", String.format("%,d", state.stats.prepositionsCount))
                     InfoRow("Proverbs", String.format("%,d", state.stats.proverbsCount))
                     InfoRow("Phrases", String.format("%,d", state.stats.phrasesCount))
                     HorizontalDivider(
                         color = meta.dividerColor,
                         modifier = Modifier.padding(vertical = 8.dp),
                     )
+                    InfoRow("Total Offline Entries", String.format("%,d", state.stats.totalEntries))
                     InfoRow("Saved Bookmarks", String.format("%,d", state.bookmarks.size))
-                    InfoRow("Offline Access", "Ready")
+                    InfoRow(
+                        "SQLite Engine",
+                        if (state.stats.usingBundledSqlite) "Bundled SQLite + FTS5" else "Platform SQLite + FTS5",
+                    )
                 }
             }
 
@@ -361,22 +365,11 @@ fun SettingsScreen(
                         }
                         Spacer(modifier = Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.dev_profile_name),
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
-                                Icon(
-                                    imageVector = Icons.Rounded.Verified,
-                                    contentDescription = "App creator",
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            }
+                            Text(
+                                text = stringResource(R.string.dev_profile_name),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
                             Text(
                                 text = stringResource(R.string.dev_profile_role_label),
                                 style = MaterialTheme.typography.bodySmall,

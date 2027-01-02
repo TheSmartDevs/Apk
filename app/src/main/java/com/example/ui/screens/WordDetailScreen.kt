@@ -91,6 +91,7 @@ fun WordDetailScreen(
     onBack: () -> Unit,
     onToggleBookmark: () -> Unit,
     onRelatedClick: (String) -> Unit,
+    onExpressionClick: (String) -> Unit = onRelatedClick,
     onExploreMore: () -> Unit = {},
 ) {
     BackHandler(onBack = onBack)
@@ -386,7 +387,7 @@ fun WordDetailScreen(
                             )
                             PhrasalVerbsSectionCard(
                                 phrasalVerbs = word.phrasalVerbs,
-                                onPhraseClick = onRelatedClick,
+                                onPhraseClick = onExpressionClick,
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxHeight(),
@@ -403,7 +404,7 @@ fun WordDetailScreen(
                             if (hasPhrasalVerbs) {
                                 PhrasalVerbsSectionCard(
                                     phrasalVerbs = word.phrasalVerbs,
-                                    onPhraseClick = onRelatedClick,
+                                    onPhraseClick = onExpressionClick,
                                 )
                             }
                         }
@@ -420,7 +421,7 @@ fun WordDetailScreen(
                     icon = Icons.AutoMirrored.Rounded.MenuBook,
                     items = word.idioms,
                     chipTag = "word_idiom_chip",
-                    onChipClick = onRelatedClick,
+                    onChipClick = onExpressionClick,
                     modifier = Modifier
                         .widthIn(max = 840.dp)
                         .padding(horizontal = 16.dp),

@@ -41,7 +41,6 @@ import androidx.compose.material.icons.rounded.AlternateEmail
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Public
-import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -106,7 +105,7 @@ fun DeveloperProfileScreen(
     val xUrl = stringResource(R.string.dev_profile_x_url)
     val linkedinUrl = stringResource(R.string.dev_profile_linkedin_url)
     val websiteUrl = stringResource(R.string.dev_profile_website_url)
-    val bioText = stringResource(R.string.dev_profile_bio_placeholder)
+    val bioText = stringResource(R.string.dev_profile_bio)
 
     fun launchIntent(intent: Intent, failureMessage: String) {
         runCatching {
@@ -320,22 +319,12 @@ fun DeveloperProfileScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.dev_profile_name),
-                            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
-                        Icon(
-                            imageVector = Icons.Rounded.Verified,
-                            contentDescription = "Verified app creator",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
+                    Text(
+                        text = stringResource(R.string.dev_profile_name),
+                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onBackground,
+                        textAlign = TextAlign.Center,
+                    )
 
                     Spacer(modifier = Modifier.height(6.dp))
 
@@ -553,7 +542,13 @@ fun DeveloperProfileScreen(
                 CreditRow("Application", "${stringResource(R.string.app_name)} v${BuildConfig.VERSION_NAME}")
                 CreditRow("Language Pair", stringResource(R.string.app_direction))
                 CreditRow("Dictionary Entries", String.format("%,d words", stats.dictionaryWordsCount))
-                CreditRow("Idioms & Expressions", String.format("%,d expressions", stats.idiomDbCount))
+                CreditRow("Idioms & Phrasal Verbs", String.format("%,d entries", stats.idiomDbCount))
+                CreditRow("Prepositions", String.format("%,d entries", stats.prepositionsCount))
+                CreditRow(
+                    "Search Engine",
+                    if (stats.usingBundledSqlite) "Bundled SQLite + FTS5" else "SQLite + FTS5",
+                )
+                CreditRow("Sources", "Innovative Software, GSCE, Gupta Classes & Curated Datasets")
                 CreditRow("Typography", "Inter & Noto Sans Bengali")
                 CreditRow("Credit", stringResource(R.string.developer_credit))
             }

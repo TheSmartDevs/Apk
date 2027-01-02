@@ -41,7 +41,8 @@ enum class SearchDirection(val key: String, val pillLabel: String, val fullLabel
 
 enum class EntrySource(val key: String) {
     WORD("word"),
-    IDIOM("idiom");
+    IDIOM("idiom"),
+    PREPOSITION("preposition");
 
     companion object {
         fun fromKey(key: String?): EntrySource = entries.firstOrNull { it.key == key } ?: IDIOM
@@ -53,6 +54,7 @@ enum class EntryTypeFilter(val dbValue: String?, val label: String) {
     WORD("word", "Words"),
     IDIOM("idiom", "Idioms"),
     PHRASAL_VERB("phrasal_verb", "Phrasal Verbs"),
+    PREPOSITION("preposition", "Prepositions"),
     PROVERB("proverb", "Proverbs"),
     PHRASE("phrase", "Phrases");
 
@@ -64,9 +66,18 @@ enum class EntryTypeFilter(val dbValue: String?, val label: String) {
             "phrase" -> "Phrase"
             "word" -> "Word"
             "preposition" -> "Preposition"
+            "appropriate_preposition" -> "Appropriate Preposition"
+            "phrase_preposition" -> "Phrase Preposition"
             else -> rawType.replace('_', ' ').replaceFirstChar { it.uppercase() }
         }
     }
+}
+
+enum class PrepositionSubFilter(val dbValue: String?, val label: String) {
+    ALL(null, "All Types"),
+    APPROPRIATE("appropriate_preposition", "Appropriate"),
+    SIMPLE("preposition", "Preposition"),
+    PHRASE("phrase_preposition", "Phrase Prep"),
 }
 
 data class EntryRef(
@@ -91,6 +102,14 @@ data class DictionaryEntrySummary(
     val ref: EntryRef get() = EntryRef(source, id)
 }
 
+data class EntrySense(
+    val senseOrder: Int,
+    val meaningEn: String,
+    val meaningBn: String,
+    val example: String? = null,
+    val page: Int? = null,
+)
+
 data class DictionaryEntryDetail(
     val id: Int,
     val headword: String,
@@ -102,6 +121,26 @@ data class DictionaryEntryDetail(
     val similarExpressions: List<String>,
     val sources: List<String>,
     val pdfNumbers: List<Int>,
+    val reviewStatus: String,
+    val isBookmarked: Boolean,
+    val senses: List<EntrySense> = emptyList(),
+    val pvPages: List<Int> = emptyList(),
+)
+
+data class PrepositionSimilarItem(
+    val expression: String,
+    val meaningEn: String? = null,
+)
+
+data class PrepositionDetail(
+    val id: Int,
+    val expression: String,
+    val prepType: String,
+    val meaningEn: String,
+    val meaningBn: String,
+    val examples: List<String>,
+    val similarItems: List<PrepositionSimilarItem>,
+    val sources: List<String>,
     val reviewStatus: String,
     val isBookmarked: Boolean,
 )
@@ -197,6 +236,10 @@ sealed interface ActiveDetail {
     data class Word(val detail: WordDetail) : ActiveDetail {
         override val ref: EntryRef = EntryRef(EntrySource.WORD, detail.id)
     }
+
+    data class Preposition(val detail: PrepositionDetail) : ActiveDetail {
+        override val ref: EntryRef = EntryRef(EntrySource.PREPOSITION, detail.id)
+    }
 }
 
 data class DatabaseStats(
@@ -207,12 +250,18 @@ data class DatabaseStats(
     val phrasalVerbsCount: Int = 0,
     val proverbsCount: Int = 0,
     val phrasesCount: Int = 0,
+    val prepositionsCount: Int = 0,
+    val appropriatePrepositionsCount: Int = 0,
+    val simplePrepositionsCount: Int = 0,
+    val phrasePrepositionsCount: Int = 0,
+    val totalSensesCount: Int = 0,
     val importedPartsCount: Int = 0,
     val totalOriginalWordsExpected: Int = 0,
-    val schemaVersion: String = "1",
-    val datasetScope: String = "idioms_v1",
+    val schemaVersion: String = "2",
+    val datasetScope: String = "idioms_and_phrasal_verbs_v2",
     val builtAtUtc: String = "",
     val sources: List<String> = emptyList(),
+    val usingBundledSqlite: Boolean = true,
 )
 
 data class SearchResult(

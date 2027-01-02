@@ -75,6 +75,7 @@ import com.example.ui.screens.BookmarksScreen
 import com.example.ui.screens.DeveloperProfileScreen
 import com.example.ui.screens.EntryDetailScreen
 import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.PrepositionDetailScreen
 import com.example.ui.screens.SearchScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SplashScreen
@@ -148,6 +149,9 @@ private fun LexoraApp(viewModel: LexoraViewModel = viewModel()) {
                         onRelatedClick = { related ->
                             viewModel.resolveAndOpenRelated(related, EntrySource.WORD)
                         },
+                        onExpressionClick = { expr ->
+                            viewModel.resolveAndOpenRelated(expr, EntrySource.IDIOM)
+                        },
                         onExploreMore = viewModel::exploreMoreFromDetail,
                     )
                     is ActiveDetail.Idiom -> EntryDetailScreen(
@@ -157,6 +161,16 @@ private fun LexoraApp(viewModel: LexoraViewModel = viewModel()) {
                         onToggleBookmark = { viewModel.toggleBookmark(active.ref) },
                         onRelatedClick = { related ->
                             viewModel.resolveAndOpenRelated(related, EntrySource.IDIOM)
+                        },
+                        onExploreMore = viewModel::exploreMoreFromDetail,
+                    )
+                    is ActiveDetail.Preposition -> PrepositionDetailScreen(
+                        preposition = active.detail,
+                        defaultAccent = state.audioAccent,
+                        onBack = viewModel::navigateBackFromDetail,
+                        onToggleBookmark = { viewModel.toggleBookmark(active.ref) },
+                        onRelatedClick = { related ->
+                            viewModel.resolveAndOpenRelated(related, EntrySource.PREPOSITION)
                         },
                         onExploreMore = viewModel::exploreMoreFromDetail,
                     )
@@ -405,6 +419,7 @@ private fun LexoraTabContent(
                 onQueryChange = viewModel::updateSearchQuery,
                 onSelectSearchDirection = viewModel::setSearchDirection,
                 onTypeFilterSelect = viewModel::selectTypeFilter,
+                onPrepositionSubFilterSelect = viewModel::selectPrepositionSubFilter,
                 onLetterSelect = viewModel::selectLetter,
                 onLoadMore = viewModel::loadMoreSearchResults,
                 onEntryClick = { ref, query -> viewModel.openEntry(ref, query, pushToStack = false) },

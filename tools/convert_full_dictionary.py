@@ -35,7 +35,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterator
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 SCHEMA_SQL = """
 PRAGMA foreign_keys = ON;
@@ -96,7 +96,7 @@ CREATE VIRTUAL TABLE words_fts USING fts5(
     english_definitions,
     synonyms,
     antonyms,
-    tokenize = 'unicode61 remove_diacritics 0'
+    tokenize = "unicode61 remove_diacritics 0 categories 'L* N* Co M*'"
 );
 """
 
@@ -488,7 +488,7 @@ def convert_full_dictionary(
             "imported_word_count": str(inserted),
             "imported_parts_count": "1",
             "last_updated_utc": now_utc,
-            "fts_tokenizer": "unicode61 remove_diacritics 0",
+            "fts_tokenizer": "unicode61 remove_diacritics 0 categories 'L* N* Co M*'",
         }
         con.executemany(
             "INSERT INTO dictionary_meta (key, value) VALUES (?, ?)",

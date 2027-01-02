@@ -2,7 +2,6 @@ package com.example.data
 
 import android.content.Context
 import android.content.pm.PackageManager
-import android.database.sqlite.SQLiteDatabase
 import android.os.Build
 import java.io.File
 import java.io.FileOutputStream
@@ -11,9 +10,8 @@ import java.io.FileOutputStream
  * Manages copying and opening the unified read-only offline English-Bengali dictionary
  * database (`assets/database/dictionary.db`).
  *
- * Stored separately from both `lexora.db` (existing idioms) and `lexora_user.db`
- * (user bookmarks/history) so dictionary updates never erase user progress
- * or affect existing idiom functionality.
+ * Stored separately from `lexora.db` (expressions), `prepositions.db` (prepositions),
+ * and `lexora_user.db` (user bookmarks/history) so dictionary updates never erase user progress.
  */
 class DictionaryDatabaseHelper(private val context: Context) {
 
@@ -23,11 +21,11 @@ class DictionaryDatabaseHelper(private val context: Context) {
         private const val PREFS_NAME = "lexora_dictionary_db_state"
         private const val KEY_BUNDLED_VERSION = "bundled_dict_db_version"
         private const val KEY_APK_UPDATE_TIME = "bundled_apk_last_update_time"
-        private const val BUNDLED_VERSION = 4
+        private const val BUNDLED_VERSION = 5
     }
 
     @Volatile
-    private var database: SQLiteDatabase? = null
+    private var session: LexoraSqliteSession? = null
 
     private val lock = Any()
 
@@ -35,20 +33,16 @@ class DictionaryDatabaseHelper(private val context: Context) {
         context.assets.list("database")?.contains(DB_NAME) == true
     }.getOrDefault(false)
 
-    fun getReadableDatabase(): SQLiteDatabase? {
-        database?.let { if (it.isOpen) return it }
+    fun getSession(): LexoraSqliteSession? {
+        session?.let { if (it.isOpen) return it }
         synchronized(lock) {
-            database?.let { if (it.isOpen) return it }
+            session?.let { if (it.isOpen) return it }
             if (!isAvailable()) return null
             val dbFile = context.getDatabasePath(DB_NAME)
             ensureDatabaseCopied(dbFile)
-            val db = SQLiteDatabase.openDatabase(
-                dbFile.absolutePath,
-                null,
-                SQLiteDatabase.OPEN_READONLY,
-            )
-            database = db
-            return db
+            val opened = LexoraSqliteSession.openReadOnly(dbFile.absolutePath)
+            session = opened
+            return opened
         }
     }
 
@@ -118,8 +112,8 @@ class DictionaryDatabaseHelper(private val context: Context) {
 
     fun close() {
         synchronized(lock) {
-            database?.close()
-            database = null
+            session?.close()
+            session = null
         }
     }
 }

@@ -13,6 +13,7 @@ import com.example.data.EntryTypeFilter
 import com.example.data.HistoryItem
 import com.example.data.LexoraRepository
 import com.example.data.PreferencesManager
+import com.example.data.PrepositionSubFilter
 import com.example.data.ReadingSize
 import com.example.data.SearchDirection
 import com.example.data.ThemeMode
@@ -56,6 +57,7 @@ data class LexoraUiState(
     // Dedicated Search tab (paginated)
     val searchQuery: String = "",
     val selectedTypeFilter: EntryTypeFilter = EntryTypeFilter.ALL,
+    val selectedPrepositionSubFilter: PrepositionSubFilter = PrepositionSubFilter.ALL,
     val selectedLetter: String = "All",
     val availableLetters: List<String> = emptyList(),
     val searchResults: List<DictionaryEntrySummary> = emptyList(),
@@ -64,7 +66,7 @@ data class LexoraUiState(
     val lastSearchMs: Double = 0.0,
     val lastSearchUsedFts: Boolean = false,
     val isSearching: Boolean = false,
-    // Detail navigation back stack (supports Word -> Synonym -> Idiom -> Back!)
+    // Detail navigation back stack (supports Word -> Synonym -> Idiom -> Preposition -> Back!)
     val detailStack: List<ActiveDetail> = emptyList(),
     val isLoadingDetail: Boolean = false,
     val showDeveloperProfile: Boolean = false,
@@ -189,6 +191,7 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
         val currentWord = when (val active = _uiState.value.activeDetail) {
             is ActiveDetail.Word -> active.detail.normalizedWord
             is ActiveDetail.Idiom -> active.detail.headword
+            is ActiveDetail.Preposition -> active.detail.expression
             null -> ""
         }
         _uiState.update {
@@ -198,12 +201,19 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
                 activeTab = LexoraTab.SEARCH,
                 searchQuery = currentWord,
                 selectedTypeFilter = EntryTypeFilter.ALL,
+                selectedPrepositionSubFilter = PrepositionSubFilter.ALL,
                 selectedLetter = "All",
                 isHomeSearchActive = false,
             )
         }
         if (currentWord.isNotBlank()) {
-            runSearchNow(currentWord, EntryTypeFilter.ALL, "All", SearchDirection.BOTH)
+            runSearchNow(
+                query = currentWord,
+                filter = EntryTypeFilter.ALL,
+                subFilter = PrepositionSubFilter.ALL,
+                letter = "All",
+                direction = SearchDirection.BOTH,
+            )
         }
     }
 
@@ -218,7 +228,13 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
             updateHomeQuery(state.homeQuery)
         }
         if (state.searchQuery.isNotBlank()) {
-            runSearchNow(state.searchQuery, state.selectedTypeFilter, state.selectedLetter, direction)
+            runSearchNow(
+                query = state.searchQuery,
+                filter = state.selectedTypeFilter,
+                subFilter = state.selectedPrepositionSubFilter,
+                letter = state.selectedLetter,
+                direction = direction,
+            )
         }
     }
 
@@ -229,10 +245,11 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
                 isHomeSearchActive = false,
                 searchQuery = "",
                 selectedTypeFilter = filter,
+                selectedPrepositionSubFilter = PrepositionSubFilter.ALL,
                 selectedLetter = "All",
             )
         }
-        refreshLettersAndSearch(filter, "", "All")
+        refreshLettersAndSearch(filter, PrepositionSubFilter.ALL, "", "All")
     }
 
     fun setHomeSearchActive(active: Boolean) {
@@ -295,11 +312,12 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
                 activeTab = LexoraTab.SEARCH,
                 searchQuery = query,
                 selectedTypeFilter = EntryTypeFilter.ALL,
+                selectedPrepositionSubFilter = PrepositionSubFilter.ALL,
                 selectedLetter = "All",
                 isHomeSearchActive = false,
             )
         }
-        runSearchNow(query, EntryTypeFilter.ALL, "All", _uiState.value.searchDirection)
+        runSearchNow(query, EntryTypeFilter.ALL, PrepositionSubFilter.ALL, "All", _uiState.value.searchDirection)
     }
 
     fun updateSearchQuery(query: String) {
@@ -311,6 +329,7 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
             val result = repository.searchEntries(
                 query = query,
                 typeFilter = state.selectedTypeFilter,
+                prepositionSubFilter = state.selectedPrepositionSubFilter,
                 letterFilter = if (query.isBlank()) state.selectedLetter else null,
                 direction = state.searchDirection,
                 limit = pageSize,
@@ -337,6 +356,7 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
             val result = repository.searchEntries(
                 query = state.searchQuery,
                 typeFilter = state.selectedTypeFilter,
+                prepositionSubFilter = state.selectedPrepositionSubFilter,
                 letterFilter = if (state.searchQuery.isBlank()) state.selectedLetter else null,
                 direction = state.searchDirection,
                 limit = pageSize,
@@ -356,14 +376,43 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
 
     fun selectTypeFilter(filter: EntryTypeFilter) {
         val currentQuery = _uiState.value.searchQuery
-        _uiState.update { it.copy(selectedTypeFilter = filter, selectedLetter = "All") }
-        refreshLettersAndSearch(filter, currentQuery, "All")
+        val nextSub = if (filter == EntryTypeFilter.PREPOSITION) {
+            _uiState.value.selectedPrepositionSubFilter
+        } else {
+            PrepositionSubFilter.ALL
+        }
+        _uiState.update {
+            it.copy(
+                selectedTypeFilter = filter,
+                selectedPrepositionSubFilter = nextSub,
+                selectedLetter = "All",
+            )
+        }
+        refreshLettersAndSearch(filter, nextSub, currentQuery, "All")
+    }
+
+    fun selectPrepositionSubFilter(subFilter: PrepositionSubFilter) {
+        val currentQuery = _uiState.value.searchQuery
+        _uiState.update {
+            it.copy(
+                selectedTypeFilter = EntryTypeFilter.PREPOSITION,
+                selectedPrepositionSubFilter = subFilter,
+                selectedLetter = "All",
+            )
+        }
+        refreshLettersAndSearch(EntryTypeFilter.PREPOSITION, subFilter, currentQuery, "All")
     }
 
     fun selectLetter(letter: String) {
         _uiState.update { it.copy(selectedLetter = letter) }
         val state = _uiState.value
-        runSearchNow(state.searchQuery, state.selectedTypeFilter, letter, state.searchDirection)
+        runSearchNow(
+            query = state.searchQuery,
+            filter = state.selectedTypeFilter,
+            subFilter = state.selectedPrepositionSubFilter,
+            letter = letter,
+            direction = state.searchDirection,
+        )
     }
 
     fun resolveAndOpenRelated(expression: String, preferredSource: EntrySource) {
@@ -372,7 +421,6 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
             if (target != null) {
                 openEntry(target, queryToSave = null, pushToStack = true)
             } else {
-                // Not found as an exact headword (e.g. from a later dictionary part); search for it cleanly
                 recordSearchQuery(expression)
                 _uiState.update {
                     it.copy(
@@ -380,11 +428,12 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
                         activeTab = LexoraTab.SEARCH,
                         searchQuery = expression,
                         selectedTypeFilter = EntryTypeFilter.ALL,
+                        selectedPrepositionSubFilter = PrepositionSubFilter.ALL,
                         selectedLetter = "All",
                         isHomeSearchActive = false,
                     )
                 }
-                runSearchNow(expression, EntryTypeFilter.ALL, "All", SearchDirection.BOTH)
+                runSearchNow(expression, EntryTypeFilter.ALL, PrepositionSubFilter.ALL, "All", SearchDirection.BOTH)
             }
         }
     }
@@ -394,7 +443,8 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
             updateHomeQuery(query)
         } else {
             _uiState.update { it.copy(searchQuery = query) }
-            runSearchNow(query, _uiState.value.selectedTypeFilter, "All", _uiState.value.searchDirection)
+            val state = _uiState.value
+            runSearchNow(query, state.selectedTypeFilter, state.selectedPrepositionSubFilter, "All", state.searchDirection)
         }
     }
 
@@ -423,14 +473,20 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    private fun refreshLettersAndSearch(filter: EntryTypeFilter, query: String, letter: String) {
+    private fun refreshLettersAndSearch(
+        filter: EntryTypeFilter,
+        subFilter: PrepositionSubFilter,
+        query: String,
+        letter: String,
+    ) {
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
             _uiState.update { it.copy(isSearching = true) }
-            val letters = repository.getAvailableLetters(filter)
+            val letters = repository.getAvailableLetters(filter, subFilter)
             val result = repository.searchEntries(
                 query = query,
                 typeFilter = filter,
+                prepositionSubFilter = subFilter,
                 letterFilter = if (query.isBlank()) letter else null,
                 direction = _uiState.value.searchDirection,
                 limit = pageSize,
@@ -452,6 +508,7 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
     private fun runSearchNow(
         query: String,
         filter: EntryTypeFilter,
+        subFilter: PrepositionSubFilter,
         letter: String,
         direction: SearchDirection,
     ) {
@@ -461,6 +518,7 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
             val result = repository.searchEntries(
                 query = query,
                 typeFilter = filter,
+                prepositionSubFilter = subFilter,
                 letterFilter = if (query.isBlank()) letter else null,
                 direction = direction,
                 limit = pageSize,
@@ -487,6 +545,7 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
             val detail: ActiveDetail? = when (ref.source) {
                 EntrySource.WORD -> repository.getWordDetail(ref.id, recordInHistory = true)?.let { ActiveDetail.Word(it) }
                 EntrySource.IDIOM -> repository.getEntryDetail(ref.id, recordInHistory = true)?.let { ActiveDetail.Idiom(it) }
+                EntrySource.PREPOSITION -> repository.getPrepositionDetail(ref.id, recordInHistory = true)?.let { ActiveDetail.Preposition(it) }
             }
             if (detail == null) {
                 _uiState.update { it.copy(isLoadingDetail = false) }
@@ -496,7 +555,6 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
             val historyCount = repository.getHistoryCount()
             _uiState.update { state ->
                 val newStack = if (pushToStack && state.detailStack.isNotEmpty()) {
-                    // Avoid stacking identical consecutive entries
                     if (state.detailStack.last().ref == ref) state.detailStack else state.detailStack + detail
                 } else {
                     listOf(detail)
@@ -552,6 +610,7 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
                         else when (active) {
                             is ActiveDetail.Idiom -> ActiveDetail.Idiom(active.detail.copy(isBookmarked = nowBookmarked))
                             is ActiveDetail.Word -> ActiveDetail.Word(active.detail.copy(isBookmarked = nowBookmarked))
+                            is ActiveDetail.Preposition -> ActiveDetail.Preposition(active.detail.copy(isBookmarked = nowBookmarked))
                         }
                     },
                 )
@@ -575,6 +634,7 @@ class LexoraViewModel(application: Application) : AndroidViewModel(application) 
                         when (active) {
                             is ActiveDetail.Idiom -> ActiveDetail.Idiom(active.detail.copy(isBookmarked = false))
                             is ActiveDetail.Word -> ActiveDetail.Word(active.detail.copy(isBookmarked = false))
+                            is ActiveDetail.Preposition -> ActiveDetail.Preposition(active.detail.copy(isBookmarked = false))
                         }
                     },
                 )
